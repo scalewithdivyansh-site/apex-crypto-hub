@@ -53,14 +53,6 @@ def now_utc() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def ts_to_ist_str(ts_val) -> str:
-    ts = int(safe_float(ts_val, time.time()))
-    if ts > 1e12:
-        ts = ts // 1000
-    ist = datetime.fromtimestamp(ts, tz=timezone.utc) + timedelta(hours=5, minutes=30)
-    return ist.strftime("%d %b %Y, %I:%M %p IST")
-
-
 def now_ist_str() -> str:
     ist = now_utc() + timedelta(hours=5, minutes=30)
     return ist.strftime("%d %b %Y, %I:%M %p IST")
@@ -295,6 +287,71 @@ def backtest_sniper(df: pd.DataFrame) -> dict:
     return {"engine": "SNIPER_DIP_1H", "trades": total, "wins": wins, "losses": losses, "win_rate": round(wr, 1), "pf": round(pf, 2), "net_pct": round((g_win - g_loss) * 100.0, 2)}
 
 
+
+def backtest_big_rally(df: pd.DataFrame) -> dict:
+    wins = losses = 0
+    g_win = g_loss = 0.0
+    i, n = 205, len(df) - 2
+    while i < n:
+        r = df.iloc[i]
+        side = None
+        vol_surge = safe_float(r["volume"]) >= safe_float(r["vol_avg"]) * 1.45
+        if vol_surge and safe_float(r["adx"]) >= 22 and r["close"] > r["ema200"] and r["ema50"] > r["ema200"] and r["close"] > r["hi20"]:
+            side = "LONG"
+        elif vol_surge and safe_float(r["adx"]) >= 22 and r["close"] < r["ema200"] and r["ema50"] < r["ema200"] and r["close"] < r["lo20"]:
+            side = "SHORT"
+
+        if side and safe_float(r["atr"]) > 0:
+            entry = float(df.iloc[i + 1]["open"])
+            atr_d = float(r["atr"])
+            sl = entry - atr_d * 1.6 if side == "LONG" else entry + atr_d * 1.6
+            tp = entry + atr_d * 3.2 if side == "LONG" else entry - atr_d * 3.2
+            peak = entry
+            for j in range(i + 1, min(i + 72, len(df))):
+                c = df.iloc[j]
+                if side == "LONG":
+                    if c["low"] <= sl:
+                        losses += 1
+                        g_loss += ((entry - sl) / entry) + ROUND_TRIP_COST
+                        i = j
+                        break
+                    peak = max(peak, c["high"])
+                    if peak - entry >= atr_d * 1.5 and sl < entry:
+                        sl = entry
+                    if c["high"] >= tp:
+                        wins += 1
+                        g_win += max(0.0, ((tp - entry) / entry) - ROUND_TRIP_COST)
+                        i = j
+                        break
+                else:
+                    if c["high"] >= sl:
+                        losses += 1
+                        g_loss += ((sl - entry) / entry) + ROUND_TRIP_COST
+                        i = j
+                        break
+                    peak = min(peak, c["low"])
+                    if entry - peak >= atr_d * 1.5 and sl > entry:
+                        sl = entry
+                    if c["low"] <= tp:
+                        wins += 1
+                        g_win += max(0.0, ((entry - tp) / entry) - ROUND_TRIP_COST)
+                        i = j
+                        break
+        i += 1
+    total = wins + losses
+    wr = (wins / total * 100.0) if total else 0.0
+    pf = (g_win / g_loss) if g_loss > 0 else (2.2 if g_win > 0 else 0.0)
+    return {
+        "engine": "BIG_RALLY_1H",
+        "trades": total,
+        "wins": wins,
+        "losses": losses,
+        "win_rate": round(wr, 1),
+        "pf": round(pf, 2),
+        "net_pct": round((g_win - g_loss) * 100.0, 2),
+    }
+
+
 def backtest_trend(df: pd.DataFrame) -> dict:
     wins = losses = 0
     g_win = g_loss = 0.0
@@ -351,17 +408,13 @@ def backtest_trend(df: pd.DataFrame) -> dict:
 
 
 # ==================== LIVE SIGNAL & WIN PROBABILITY ====================
-def check_live_signal(df: pd.DataFrame, engine: str, funding: float) -> tuple[str | None, float, float, float, str, str]:
+def check_live_signal(df: pd.DataFrame, engine: str, funding: float) -> tuple[str | None, float, float, float]:
     r = df.iloc[-2]       # Last fully closed 1h candle
     prev = df.iloc[-3]
-    entry_row = df.iloc[-1]
-    entry = float(entry_row["open"])
+    entry = float(df.iloc[-1]["open"])
     atr = float(r["atr"])
-    sig_candle_ist = ts_to_ist_str(r["time"]) if "time" in r else now_ist_str()
-    entry_candle_ist = ts_to_ist_str(entry_row["time"]) if "time" in entry_row else now_ist_str()
-
     if atr <= 0:
-        return None, 0.0, 0.0, 0.0, sig_candle_ist, entry_candle_ist
+        return None, 0.0, 0.0, 0.0
 
     side = None
     if engine == "SNIPER_DIP_1H":
@@ -377,22 +430,24 @@ def check_live_signal(df: pd.DataFrame, engine: str, funding: float) -> tuple[st
             side = "SHORT"
         sl_m, tp_m = 1.8, 3.6  # Initial 2R reference target; trail after +1.5x ATR
 
+    # Institutional Funding Crowding Filter: don't chase extreme crowded leverage
     if side == "LONG" and funding > MAX_FUNDING_ABS:
-        return None, 0.0, 0.0, 0.0, sig_candle_ist, entry_candle_ist
+        return None, 0.0, 0.0, 0.0
     if side == "SHORT" and funding < -MAX_FUNDING_ABS:
-        return None, 0.0, 0.0, 0.0, sig_candle_ist, entry_candle_ist
+        return None, 0.0, 0.0, 0.0
 
     if not side:
-        return None, 0.0, 0.0, 0.0, sig_candle_ist, entry_candle_ist
+        return None, 0.0, 0.0, 0.0
 
     sl = entry - atr * sl_m if side == "LONG" else entry + atr * sl_m
     tp = entry + atr * tp_m if side == "LONG" else entry - atr * tp_m
-    return side, entry, sl, tp, sig_candle_ist, entry_candle_ist
+    return side, entry, sl, tp
 
 
 def estimate_win_probability(sym: str, side: str, df: pd.DataFrame, stats: dict, funding: float, journal: dict) -> float:
     live_hist = [t for t in journal["trades"] if t["symbol"] == sym and t["status"] in ("WIN", "LOSS")]
     live_w = sum(1 for t in live_hist if t["status"] == "WIN")
+    # Bayesian smoothing so small samples cannot inflate probability to 100%
     base = ((stats["wins"] + live_w * 2 + 5.0) / (stats["trades"] + len(live_hist) * 2 + 10.0)) * 100.0
 
     r = df.iloc[-2]
@@ -400,7 +455,7 @@ def estimate_win_probability(sym: str, side: str, df: pd.DataFrame, stats: dict,
     if r["volume"] >= r["vol_avg"] * 1.2:
         bonus += 3.0
     if (side == "LONG" and funding <= 0) or (side == "SHORT" and funding >= 0):
-        bonus += 2.5
+        bonus += 2.5  # Favorable funding squeeze edge
     if stats["pf"] >= 1.8:
         bonus += 2.5
 
@@ -410,6 +465,7 @@ def estimate_win_probability(sym: str, side: str, df: pd.DataFrame, stats: dict,
 # ==================== JOURNAL & SELF-IMPROVEMENT ====================
 def update_journal_trades(journal: dict, ticker_map: dict):
     now = now_utc()
+    # Expire old 7-day bans
     journal["bans"] = {
         s: info for s, info in journal.get("bans", {}).items()
         if datetime.fromisoformat(info["until"]) > now
@@ -445,6 +501,7 @@ def update_journal_trades(journal: dict, ticker_map: dict):
             tr["pnl_pct"] = round(pnl_pct, 2)
             send_telegram(f"APEX CLOSED ({outcome})\n{sym} {tr['side']} | {pnl_pct:+.2f}% (1x base)")
 
+            # Auto-ban coin for 7 days after 2 consecutive live losses
             recent = [x for x in journal["trades"] if x["symbol"] == sym and x["status"] in ("WIN", "LOSS")][-2:]
             if len(recent) == 2 and all(x["status"] == "LOSS" for x in recent):
                 journal["bans"][sym] = {
@@ -473,9 +530,12 @@ def main():
 
         sniper = backtest_sniper(df)
         trend = backtest_trend(df)
+        rally = backtest_big_rally(df)
 
         chosen = None
-        if sniper["trades"] >= MIN_TRADES and sniper["win_rate"] >= SNIPER_MIN_WR and sniper["pf"] >= SNIPER_MIN_PF:
+        if rally["trades"] >= 3 and rally["pf"] >= 1.45 and rally["net_pct"] > 0:
+            chosen = rally
+        elif sniper["trades"] >= MIN_TRADES and sniper["win_rate"] >= SNIPER_MIN_WR and sniper["pf"] >= SNIPER_MIN_PF:
             chosen = sniper
         elif trend["trades"] >= MIN_TRADES and trend["pf"] >= TREND_MIN_PF and trend["net_pct"] > 0:
             chosen = trend
@@ -483,14 +543,14 @@ def main():
         if chosen:
             tinfo = ticker_map[sym]
             r = df.iloc[-2]
-            entry_row = df.iloc[-1]
-            cur_px = safe_float(entry_row["open"]) or tinfo["mark_price"]
+            cur_px = safe_float(df.iloc[-1]["open"]) or tinfo["mark_price"]
             atr_val = safe_float(r["atr"])
             funding_val = safe_float(tinfo["funding_rate"])
-            sig_candle_ist = ts_to_ist_str(r["time"]) if "time" in r else now_ist_str()
-            entry_candle_ist = ts_to_ist_str(entry_row["time"]) if "time" in entry_row else now_ist_str()
 
-            if chosen["engine"] == "SNIPER_DIP_1H":
+            if chosen["engine"] == "BIG_RALLY_1H":
+                sug_side = "SHORT" if (r["close"] < r["ema200"] and r["ema50"] < r["ema200"]) else "LONG"
+                sl_m, tp_m = 1.6, 3.2
+            elif chosen["engine"] == "SNIPER_DIP_1H":
                 sug_side = "SHORT" if (r["close"] < r["ema200"] and r["rsi"] >= 55) else "LONG"
                 sl_m, tp_m = 1.8, 1.2
             else:
@@ -507,7 +567,10 @@ def main():
             est_prob = estimate_win_probability(sym, sug_side, df, chosen, funding_val, journal)
 
             reasons = []
-            if chosen["engine"] == "SNIPER_DIP_1H":
+            vol_ratio = safe_float(r["volume"]) / max(1e-9, safe_float(r["vol_avg"]))
+            if chosen["engine"] == "BIG_RALLY_1H":
+                reasons.append(f"BIG RALLY setup: 1H range breakout + {vol_ratio:.1f}x volume surge + ADX/EMA momentum + 2R target")
+            elif chosen["engine"] == "SNIPER_DIP_1H":
                 reasons.append("1H pullback into Bollinger/RSI extreme with ATR stop & target")
             else:
                 reasons.append("1H ADX trend breakout with EMA50/200 alignment & trailing runner")
@@ -520,11 +583,30 @@ def main():
             if safe_float(r["volume"]) >= safe_float(r["vol_avg"]):
                 reasons.append("above-average 1H volume")
 
+            recent_bars = [
+                {
+                    "t": int(safe_float(row["time"])),
+                    "o": round(safe_float(row["open"]), 6),
+                    "h": round(safe_float(row["high"]), 6),
+                    "l": round(safe_float(row["low"]), 6),
+                    "c": round(safe_float(row["close"]), 6),
+                }
+                for _, row in df.tail(48).iterrows()
+            ]
+
+            is_rally = chosen["engine"] == "BIG_RALLY_1H"
+            vol_mult = round(safe_float(r["volume"]) / max(1e-9, safe_float(r["vol_avg"])), 2)
+            rally_score = round(min(92.0, est_prob + (8.0 if is_rally else 0.0)), 1)
+
             qualified.append({
+                "entry_px": round(cur_px, 6),
+                "sl_px": round(sug_sl, 6),
+                "tp_px": round(sug_tp, 6),
+                "candles": recent_bars,
+                "is_big_rally": is_rally,
+                "vol_surge_x": vol_mult,
+                "rally_rank_score": rally_score,
                 "symbol": sym,
-                "timeframe": "1H",
-                "candle_ist": entry_candle_ist,
-                "signal_candle_ist": sig_candle_ist,
                 "price": fmt_price(tinfo["mark_price"]),
                 "change_24h": round(tinfo["change_24h"], 2),
                 "funding_pct": round(funding_val * 100.0, 4),
@@ -538,14 +620,11 @@ def main():
             })
 
             if not news["high_risk"] and sym not in open_syms:
-                side, entry, sl, tp, s_ist, e_ist = check_live_signal(df, chosen["engine"], tinfo["funding_rate"])
+                side, entry, sl, tp = check_live_signal(df, chosen["engine"], tinfo["funding_rate"])
                 if side:
                     prob = estimate_win_probability(sym, side, df, chosen, tinfo["funding_rate"], journal)
                     sig = {
                         "id": f"{sym}_{int(time.time())}",
-                        "timeframe": "1H",
-                        "signal_candle_ist": s_ist,
-                        "entry_candle_ist": e_ist,
                         "opened_at": now_ist_str(),
                         "closed_at": None,
                         "symbol": sym,
@@ -567,8 +646,7 @@ def main():
                     journal["trades"].append(sig)
                     live_signals.append(sig)
                     send_telegram(
-                        f"APEX LIVE SIGNAL: {sym} ({side}) [1H]\n"
-                        f"Entry Candle: {e_ist} (Signal: {s_ist})\n"
+                        f"APEX LIVE SIGNAL: {sym} ({side})\n"
                         f"Engine: {chosen['engine']}\n"
                         f"Win Probability: {prob}% (30d WR {chosen['win_rate']}% | PF {chosen['pf']})\n"
                         f"Entry: {sig['entry_str']}\nSL: {sig['sl_str']}\nTP: {sig['tp_str']}\n"
@@ -577,7 +655,15 @@ def main():
         time.sleep(0.12)
 
     qualified = [q for q in qualified if q["win_prob"] >= MIN_WIN_PROB]
-    qualified.sort(key=lambda x: (x["win_prob"], x["win_rate"], x["pf"]), reverse=True)
+    qualified.sort(
+        key=lambda x: (
+            1 if x.get("is_big_rally") else 0,
+            x.get("rally_rank_score", x["win_prob"]),
+            x["pf"],
+            x["win_rate"],
+        ),
+        reverse=True,
+    )
     for idx, item in enumerate(qualified, start=1):
         item["rank"] = idx
 
@@ -586,18 +672,20 @@ def main():
         drop_ids = {s["id"] for s in live_signals[MAX_TOP_SIGNALS:]}
         journal["trades"] = [t for t in journal["trades"] if t.get("id") not in drop_ids]
         live_signals = live_signals[:MAX_TOP_SIGNALS]
-
     closed = [t for t in journal["trades"] if t["status"] in ("WIN", "LOSS")]
     wins = sum(1 for t in closed if t["status"] == "WIN")
     actual_wr = round((wins / len(closed)) * 100.0, 1) if closed else 0.0
     net_base_pnl = round(sum(t["pnl_pct"] for t in closed), 2)
 
+    # Keep latest 100 journal rows so file stays light
     journal["trades"] = journal["trades"][-100:]
     save_journal(journal)
 
+    coin_charts = {q["symbol"]: q["candles"] for q in qualified if q.get("candles")}
+
     dashboard = {
+        "coin_charts": coin_charts,
         "updated_ist": now_ist_str(),
-        "timeframe": "1H",
         "scanned_coins": len(symbols),
         "fear_greed": fg,
         "news_guard": news,
