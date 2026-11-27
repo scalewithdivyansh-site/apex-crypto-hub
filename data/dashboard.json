@@ -1,5 +1,5 @@
 {
-  "updated_ist": "27 Nov 2026, 09:42 PM IST",
+  "updated_ist": "27 Nov 2026, 09:59 PM IST",
   "scanned_coins": 25,
   "fear_greed": {
     "value": 12,
@@ -45,9 +45,13 @@
   "qualified_coins": [
     {
       "symbol": "SNXXBUSD",
-      "price": "1.8240",
+      "price": "1.8278",
       "change_24h": 0.0,
       "funding_pct": 1.0,
+      "suggested_side": "SHORT",
+      "entry_str": "1.8440",
+      "sl_str": "1.9784",
+      "tp_str": "1.7544",
       "engine": "SNIPER_DIP_1H",
       "trades": 7,
       "wins": 6,
@@ -58,9 +62,13 @@
     },
     {
       "symbol": "SOLUSD",
-      "price": "72.1717",
+      "price": "71.9911",
       "change_24h": 0.0,
       "funding_pct": 1.0,
+      "suggested_side": "LONG",
+      "entry_str": "72.1070",
+      "sl_str": "70.6151",
+      "tp_str": "75.0908",
       "engine": "TREND_RUNNER_1H",
       "trades": 6,
       "wins": 4,
@@ -71,9 +79,13 @@
     },
     {
       "symbol": "UNIUSD",
-      "price": "4.7739",
+      "price": "4.7519",
       "change_24h": 0.0,
-      "funding_pct": -1.2404,
+      "funding_pct": -1.3391,
+      "suggested_side": "SHORT",
+      "entry_str": "4.7630",
+      "sl_str": "4.8940",
+      "tp_str": "4.5009",
       "engine": "TREND_RUNNER_1H",
       "trades": 6,
       "wins": 3,
