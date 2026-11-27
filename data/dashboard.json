@@ -1,5 +1,5 @@
 {
-  "updated_ist": "27 Nov 2026, 09:59 PM IST",
+  "updated_ist": "27 Nov 2026, 10:26 PM IST",
   "scanned_coins": 25,
   "fear_greed": {
     "value": 12,
@@ -45,7 +45,7 @@
   "qualified_coins": [
     {
       "symbol": "SNXXBUSD",
-      "price": "1.8278",
+      "price": "1.8726",
       "change_24h": 0.0,
       "funding_pct": 1.0,
       "suggested_side": "SHORT",
@@ -62,7 +62,7 @@
     },
     {
       "symbol": "SOLUSD",
-      "price": "71.9911",
+      "price": "72.1968",
       "change_24h": 0.0,
       "funding_pct": 1.0,
       "suggested_side": "LONG",
@@ -79,9 +79,9 @@
     },
     {
       "symbol": "UNIUSD",
-      "price": "4.7519",
+      "price": "4.7792",
       "change_24h": 0.0,
-      "funding_pct": -1.3391,
+      "funding_pct": -1.282,
       "suggested_side": "SHORT",
       "entry_str": "4.7630",
       "sl_str": "4.8940",
