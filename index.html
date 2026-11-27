@@ -45,6 +45,7 @@
   .r { color:var(--red); font-weight:700; }
   .empty { background:var(--card); border:1px dashed var(--line); border-radius:12px; padding:18px; color:var(--mut); font-size:13px; text-align:center; }
 
+  /* In-page Trade Levels Modal */
   .modalBackdrop { display:none; position:fixed; inset:0; background:rgba(2,6,14,0.8); z-index:999; align-items:center; justify-content:center; padding:16px; }
   .modalBackdrop.open { display:flex; }
   .modalBox { width:100%; max-width:440px; background:var(--card); border:1px solid #334155; border-radius:14px; padding:16px; box-shadow:0 20px 50px rgba(0,0,0,0.6); }
@@ -53,6 +54,13 @@
   .closeBtn { background:#1e293b; color:var(--txt); border:none; border-radius:7px; padding:6px 10px; font-weight:700; cursor:pointer; }
   .modalActions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
   .btnSec { padding:10px; border:none; border-radius:8px; background:#16a34a; color:#fff; font-weight:700; font-size:13px; cursor:pointer; }
+  .chartCard { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:14px; }
+  .chartBar { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+  .chartSelect { background:#0b1220; color:var(--txt); border:1px solid #334155; border-radius:8px; padding:7px 10px; font-size:13px; font-weight:700; }
+  .legendRow { display:flex; gap:12px; flex-wrap:wrap; font-size:11px; color:var(--mut); margin-top:6px; }
+  .legItem { display:inline-flex; align-items:center; gap:5px; }
+  .dot { width:9px; height:9px; border-radius:50%; display:inline-block; }
+  canvas#liveChartCanvas { width:100%; height:240px; display:block; background:#070c16; border:1px solid #172236; border-radius:8px; }
 </style>
 </head>
 <body>
@@ -72,7 +80,24 @@
     <div class="kpi"><div class="lbl">Net Base P&L</div><div class="val" id="pnlVal">--</div></div>
   </div>
 
-  <h2>1. Top Active Signals (#1-#3 Highest Win Prob)</h2>
+    <h2>Live 1H Chart With Entry & Exit Levels</h2>
+  <div class="chartCard">
+    <div class="chartBar">
+      <select id="chartCoinSelect" class="chartSelect" onchange="renderSelectedChart()">
+        <option value="">Select a coin...</option>
+      </select>
+      <div id="chartMeta" style="font-size:12px;color:#94a3b8;">1H Candles • Entry / SL / TP</div>
+    </div>
+    <canvas id="liveChartCanvas"></canvas>
+    <div class="legendRow">
+      <span class="legItem"><span class="dot" style="background:#38bdf8;"></span>Entry</span>
+      <span class="legItem"><span class="dot" style="background:#ef4444;"></span>Stop-Loss (SL)</span>
+      <span class="legItem"><span class="dot" style="background:#22c55e;"></span>Target (TP)</span>
+      <span class="legItem"><span class="dot" style="background:#f59e0b;"></span>Entry Marker</span>
+    </div>
+  </div>
+
+<h2>1. Top Active Signals (#1-#3 Highest Win Prob)</h2>
   <div id="signalsBox" class="cards"></div>
 
   <h2>2. Ranked Qualified Coins (#1 Highest Win Prob First)</h2>
@@ -86,7 +111,6 @@
           <th>Win Prob</th>
           <th>Side</th>
           <th>Strategy</th>
-          <th>1H Candle</th>
           <th>Entry</th>
           <th>Stop-Loss</th>
           <th>Target (TP)</th>
@@ -108,6 +132,7 @@
   <div id="banNote" style="margin-top:10px;font-size:12px;color:#f59e0b;"></div>
 </div>
 
+<!-- In-page Trade Levels Sheet (No External Delta Open) -->
 <div id="levelsModal" class="modalBackdrop" onclick="if(event.target===this)closeLevelsModal()">
   <div class="modalBox">
     <div class="modalTop">
@@ -115,9 +140,7 @@
       <button class="closeBtn" onclick="closeLevelsModal()">Close</button>
     </div>
     <div class="prob" id="mProb"></div>
-    <div class="row"><span>Timeframe</span><strong id="mTf">1H</strong></div>
-    <div class="row"><span>Entry 1H Candle</span><strong id="mCandle"></strong></div>
-    <div class="row"><span>Signal 1H Candle</span><strong id="mSigCandle"></strong></div>
+    <canvas id="modalChartCanvas" style="width:100%;height:175px;display:block;background:#070c16;border:1px solid #172236;border-radius:8px;margin-bottom:10px;"></canvas>
     <div class="row"><span>Strategy</span><strong id="mStrategy"></strong></div>
     <div class="row"><span>Direction</span><strong id="mSide"></strong></div>
     <div class="row"><span>Entry Price</span><strong id="mEntry"></strong></div>
@@ -134,10 +157,201 @@
 
 <script>
 let CURRENT_MODAL_TEXT = "";
+let COIN_CHARTS_MAP = {};
+
+function parsePriceNum(val) {
+  if (typeof val === "number" && Number.isFinite(val)) return val;
+  const n = parseFloat(String(val || "").replace(/[^0-9.\-]/g, ""));
+  return Number.isFinite(n) ? n : NaN;
+}
+
+function drawCandleChartWithLevels(canvas, candles, opts) {
+  if (!canvas) return;
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  const w = Math.max(280, Math.floor(rect.width || 320));
+  const h = Math.max(150, Math.floor(rect.height || 220));
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
+
+  const ctx = canvas.getContext("2d");
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, w, h);
+
+  if (!Array.isArray(candles) || candles.length < 2) {
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "12px -apple-system, sans-serif";
+    ctx.fillText("1H candle history unavailable for this symbol yet.", 12, Math.floor(h / 2));
+    return;
+  }
+
+  const entryPx = parsePriceNum(opts.entryPx);
+  const slPx = parsePriceNum(opts.slPx);
+  const tpPx = parsePriceNum(opts.tpPx);
+  const side = (opts.side || "LONG").toUpperCase();
+
+  let minP = Infinity, maxP = -Infinity;
+  for (const b of candles) {
+    if (Number.isFinite(b.l)) minP = Math.min(minP, b.l);
+    if (Number.isFinite(b.h)) maxP = Math.max(maxP, b.h);
+  }
+  for (const lv of [entryPx, slPx, tpPx]) {
+    if (Number.isFinite(lv)) {
+      minP = Math.min(minP, lv);
+      maxP = Math.max(maxP, lv);
+    }
+  }
+  if (!Number.isFinite(minP) || !Number.isFinite(maxP) || maxP <= minP) {
+    minP = 0; maxP = 1;
+  }
+  const padY = (maxP - minP) * 0.08;
+  minP -= padY;
+  maxP += padY;
+
+  const leftPad = 8, rightPad = 62, topPad = 12, bottomPad = 18;
+  const plotW = Math.max(60, w - leftPad - rightPad);
+  const plotH = Math.max(60, h - topPad - bottomPad);
+  const yFromPrice = (px) => topPad + ((maxP - px) / (maxP - minP)) * plotH;
+
+  ctx.strokeStyle = "#162033";
+  ctx.lineWidth = 1;
+  ctx.font = "10px -apple-system, sans-serif";
+  ctx.textAlign = "left";
+  for (let g = 0; g <= 4; g++) {
+    const ratio = g / 4;
+    const priceVal = maxP - ratio * (maxP - minP);
+    const yPos = topPad + ratio * plotH;
+    ctx.beginPath();
+    ctx.moveTo(leftPad, yPos);
+    ctx.lineTo(leftPad + plotW, yPos);
+    ctx.stroke();
+
+    ctx.fillStyle = "#64748b";
+    ctx.fillText(priceVal >= 100 ? priceVal.toFixed(1) : priceVal.toFixed(4), leftPad + plotW + 5, yPos + 3);
+  }
+
+  const stepX = plotW / candles.length;
+  const bodyW = Math.max(2, Math.min(9, stepX * 0.62));
+  candles.forEach((b, idx) => {
+    const cx = leftPad + idx * stepX + stepX / 2;
+    const isBull = b.c >= b.o;
+    const color = isBull ? "#22c55e" : "#ef4444";
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(cx, yFromPrice(b.h));
+    ctx.lineTo(cx, yFromPrice(b.l));
+    ctx.stroke();
+
+    const topY = yFromPrice(Math.max(b.o, b.c));
+    const botY = yFromPrice(Math.min(b.o, b.c));
+    ctx.fillStyle = color;
+    ctx.fillRect(cx - bodyW / 2, topY, bodyW, Math.max(1.5, botY - topY));
+  });
+
+  const drawLevelLine = (px, color, label) => {
+    if (!Number.isFinite(px)) return;
+    const y = yFromPrice(px);
+    if (y < topPad - 4 || y > topPad + plotH + 4) return;
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 3]);
+    ctx.beginPath();
+    ctx.moveTo(leftPad, y);
+    ctx.lineTo(leftPad + plotW, y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = color;
+    ctx.font = "bold 10px -apple-system, sans-serif";
+    ctx.fillText(label, leftPad + 4, y - 3);
+    ctx.restore();
+  };
+
+  drawLevelLine(tpPx, "#22c55e", "TP");
+  drawLevelLine(entryPx, "#38bdf8", "ENTRY");
+  drawLevelLine(slPx, "#ef4444", "SL");
+
+  if (Number.isFinite(entryPx)) {
+    const lastIdx = candles.length - 1;
+    const ex = leftPad + lastIdx * stepX + stepX / 2;
+    const ey = yFromPrice(entryPx);
+    ctx.fillStyle = "#f59e0b";
+    ctx.beginPath();
+    ctx.arc(ex, ey, 4.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "#070b12";
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.fillStyle = "#f59e0b";
+    ctx.font = "bold 10px -apple-system, sans-serif";
+    ctx.fillText(side === "SHORT" ? "▼ ENTRY" : "▲ ENTRY", Math.min(leftPad + plotW - 45, ex + 6), ey + 3);
+  }
+}
+
+function populateChartSelector() {
+  const sel = document.getElementById("chartCoinSelect");
+  if (!sel) return;
+  const prevVal = sel.value;
+  const options = [];
+
+  ACTIVE_CACHE.forEach((a, i) => {
+    options.push({
+      key: `active:${i}`,
+      label: `#${i + 1} ${a.symbol} (${a.side} • ${a.win_prob}%)`
+    });
+  });
+  QUALIFIED_CACHE.forEach((q, i) => {
+    options.push({
+      key: `qual:${i}`,
+      label: `#${q.rank || (i + 1)} ${q.symbol} (${q.suggested_side || "LONG"} • ${q.win_prob}%)`
+    });
+  });
+
+  if (!options.length) {
+    sel.innerHTML = `<option value="">No qualified/active coin yet</option>`;
+    drawCandleChartWithLevels(document.getElementById("liveChartCanvas"), [], {});
+    return;
+  }
+
+  sel.innerHTML = options.map(o => `<option value="${o.key}">${o.label}</option>`).join("");
+  sel.value = (prevVal && options.some(o => o.key === prevVal)) ? prevVal : options[0].key;
+  renderSelectedChart();
+}
+
+function renderSelectedChart() {
+  const sel = document.getElementById("chartCoinSelect");
+  if (!sel) return;
+  const [type, idxStr] = (sel.value || "").split(":");
+  const idx = parseInt(idxStr, 10);
+  const item = type === "active" ? ACTIVE_CACHE[idx] : QUALIFIED_CACHE[idx];
+  if (!item) return;
+
+  const candles = item.candles || COIN_CHARTS_MAP[item.symbol] || [];
+  const side = item.side || item.suggested_side || "LONG";
+  const entryStr = item.entry_str || item.price || "--";
+  const slStr = item.sl_str || "--";
+  const tpStr = item.tp_str || "--";
+
+  document.getElementById("chartMeta").textContent =
+    `${item.symbol} • ${side} • E: ${entryStr} | SL: ${slStr} | TP: ${tpStr}`;
+
+  drawCandleChartWithLevels(document.getElementById("liveChartCanvas"), candles, {
+    side,
+    entryPx: item.entry_px ?? entryStr,
+    slPx: item.sl_px ?? slStr,
+    tpPx: item.tp_px ?? tpStr,
+  });
+}
+
 let QUALIFIED_CACHE = [];
 let ACTIVE_CACHE = [];
 
 function formatStrategyName(engine) {
+  if (engine === "BIG_RALLY_1H") return "BIG RALLY 1H (#1 Priority)";
   return engine === "SNIPER_DIP_1H" ? "Sniper Dip 1H" : "Trend Runner 1H";
 }
 
@@ -154,9 +368,6 @@ function openTradeLevels(sourceType, index) {
   if (!item) return;
 
   const side = item.side || item.suggested_side || "LONG";
-  const tf = item.timeframe || "1H";
-  const entryCandle = item.entry_candle_ist || item.candle_ist || item.opened_at || "--";
-  const sigCandle = item.signal_candle_ist || item.candle_ist || "--";
   const entry = item.entry_str || item.price || "--";
   const sl = item.sl_str || "--";
   const tp = item.tp_str || "--";
@@ -168,9 +379,6 @@ function openTradeLevels(sourceType, index) {
 
   document.getElementById("mTitle").textContent = `${item.symbol} — Full Trade Levels`;
   document.getElementById("mProb").textContent = `Estimated Win Probability: ${prob}`;
-  document.getElementById("mTf").textContent = tf;
-  document.getElementById("mCandle").textContent = entryCandle;
-  document.getElementById("mSigCandle").textContent = sigCandle;
   document.getElementById("mStrategy").textContent = strat;
   const sideEl = document.getElementById("mSide");
   sideEl.textContent = side;
@@ -181,10 +389,12 @@ function openTradeLevels(sourceType, index) {
   document.getElementById("mStats").textContent = `WR ${wr}% | PF ${pf}`;
   document.getElementById("mWhy").textContent = `Why this trade works: ${why}`;
 
-  CURRENT_MODAL_TEXT = `${item.symbol} (${side}) [${tf}] | Entry Candle: ${entryCandle} | Strategy: ${strat} | Win Prob: ${prob} | Entry: ${entry} | SL: ${sl} | TP: ${tp} | Why: ${why}`;
+  CURRENT_MODAL_TEXT = `${item.symbol} (${side}) | Strategy: ${strat} | Win Prob: ${prob} | Entry: ${entry} | SL: ${sl} | TP: ${tp} | Why: ${why}`;
   const copyBtn = document.getElementById("mCopyBtn");
   copyBtn.textContent = "Copy All Levels";
   document.getElementById("levelsModal").classList.add("open");
+  const chCandles = item.candles || COIN_CHARTS_MAP[item.symbol] || [];
+  drawCandleChartWithLevels(document.getElementById("modalChartCanvas"), chCandles, { side, entryPx: item.entry_px ?? entry, slPx: item.sl_px ?? sl, tpPx: item.tp_px ?? tp });
 }
 
 function closeLevelsModal() {
@@ -208,7 +418,7 @@ async function loadDashboard() {
     if (!res.ok) throw new Error("Run GitHub Action once to generate data/dashboard.json");
     const d = await res.json();
 
-    document.getElementById("updated").textContent = `Updated: ${d.updated_ist} (${d.scanned_coins} coins • 1H)`;
+    document.getElementById("updated").textContent = `Updated: ${d.updated_ist} (${d.scanned_coins} coins)`;
     const nb = document.getElementById("newsBanner");
     if (d.news_guard.high_risk) {
       nb.className = "banner danger";
@@ -219,12 +429,16 @@ async function loadDashboard() {
     }
 
     document.getElementById("fgVal").textContent = `${d.fear_greed.value} (${d.fear_greed.label})`;
+    COIN_CHARTS_MAP = d.coin_charts || {};
 
     const qualList = [...(d.qualified_coins || [])].sort((a, b) => {
-      const pa = Number(a.win_prob ?? a.win_rate ?? 0);
-      const pb = Number(b.win_prob ?? b.win_rate ?? 0);
+      const ra = (a.is_big_rally || a.engine === "BIG_RALLY_1H") ? 1 : 0;
+      const rb = (b.is_big_rally || b.engine === "BIG_RALLY_1H") ? 1 : 0;
+      if (rb !== ra) return rb - ra;
+      const pa = Number(a.rally_rank_score ?? a.win_prob ?? a.win_rate ?? 0);
+      const pb = Number(b.rally_rank_score ?? b.win_prob ?? b.win_rate ?? 0);
       if (pb !== pa) return pb - pa;
-      return Number(b.win_rate ?? 0) - Number(a.win_rate ?? 0);
+      return Number(b.pf ?? 0) - Number(a.pf ?? 0);
     });
     QUALIFIED_CACHE = qualList;
 
@@ -240,6 +454,8 @@ async function loadDashboard() {
     pnlEl.textContent = (d.stats.net_base_pnl_pct >= 0 ? "+" : "") + d.stats.net_base_pnl_pct + "%";
     pnlEl.className = "val " + (d.stats.net_base_pnl_pct >= 0 ? "g" : "r");
 
+    populateChartSelector();
+
     const sigBox = document.getElementById("signalsBox");
     if (!activeList.length) {
       sigBox.innerHTML = `<div class="empty">No active 1H setups right now. Scanner checks automatically every hour at :02.</div>`;
@@ -247,19 +463,14 @@ async function loadDashboard() {
       sigBox.innerHTML = activeList.map((s, idx) => {
         const cls = s.side === "LONG" ? "long" : "short";
         const strat = formatStrategyName(s.engine);
-        const tf = s.timeframe || "1H";
-        const entryCandle = s.entry_candle_ist || s.opened_at || "--";
-        const sigCandle = s.signal_candle_ist || "--";
         const why = buildDefaultWhy(s, true);
         return `
           <div class="card">
             <div class="head">
               <div class="sym">#${idx + 1} ${s.symbol}</div>
-              <div class="pill ${cls}">${s.side} • ${tf} • ${strat}</div>
+              <div class="pill ${cls}">${s.side} • ${strat}</div>
             </div>
             <div class="prob">Win Probability: ${s.win_prob}% (30d WR ${s.bt_wr}% | PF ${s.bt_pf})</div>
-            <div class="row"><span>Entry 1H Candle</span><strong>${entryCandle}</strong></div>
-            <div class="row"><span>Signal 1H Candle</span><span>${sigCandle}</span></div>
             <div class="row"><span>Entry</span><strong>${s.entry_str}</strong></div>
             <div class="row"><span>Stop-Loss</span><strong class="r">${s.sl_str}</strong></div>
             <div class="row"><span>Target (TP)</span><strong class="g">${s.tp_str}</strong></div>
@@ -275,7 +486,6 @@ async function loadDashboard() {
           const rankNum = c.rank || (idx + 1);
           const side = c.suggested_side || "LONG";
           const strat = formatStrategyName(c.engine);
-          const candleTime = c.candle_ist || c.entry_candle_ist || "--";
           const entry = c.entry_str || c.price || "--";
           const sl = c.sl_str || "--";
           const tp = c.tp_str || "--";
@@ -289,7 +499,6 @@ async function loadDashboard() {
             <td class="g">${prob}</td>
             <td class="${side === "LONG" ? "g" : "r"}">${side}</td>
             <td>${strat}</td>
-            <td>${candleTime}</td>
             <td><strong>${entry}</strong></td>
             <td class="r">${sl}</td>
             <td class="g">${tp}</td>
@@ -297,7 +506,7 @@ async function loadDashboard() {
             <td class="whyCell">${why}</td>
           </tr>`;
         }).join("")
-      : `<tr><td colspan="12" style="text-align:center;color:#94a3b8;">No coins passed the strict gate on this scan.</td></tr>`;
+      : `<tr><td colspan="11" style="text-align:center;color:#94a3b8;">No coins passed the strict gate on this scan.</td></tr>`;
 
     document.getElementById("histBody").innerHTML = d.recent_history.length
       ? d.recent_history.map(h => `
