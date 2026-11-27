@@ -53,6 +53,14 @@ def now_utc() -> datetime:
     return datetime.now(timezone.utc)
 
 
+def ts_to_ist_str(ts_val) -> str:
+    ts = int(safe_float(ts_val, time.time()))
+    if ts > 1e12:
+        ts = ts // 1000
+    ist = datetime.fromtimestamp(ts, tz=timezone.utc) + timedelta(hours=5, minutes=30)
+    return ist.strftime("%d %b %Y, %I:%M %p IST")
+
+
 def now_ist_str() -> str:
     ist = now_utc() + timedelta(hours=5, minutes=30)
     return ist.strftime("%d %b %Y, %I:%M %p IST")
@@ -343,13 +351,17 @@ def backtest_trend(df: pd.DataFrame) -> dict:
 
 
 # ==================== LIVE SIGNAL & WIN PROBABILITY ====================
-def check_live_signal(df: pd.DataFrame, engine: str, funding: float) -> tuple[str | None, float, float, float]:
+def check_live_signal(df: pd.DataFrame, engine: str, funding: float) -> tuple[str | None, float, float, float, str, str]:
     r = df.iloc[-2]       # Last fully closed 1h candle
     prev = df.iloc[-3]
-    entry = float(df.iloc[-1]["open"])
+    entry_row = df.iloc[-1]
+    entry = float(entry_row["open"])
     atr = float(r["atr"])
+    sig_candle_ist = ts_to_ist_str(r["time"]) if "time" in r else now_ist_str()
+    entry_candle_ist = ts_to_ist_str(entry_row["time"]) if "time" in entry_row else now_ist_str()
+
     if atr <= 0:
-        return None, 0.0, 0.0, 0.0
+        return None, 0.0, 0.0, 0.0, sig_candle_ist, entry_candle_ist
 
     side = None
     if engine == "SNIPER_DIP_1H":
@@ -365,24 +377,22 @@ def check_live_signal(df: pd.DataFrame, engine: str, funding: float) -> tuple[st
             side = "SHORT"
         sl_m, tp_m = 1.8, 3.6  # Initial 2R reference target; trail after +1.5x ATR
 
-    # Institutional Funding Crowding Filter: don't chase extreme crowded leverage
     if side == "LONG" and funding > MAX_FUNDING_ABS:
-        return None, 0.0, 0.0, 0.0
+        return None, 0.0, 0.0, 0.0, sig_candle_ist, entry_candle_ist
     if side == "SHORT" and funding < -MAX_FUNDING_ABS:
-        return None, 0.0, 0.0, 0.0
+        return None, 0.0, 0.0, 0.0, sig_candle_ist, entry_candle_ist
 
     if not side:
-        return None, 0.0, 0.0, 0.0
+        return None, 0.0, 0.0, 0.0, sig_candle_ist, entry_candle_ist
 
     sl = entry - atr * sl_m if side == "LONG" else entry + atr * sl_m
     tp = entry + atr * tp_m if side == "LONG" else entry - atr * tp_m
-    return side, entry, sl, tp
+    return side, entry, sl, tp, sig_candle_ist, entry_candle_ist
 
 
 def estimate_win_probability(sym: str, side: str, df: pd.DataFrame, stats: dict, funding: float, journal: dict) -> float:
     live_hist = [t for t in journal["trades"] if t["symbol"] == sym and t["status"] in ("WIN", "LOSS")]
     live_w = sum(1 for t in live_hist if t["status"] == "WIN")
-    # Bayesian smoothing so small samples cannot inflate probability to 100%
     base = ((stats["wins"] + live_w * 2 + 5.0) / (stats["trades"] + len(live_hist) * 2 + 10.0)) * 100.0
 
     r = df.iloc[-2]
@@ -390,7 +400,7 @@ def estimate_win_probability(sym: str, side: str, df: pd.DataFrame, stats: dict,
     if r["volume"] >= r["vol_avg"] * 1.2:
         bonus += 3.0
     if (side == "LONG" and funding <= 0) or (side == "SHORT" and funding >= 0):
-        bonus += 2.5  # Favorable funding squeeze edge
+        bonus += 2.5
     if stats["pf"] >= 1.8:
         bonus += 2.5
 
@@ -400,7 +410,6 @@ def estimate_win_probability(sym: str, side: str, df: pd.DataFrame, stats: dict,
 # ==================== JOURNAL & SELF-IMPROVEMENT ====================
 def update_journal_trades(journal: dict, ticker_map: dict):
     now = now_utc()
-    # Expire old 7-day bans
     journal["bans"] = {
         s: info for s, info in journal.get("bans", {}).items()
         if datetime.fromisoformat(info["until"]) > now
@@ -436,7 +445,6 @@ def update_journal_trades(journal: dict, ticker_map: dict):
             tr["pnl_pct"] = round(pnl_pct, 2)
             send_telegram(f"APEX CLOSED ({outcome})\n{sym} {tr['side']} | {pnl_pct:+.2f}% (1x base)")
 
-            # Auto-ban coin for 7 days after 2 consecutive live losses
             recent = [x for x in journal["trades"] if x["symbol"] == sym and x["status"] in ("WIN", "LOSS")][-2:]
             if len(recent) == 2 and all(x["status"] == "LOSS" for x in recent):
                 journal["bans"][sym] = {
@@ -475,9 +483,12 @@ def main():
         if chosen:
             tinfo = ticker_map[sym]
             r = df.iloc[-2]
-            cur_px = safe_float(df.iloc[-1]["open"]) or tinfo["mark_price"]
+            entry_row = df.iloc[-1]
+            cur_px = safe_float(entry_row["open"]) or tinfo["mark_price"]
             atr_val = safe_float(r["atr"])
             funding_val = safe_float(tinfo["funding_rate"])
+            sig_candle_ist = ts_to_ist_str(r["time"]) if "time" in r else now_ist_str()
+            entry_candle_ist = ts_to_ist_str(entry_row["time"]) if "time" in entry_row else now_ist_str()
 
             if chosen["engine"] == "SNIPER_DIP_1H":
                 sug_side = "SHORT" if (r["close"] < r["ema200"] and r["rsi"] >= 55) else "LONG"
@@ -511,6 +522,9 @@ def main():
 
             qualified.append({
                 "symbol": sym,
+                "timeframe": "1H",
+                "candle_ist": entry_candle_ist,
+                "signal_candle_ist": sig_candle_ist,
                 "price": fmt_price(tinfo["mark_price"]),
                 "change_24h": round(tinfo["change_24h"], 2),
                 "funding_pct": round(funding_val * 100.0, 4),
@@ -524,11 +538,14 @@ def main():
             })
 
             if not news["high_risk"] and sym not in open_syms:
-                side, entry, sl, tp = check_live_signal(df, chosen["engine"], tinfo["funding_rate"])
+                side, entry, sl, tp, s_ist, e_ist = check_live_signal(df, chosen["engine"], tinfo["funding_rate"])
                 if side:
                     prob = estimate_win_probability(sym, side, df, chosen, tinfo["funding_rate"], journal)
                     sig = {
                         "id": f"{sym}_{int(time.time())}",
+                        "timeframe": "1H",
+                        "signal_candle_ist": s_ist,
+                        "entry_candle_ist": e_ist,
                         "opened_at": now_ist_str(),
                         "closed_at": None,
                         "symbol": sym,
@@ -550,7 +567,8 @@ def main():
                     journal["trades"].append(sig)
                     live_signals.append(sig)
                     send_telegram(
-                        f"APEX LIVE SIGNAL: {sym} ({side})\n"
+                        f"APEX LIVE SIGNAL: {sym} ({side}) [1H]\n"
+                        f"Entry Candle: {e_ist} (Signal: {s_ist})\n"
                         f"Engine: {chosen['engine']}\n"
                         f"Win Probability: {prob}% (30d WR {chosen['win_rate']}% | PF {chosen['pf']})\n"
                         f"Entry: {sig['entry_str']}\nSL: {sig['sl_str']}\nTP: {sig['tp_str']}\n"
@@ -568,17 +586,18 @@ def main():
         drop_ids = {s["id"] for s in live_signals[MAX_TOP_SIGNALS:]}
         journal["trades"] = [t for t in journal["trades"] if t.get("id") not in drop_ids]
         live_signals = live_signals[:MAX_TOP_SIGNALS]
+
     closed = [t for t in journal["trades"] if t["status"] in ("WIN", "LOSS")]
     wins = sum(1 for t in closed if t["status"] == "WIN")
     actual_wr = round((wins / len(closed)) * 100.0, 1) if closed else 0.0
     net_base_pnl = round(sum(t["pnl_pct"] for t in closed), 2)
 
-    # Keep latest 100 journal rows so file stays light
     journal["trades"] = journal["trades"][-100:]
     save_journal(journal)
 
     dashboard = {
         "updated_ist": now_ist_str(),
+        "timeframe": "1H",
         "scanned_coins": len(symbols),
         "fear_greed": fg,
         "news_guard": news,
