@@ -1,6 +1,6 @@
 {
-  "updated_ist": "27 Nov 2026, 11:05 PM IST",
-  "timeframe": "1H",
+  "coin_charts": {},
+  "updated_ist": "27 Nov 2026, 11:14 PM IST",
   "scanned_coins": 25,
   "fear_greed": {
     "value": 12,
@@ -43,31 +43,7 @@
       "pnl_pct": 0.0
     }
   ],
-  "qualified_coins": [
-    {
-      "symbol": "SNXXBUSD",
-      "timeframe": "1H",
-      "candle_ist": "27 Nov 2026, 10:30 PM IST",
-      "signal_candle_ist": "27 Nov 2026, 09:30 PM IST",
-      "price": "1.8330",
-      "change_24h": 0.0,
-      "funding_pct": 1.0,
-      "suggested_side": "SHORT",
-      "win_prob": 72.7,
-      "entry_str": "1.8730",
-      "sl_str": "2.0071",
-      "tp_str": "1.7836",
-      "why_works": "1h pullback into bollinger/rsi extreme with atr stop & target; strong 85.7% 30d win rate; solid 3.53 profit factor; supportive funding rate; above-average 1h volume",
-      "engine": "SNIPER_DIP_1H",
-      "trades": 7,
-      "wins": 6,
-      "losses": 1,
-      "win_rate": 85.7,
-      "pf": 3.53,
-      "net_pct": 15.74,
-      "rank": 1
-    }
-  ],
+  "qualified_coins": [],
   "recent_history": [],
   "banned_coins": []
 }
