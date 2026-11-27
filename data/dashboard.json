@@ -1,5 +1,5 @@
 {
-  "updated_ist": "27 Nov 2026, 09:17 PM IST",
+  "updated_ist": "27 Nov 2026, 09:42 PM IST",
   "scanned_coins": 25,
   "fear_greed": {
     "value": 12,
@@ -44,34 +44,21 @@
   ],
   "qualified_coins": [
     {
-      "symbol": "SOXLBUSD",
-      "price": "35.0745",
+      "symbol": "SNXXBUSD",
+      "price": "1.8240",
       "change_24h": 0.0,
       "funding_pct": 1.0,
       "engine": "SNIPER_DIP_1H",
-      "trades": 6,
-      "wins": 5,
-      "losses": 1,
-      "win_rate": 83.3,
-      "pf": 3.49,
-      "net_pct": 11.47
-    },
-    {
-      "symbol": "SNDKBUSD",
-      "price": "84.7189",
-      "change_24h": 0.0,
-      "funding_pct": 1.0,
-      "engine": "SNIPER_DIP_1H",
-      "trades": 8,
+      "trades": 7,
       "wins": 6,
-      "losses": 2,
-      "win_rate": 75.0,
-      "pf": 1.85,
-      "net_pct": 4.3
+      "losses": 1,
+      "win_rate": 85.7,
+      "pf": 3.53,
+      "net_pct": 15.74
     },
     {
       "symbol": "SOLUSD",
-      "price": "72.0599",
+      "price": "72.1717",
       "change_24h": 0.0,
       "funding_pct": 1.0,
       "engine": "TREND_RUNNER_1H",
@@ -84,9 +71,9 @@
     },
     {
       "symbol": "UNIUSD",
-      "price": "4.7660",
+      "price": "4.7739",
       "change_24h": 0.0,
-      "funding_pct": -1.0965,
+      "funding_pct": -1.2404,
       "engine": "TREND_RUNNER_1H",
       "trades": 6,
       "wins": 3,
@@ -94,32 +81,6 @@
       "win_rate": 50.0,
       "pf": 26.45,
       "net_pct": 13.59
-    },
-    {
-      "symbol": "BTCUSD",
-      "price": "60067.59",
-      "change_24h": 0.0,
-      "funding_pct": -0.0473,
-      "engine": "TREND_RUNNER_1H",
-      "trades": 9,
-      "wins": 4,
-      "losses": 5,
-      "win_rate": 44.4,
-      "pf": 1.81,
-      "net_pct": 3.92
-    },
-    {
-      "symbol": "XAUTUSD",
-      "price": "3622.90",
-      "change_24h": 0.0,
-      "funding_pct": 0.5,
-      "engine": "TREND_RUNNER_1H",
-      "trades": 10,
-      "wins": 3,
-      "losses": 7,
-      "win_rate": 30.0,
-      "pf": 1.43,
-      "net_pct": 1.08
     }
   ],
   "recent_history": [],
