@@ -33,6 +33,7 @@
   .prob { font-size:13px; font-weight:700; color:var(--amber); margin-bottom:8px; }
   .row { display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px solid #162032; font-size:13px; }
   .copyBtn { width:100%; margin-top:10px; padding:10px; border:none; border-radius:8px; background:#2563eb; color:#fff; font-weight:700; font-size:13px; cursor:pointer; }
+  .approveBtn { display:inline-block; padding:7px 11px; border-radius:7px; background:#16a34a; color:#fff; text-decoration:none; font-weight:700; font-size:12px; border:none; cursor:pointer; }
   .tableWrap { overflow-x:auto; background:var(--card); border:1px solid var(--line); border-radius:12px; }
   table { width:100%; border-collapse:collapse; font-size:13px; }
   th, td { padding:10px 12px; text-align:left; border-bottom:1px solid #162032; white-space:nowrap; }
@@ -65,7 +66,7 @@
   <h2>2. Today's Qualified Coins (Passed Backtest Gate)</h2>
   <div class="tableWrap">
     <table>
-      <thead><tr><th>Coin</th><th>Engine</th><th>30d WR</th><th>PF</th><th>Net %</th><th>Funding</th><th>Price</th></tr></thead>
+      <thead><tr><th>Action</th><th>Coin</th><th>Side</th><th>Engine</th><th>30d WR</th><th>PF</th><th>Net %</th><th>Entry</th><th>SL</th><th>TP</th></tr></thead>
       <tbody id="qualBody"></tbody>
     </table>
   </div>
@@ -81,12 +82,25 @@
 </div>
 
 <script>
-function copyText(txt, btn) {
-  navigator.clipboard.writeText(txt).then(() => {
+function deltaTradeUrl(symbol) {
+  const clean = encodeURIComponent(String(symbol || "").toUpperCase());
+  return `https://www.delta.exchange/app/futures/trade/BTC/${clean}`;
+}
+
+function copyOrderSheet(summary) {
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(summary).catch(() => {});
+  }
+}
+
+function approveAndOpen(summary, symbol, btn) {
+  copyOrderSheet(summary);
+  if (btn) {
     const old = btn.textContent;
-    btn.textContent = "COPIED FOR DELTA APP";
-    setTimeout(() => btn.textContent = old, 1500);
-  });
+    btn.textContent = "Copied • Opening...";
+    setTimeout(() => { btn.textContent = old; }, 1800);
+  }
+  window.open(deltaTradeUrl(symbol), "_blank", "noopener,noreferrer");
 }
 
 async function loadDashboard() {
@@ -119,7 +133,8 @@ async function loadDashboard() {
     } else {
       sigBox.innerHTML = d.active_trades.map(s => {
         const cls = s.side === "LONG" ? "long" : "short";
-        const copyStr = `${s.symbol} ${s.side} | Entry: ${s.entry_str} | SL: ${s.sl_str} | TP: ${s.tp_str}`;
+        const summary = `${s.symbol} | ${s.side} | 3x-5x Isolated Limit | Entry: ${s.entry_str} | SL: ${s.sl_str} | TP: ${s.tp_str}`;
+        const safeSummary = summary.replace(/'/g, "\\'");
         return `
           <div class="card">
             <div class="head">
@@ -132,23 +147,34 @@ async function loadDashboard() {
             <div class="row"><span>Target (TP)</span><strong class="g">${s.tp_str}</strong></div>
             <div class="row"><span>Funding Rate</span><span>${s.funding_pct}%</span></div>
             <div class="row"><span>Opened</span><span>${s.opened_at}</span></div>
-            <button class="copyBtn" onclick="copyText('${copyStr}', this)">Copy Levels for Delta App</button>
+            <button class="copyBtn" onclick="approveAndOpen('${safeSummary}', '${s.symbol}', this)">Approve & Open Delta</button>
           </div>`;
       }).join("");
     }
 
     document.getElementById("qualBody").innerHTML = d.qualified_coins.length
-      ? d.qualified_coins.map(c => `
+      ? d.qualified_coins.map(c => {
+          const side = c.suggested_side || "LONG";
+          const entry = c.entry_str || c.price;
+          const sl = c.sl_str || c.price;
+          const tp = c.tp_str || c.price;
+          const summary = `${c.symbol} | ${side} | 3x-5x Isolated Limit | Entry: ${entry} | SL: ${sl} | TP: ${tp}`;
+          const safeSummary = summary.replace(/'/g, "\\'");
+          return `
           <tr>
+            <td><button class="approveBtn" onclick="approveAndOpen('${safeSummary}', '${c.symbol}', this)">Approve on Delta</button></td>
             <td><strong>${c.symbol}</strong></td>
+            <td class="${side === "LONG" ? "g" : "r"}">${side}</td>
             <td>${c.engine === "SNIPER_DIP_1H" ? "Sniper 1H" : "Runner 1H"}</td>
             <td class="g">${c.win_rate}%</td>
             <td>${c.pf}</td>
             <td class="${c.net_pct >= 0 ? "g" : "r"}">${c.net_pct >= 0 ? "+" : ""}${c.net_pct}%</td>
-            <td>${c.funding_pct}%</td>
-            <td>${c.price}</td>
-          </tr>`).join("")
-      : `<tr><td colspan="7" style="text-align:center;color:#94a3b8;">No coins passed the strict gate on this scan.</td></tr>`;
+            <td>${entry}</td>
+            <td class="r">${sl}</td>
+            <td class="g">${tp}</td>
+          </tr>`;
+        }).join("")
+      : `<tr><td colspan="10" style="text-align:center;color:#94a3b8;">No coins passed the strict gate on this scan.</td></tr>`;
 
     document.getElementById("histBody").innerHTML = d.recent_history.length
       ? d.recent_history.map(h => `
