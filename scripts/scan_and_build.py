@@ -22,12 +22,14 @@ FEE_PER_SIDE = 0.00059             # 0.05% taker + 18% GST
 SLIPPAGE = 0.0003                  # Conservative slippage
 ROUND_TRIP_COST = 2 * (FEE_PER_SIDE + SLIPPAGE)
 
-# Qualification Gates
-SNIPER_MIN_WR = 68.0               # High win-rate gate
-SNIPER_MIN_PF = 1.35
-TREND_MIN_PF = 1.40                # Big-move runner gate
-MIN_TRADES = 5
-MAX_FUNDING_ABS = 0.0006           # Skip overcrowded 8h funding (>0.06%)
+# Strict High-Probability Qualification Gates
+SNIPER_MIN_WR = 70.0               # High win-rate gate
+SNIPER_MIN_PF = 1.50
+TREND_MIN_PF = 1.60                # Strict runner profit factor gate
+MIN_TRADES = 6
+MIN_WIN_PROB = 62.0                # Only surface high-probability setups
+MAX_TOP_SIGNALS = 3                # Cap active signals to top #1-#3 highest probability
+MAX_FUNDING_ABS = 0.0005           # Skip overcrowded 8h funding (>0.05%)
 
 # Pure Crypto Filter (excludes tokenized equities/ETFs, gold/metals, and index pairs)
 EXCLUDE_PREFIXES = (
@@ -475,6 +477,7 @@ def main():
             r = df.iloc[-2]
             cur_px = safe_float(df.iloc[-1]["open"]) or tinfo["mark_price"]
             atr_val = safe_float(r["atr"])
+            funding_val = safe_float(tinfo["funding_rate"])
 
             if chosen["engine"] == "SNIPER_DIP_1H":
                 sug_side = "SHORT" if (r["close"] < r["ema200"] and r["rsi"] >= 55) else "LONG"
@@ -490,15 +493,33 @@ def main():
                 sug_sl = cur_px
                 sug_tp = cur_px
 
+            est_prob = estimate_win_probability(sym, sug_side, df, chosen, funding_val, journal)
+
+            reasons = []
+            if chosen["engine"] == "SNIPER_DIP_1H":
+                reasons.append("1H pullback into Bollinger/RSI extreme with ATR stop & target")
+            else:
+                reasons.append("1H ADX trend breakout with EMA50/200 alignment & trailing runner")
+            if chosen["win_rate"] >= 68.0:
+                reasons.append(f"strong {chosen['win_rate']}% 30d win rate")
+            if chosen["pf"] >= 1.5:
+                reasons.append(f"solid {chosen['pf']} profit factor")
+            if (sug_side == "LONG" and funding_val <= 0) or (sug_side == "SHORT" and funding_val >= 0):
+                reasons.append("supportive funding rate")
+            if safe_float(r["volume"]) >= safe_float(r["vol_avg"]):
+                reasons.append("above-average 1H volume")
+
             qualified.append({
                 "symbol": sym,
                 "price": fmt_price(tinfo["mark_price"]),
                 "change_24h": round(tinfo["change_24h"], 2),
-                "funding_pct": round(tinfo["funding_rate"] * 100.0, 4),
+                "funding_pct": round(funding_val * 100.0, 4),
                 "suggested_side": sug_side,
+                "win_prob": est_prob,
                 "entry_str": fmt_price(cur_px),
                 "sl_str": fmt_price(sug_sl),
                 "tp_str": fmt_price(sug_tp),
+                "why_works": "; ".join(reasons).capitalize(),
                 **chosen,
             })
 
@@ -537,7 +558,16 @@ def main():
                     )
         time.sleep(0.12)
 
-    qualified.sort(key=lambda x: (x["win_rate"], x["pf"]), reverse=True)
+    qualified = [q for q in qualified if q["win_prob"] >= MIN_WIN_PROB]
+    qualified.sort(key=lambda x: (x["win_prob"], x["win_rate"], x["pf"]), reverse=True)
+    for idx, item in enumerate(qualified, start=1):
+        item["rank"] = idx
+
+    live_signals.sort(key=lambda x: x["win_prob"], reverse=True)
+    if len(live_signals) > MAX_TOP_SIGNALS:
+        drop_ids = {s["id"] for s in live_signals[MAX_TOP_SIGNALS:]}
+        journal["trades"] = [t for t in journal["trades"] if t.get("id") not in drop_ids]
+        live_signals = live_signals[:MAX_TOP_SIGNALS]
     closed = [t for t in journal["trades"] if t["status"] in ("WIN", "LOSS")]
     wins = sum(1 for t in closed if t["status"] == "WIN")
     actual_wr = round((wins / len(closed)) * 100.0, 1) if closed else 0.0
