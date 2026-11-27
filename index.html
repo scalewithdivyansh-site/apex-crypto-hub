@@ -45,7 +45,6 @@
   .r { color:var(--red); font-weight:700; }
   .empty { background:var(--card); border:1px dashed var(--line); border-radius:12px; padding:18px; color:var(--mut); font-size:13px; text-align:center; }
 
-  /* In-page Trade Levels Modal */
   .modalBackdrop { display:none; position:fixed; inset:0; background:rgba(2,6,14,0.8); z-index:999; align-items:center; justify-content:center; padding:16px; }
   .modalBackdrop.open { display:flex; }
   .modalBox { width:100%; max-width:440px; background:var(--card); border:1px solid #334155; border-radius:14px; padding:16px; box-shadow:0 20px 50px rgba(0,0,0,0.6); }
@@ -87,6 +86,7 @@
           <th>Win Prob</th>
           <th>Side</th>
           <th>Strategy</th>
+          <th>1H Candle</th>
           <th>Entry</th>
           <th>Stop-Loss</th>
           <th>Target (TP)</th>
@@ -108,7 +108,6 @@
   <div id="banNote" style="margin-top:10px;font-size:12px;color:#f59e0b;"></div>
 </div>
 
-<!-- In-page Trade Levels Sheet (No External Delta Open) -->
 <div id="levelsModal" class="modalBackdrop" onclick="if(event.target===this)closeLevelsModal()">
   <div class="modalBox">
     <div class="modalTop">
@@ -116,6 +115,9 @@
       <button class="closeBtn" onclick="closeLevelsModal()">Close</button>
     </div>
     <div class="prob" id="mProb"></div>
+    <div class="row"><span>Timeframe</span><strong id="mTf">1H</strong></div>
+    <div class="row"><span>Entry 1H Candle</span><strong id="mCandle"></strong></div>
+    <div class="row"><span>Signal 1H Candle</span><strong id="mSigCandle"></strong></div>
     <div class="row"><span>Strategy</span><strong id="mStrategy"></strong></div>
     <div class="row"><span>Direction</span><strong id="mSide"></strong></div>
     <div class="row"><span>Entry Price</span><strong id="mEntry"></strong></div>
@@ -152,6 +154,9 @@ function openTradeLevels(sourceType, index) {
   if (!item) return;
 
   const side = item.side || item.suggested_side || "LONG";
+  const tf = item.timeframe || "1H";
+  const entryCandle = item.entry_candle_ist || item.candle_ist || item.opened_at || "--";
+  const sigCandle = item.signal_candle_ist || item.candle_ist || "--";
   const entry = item.entry_str || item.price || "--";
   const sl = item.sl_str || "--";
   const tp = item.tp_str || "--";
@@ -163,6 +168,9 @@ function openTradeLevels(sourceType, index) {
 
   document.getElementById("mTitle").textContent = `${item.symbol} — Full Trade Levels`;
   document.getElementById("mProb").textContent = `Estimated Win Probability: ${prob}`;
+  document.getElementById("mTf").textContent = tf;
+  document.getElementById("mCandle").textContent = entryCandle;
+  document.getElementById("mSigCandle").textContent = sigCandle;
   document.getElementById("mStrategy").textContent = strat;
   const sideEl = document.getElementById("mSide");
   sideEl.textContent = side;
@@ -173,7 +181,7 @@ function openTradeLevels(sourceType, index) {
   document.getElementById("mStats").textContent = `WR ${wr}% | PF ${pf}`;
   document.getElementById("mWhy").textContent = `Why this trade works: ${why}`;
 
-  CURRENT_MODAL_TEXT = `${item.symbol} (${side}) | Strategy: ${strat} | Win Prob: ${prob} | Entry: ${entry} | SL: ${sl} | TP: ${tp} | Why: ${why}`;
+  CURRENT_MODAL_TEXT = `${item.symbol} (${side}) [${tf}] | Entry Candle: ${entryCandle} | Strategy: ${strat} | Win Prob: ${prob} | Entry: ${entry} | SL: ${sl} | TP: ${tp} | Why: ${why}`;
   const copyBtn = document.getElementById("mCopyBtn");
   copyBtn.textContent = "Copy All Levels";
   document.getElementById("levelsModal").classList.add("open");
@@ -200,7 +208,7 @@ async function loadDashboard() {
     if (!res.ok) throw new Error("Run GitHub Action once to generate data/dashboard.json");
     const d = await res.json();
 
-    document.getElementById("updated").textContent = `Updated: ${d.updated_ist} (${d.scanned_coins} coins)`;
+    document.getElementById("updated").textContent = `Updated: ${d.updated_ist} (${d.scanned_coins} coins • 1H)`;
     const nb = document.getElementById("newsBanner");
     if (d.news_guard.high_risk) {
       nb.className = "banner danger";
@@ -239,14 +247,19 @@ async function loadDashboard() {
       sigBox.innerHTML = activeList.map((s, idx) => {
         const cls = s.side === "LONG" ? "long" : "short";
         const strat = formatStrategyName(s.engine);
+        const tf = s.timeframe || "1H";
+        const entryCandle = s.entry_candle_ist || s.opened_at || "--";
+        const sigCandle = s.signal_candle_ist || "--";
         const why = buildDefaultWhy(s, true);
         return `
           <div class="card">
             <div class="head">
               <div class="sym">#${idx + 1} ${s.symbol}</div>
-              <div class="pill ${cls}">${s.side} • ${strat}</div>
+              <div class="pill ${cls}">${s.side} • ${tf} • ${strat}</div>
             </div>
             <div class="prob">Win Probability: ${s.win_prob}% (30d WR ${s.bt_wr}% | PF ${s.bt_pf})</div>
+            <div class="row"><span>Entry 1H Candle</span><strong>${entryCandle}</strong></div>
+            <div class="row"><span>Signal 1H Candle</span><span>${sigCandle}</span></div>
             <div class="row"><span>Entry</span><strong>${s.entry_str}</strong></div>
             <div class="row"><span>Stop-Loss</span><strong class="r">${s.sl_str}</strong></div>
             <div class="row"><span>Target (TP)</span><strong class="g">${s.tp_str}</strong></div>
@@ -262,6 +275,7 @@ async function loadDashboard() {
           const rankNum = c.rank || (idx + 1);
           const side = c.suggested_side || "LONG";
           const strat = formatStrategyName(c.engine);
+          const candleTime = c.candle_ist || c.entry_candle_ist || "--";
           const entry = c.entry_str || c.price || "--";
           const sl = c.sl_str || "--";
           const tp = c.tp_str || "--";
@@ -275,6 +289,7 @@ async function loadDashboard() {
             <td class="g">${prob}</td>
             <td class="${side === "LONG" ? "g" : "r"}">${side}</td>
             <td>${strat}</td>
+            <td>${candleTime}</td>
             <td><strong>${entry}</strong></td>
             <td class="r">${sl}</td>
             <td class="g">${tp}</td>
@@ -282,7 +297,7 @@ async function loadDashboard() {
             <td class="whyCell">${why}</td>
           </tr>`;
         }).join("")
-      : `<tr><td colspan="11" style="text-align:center;color:#94a3b8;">No coins passed the strict gate on this scan.</td></tr>`;
+      : `<tr><td colspan="12" style="text-align:center;color:#94a3b8;">No coins passed the strict gate on this scan.</td></tr>`;
 
     document.getElementById("histBody").innerHTML = d.recent_history.length
       ? d.recent_history.map(h => `
