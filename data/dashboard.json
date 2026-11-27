@@ -1,5 +1,6 @@
 {
-  "updated_ist": "27 Nov 2026, 10:46 PM IST",
+  "updated_ist": "27 Nov 2026, 11:05 PM IST",
+  "timeframe": "1H",
   "scanned_coins": 25,
   "fear_greed": {
     "value": 12,
@@ -45,7 +46,10 @@
   "qualified_coins": [
     {
       "symbol": "SNXXBUSD",
-      "price": "1.8550",
+      "timeframe": "1H",
+      "candle_ist": "27 Nov 2026, 10:30 PM IST",
+      "signal_candle_ist": "27 Nov 2026, 09:30 PM IST",
+      "price": "1.8330",
       "change_24h": 0.0,
       "funding_pct": 1.0,
       "suggested_side": "SHORT",
