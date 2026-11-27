@@ -472,11 +472,33 @@ def main():
 
         if chosen:
             tinfo = ticker_map[sym]
+            r = df.iloc[-2]
+            cur_px = safe_float(df.iloc[-1]["open"]) or tinfo["mark_price"]
+            atr_val = safe_float(r["atr"])
+
+            if chosen["engine"] == "SNIPER_DIP_1H":
+                sug_side = "SHORT" if (r["close"] < r["ema200"] and r["rsi"] >= 55) else "LONG"
+                sl_m, tp_m = 1.8, 1.2
+            else:
+                sug_side = "SHORT" if (r["close"] < r["ema200"] and r["ema50"] < r["ema200"]) else "LONG"
+                sl_m, tp_m = 1.8, 3.6
+
+            if atr_val > 0 and cur_px > 0:
+                sug_sl = cur_px - atr_val * sl_m if sug_side == "LONG" else cur_px + atr_val * sl_m
+                sug_tp = cur_px + atr_val * tp_m if sug_side == "LONG" else cur_px - atr_val * tp_m
+            else:
+                sug_sl = cur_px
+                sug_tp = cur_px
+
             qualified.append({
                 "symbol": sym,
                 "price": fmt_price(tinfo["mark_price"]),
                 "change_24h": round(tinfo["change_24h"], 2),
                 "funding_pct": round(tinfo["funding_rate"] * 100.0, 4),
+                "suggested_side": sug_side,
+                "entry_str": fmt_price(cur_px),
+                "sl_str": fmt_price(sug_sl),
+                "tp_str": fmt_price(sug_tp),
                 **chosen,
             })
 
