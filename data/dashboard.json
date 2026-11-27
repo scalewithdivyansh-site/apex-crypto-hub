@@ -334,12 +334,12 @@
         "t": 1795802400,
         "o": 72.127,
         "h": 72.127,
-        "l": 71.875,
-        "c": 72.076
+        "l": 71.694,
+        "c": 71.806
       }
     ]
   },
-  "updated_ist": "27 Nov 2026, 11:31 PM IST",
+  "updated_ist": "28 Nov 2026, 12:13 AM IST",
   "scanned_coins": 25,
   "fear_greed": {
     "value": 12,
@@ -722,15 +722,15 @@
           "t": 1795802400,
           "o": 72.127,
           "h": 72.127,
-          "l": 71.875,
-          "c": 72.076
+          "l": 71.694,
+          "c": 71.806
         }
       ],
       "is_big_rally": true,
       "vol_surge_x": 1.43,
       "rally_rank_score": 73.8,
       "symbol": "SOLUSD",
-      "price": "72.0855",
+      "price": "71.8087",
       "change_24h": 0.0,
       "funding_pct": 1.0,
       "suggested_side": "LONG",
