@@ -114,6 +114,7 @@
           <th>Entry</th>
           <th>Stop-Loss</th>
           <th>Target (TP)</th>
+          <th>R:R</th>
           <th>30d WR / PF</th>
           <th>Why This Trade Works</th>
         </tr>
@@ -146,6 +147,7 @@
     <div class="row"><span>Entry Price</span><strong id="mEntry"></strong></div>
     <div class="row"><span>Stop-Loss (SL)</span><strong class="r" id="mSl"></strong></div>
     <div class="row"><span>Target (TP)</span><strong class="g" id="mTp"></strong></div>
+    <div class="row"><span>Risk : Reward</span><strong id="mRr"></strong></div>
     <div class="row"><span>30d Backtest</span><strong id="mStats"></strong></div>
     <div class="whyBox" id="mWhy"></div>
     <div class="modalActions">
@@ -158,6 +160,19 @@
 <script>
 let CURRENT_MODAL_TEXT = "";
 let COIN_CHARTS_MAP = {};
+
+function computeRrRatio(entryVal, slVal, tpVal, side) {
+  const e = parsePriceNum(entryVal);
+  const s = parsePriceNum(slVal);
+  const t = parsePriceNum(tpVal);
+  if (!Number.isFinite(e) || !Number.isFinite(s) || !Number.isFinite(t) || e <= 0) return null;
+  const risk = Math.abs(e - s);
+  if (risk <= 0) return null;
+  const reward = (String(side || "LONG").toUpperCase() === "SHORT") ? Math.abs(e - t) : Math.abs(t - e);
+  const rr = reward / risk;
+  if (!Number.isFinite(rr) || rr < 2.0 || rr > 10.0) return null;
+  return Number(rr.toFixed(2));
+}
 
 function parsePriceNum(val) {
   if (typeof val === "number" && Number.isFinite(val)) return val;
@@ -386,6 +401,8 @@ function openTradeLevels(sourceType, index) {
   document.getElementById("mEntry").textContent = entry;
   document.getElementById("mSl").textContent = sl;
   document.getElementById("mTp").textContent = tp;
+  const rrVal = item.rr_ratio ?? computeRrRatio(entry, sl, tp, side) ?? 2.0;
+  document.getElementById("mRr").textContent = `1:${rrVal} (Gate 1:2 - 1:10)`;
   document.getElementById("mStats").textContent = `WR ${wr}% | PF ${pf}`;
   document.getElementById("mWhy").textContent = `Why this trade works: ${why}`;
 
@@ -431,7 +448,12 @@ async function loadDashboard() {
     document.getElementById("fgVal").textContent = `${d.fear_greed.value} (${d.fear_greed.label})`;
     COIN_CHARTS_MAP = d.coin_charts || {};
 
-    const qualList = [...(d.qualified_coins || [])].sort((a, b) => {
+    const qualList = [...(d.qualified_coins || [])]
+      .filter(c => {
+        const rr = c.rr_ratio ?? computeRrRatio(c.entry_str || c.price, c.sl_str, c.tp_str, c.suggested_side);
+        return rr == null || (rr >= 2.0 && rr <= 10.0);
+      })
+      .sort((a, b) => {
       const ra = (a.is_big_rally || a.engine === "BIG_RALLY_1H") ? 1 : 0;
       const rb = (b.is_big_rally || b.engine === "BIG_RALLY_1H") ? 1 : 0;
       if (rb !== ra) return rb - ra;
@@ -502,6 +524,7 @@ async function loadDashboard() {
             <td><strong>${entry}</strong></td>
             <td class="r">${sl}</td>
             <td class="g">${tp}</td>
+            <td><strong>1:${c.rr_ratio ?? computeRrRatio(entry, sl, tp, side) ?? "2.0"}</strong></td>
             <td>${c.win_rate}% / ${c.pf}</td>
             <td class="whyCell">${why}</td>
           </tr>`;
