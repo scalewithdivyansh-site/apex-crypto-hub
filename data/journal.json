@@ -1,0 +1,26 @@
+{
+  "trades": [
+    {
+      "id": "BTCUSD_1795794441",
+      "opened_at": "27 Nov 2026, 09:17 PM IST",
+      "closed_at": null,
+      "symbol": "BTCUSD",
+      "side": "SHORT",
+      "engine": "TREND_RUNNER_1H",
+      "entry": 59177.5,
+      "sl": 60145.62667395232,
+      "tp": 57241.24665209537,
+      "entry_str": "59177.50",
+      "sl_str": "60145.63",
+      "tp_str": "57241.25",
+      "win_prob": 52.9,
+      "bt_wr": 44.4,
+      "bt_pf": 1.81,
+      "funding_pct": -0.0473,
+      "status": "OPEN",
+      "pnl_pct": 0.0
+    }
+  ],
+  "bans": {},
+  "daily_log": []
+}

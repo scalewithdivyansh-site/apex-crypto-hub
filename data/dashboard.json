@@ -1,0 +1,127 @@
+{
+  "updated_ist": "27 Nov 2026, 09:17 PM IST",
+  "scanned_coins": 25,
+  "fear_greed": {
+    "value": 12,
+    "label": "Extreme Fear"
+  },
+  "news_guard": {
+    "high_risk": false,
+    "risk_count": 0,
+    "risk_headlines": [],
+    "latest": []
+  },
+  "stats": {
+    "total_closed": 0,
+    "wins": 0,
+    "losses": 0,
+    "actual_wr": 0.0,
+    "net_base_pnl_pct": 0,
+    "open_count": 1,
+    "banned_count": 0
+  },
+  "active_trades": [
+    {
+      "id": "BTCUSD_1795794441",
+      "opened_at": "27 Nov 2026, 09:17 PM IST",
+      "closed_at": null,
+      "symbol": "BTCUSD",
+      "side": "SHORT",
+      "engine": "TREND_RUNNER_1H",
+      "entry": 59177.5,
+      "sl": 60145.62667395232,
+      "tp": 57241.24665209537,
+      "entry_str": "59177.50",
+      "sl_str": "60145.63",
+      "tp_str": "57241.25",
+      "win_prob": 52.9,
+      "bt_wr": 44.4,
+      "bt_pf": 1.81,
+      "funding_pct": -0.0473,
+      "status": "OPEN",
+      "pnl_pct": 0.0
+    }
+  ],
+  "qualified_coins": [
+    {
+      "symbol": "SOXLBUSD",
+      "price": "35.0745",
+      "change_24h": 0.0,
+      "funding_pct": 1.0,
+      "engine": "SNIPER_DIP_1H",
+      "trades": 6,
+      "wins": 5,
+      "losses": 1,
+      "win_rate": 83.3,
+      "pf": 3.49,
+      "net_pct": 11.47
+    },
+    {
+      "symbol": "SNDKBUSD",
+      "price": "84.7189",
+      "change_24h": 0.0,
+      "funding_pct": 1.0,
+      "engine": "SNIPER_DIP_1H",
+      "trades": 8,
+      "wins": 6,
+      "losses": 2,
+      "win_rate": 75.0,
+      "pf": 1.85,
+      "net_pct": 4.3
+    },
+    {
+      "symbol": "SOLUSD",
+      "price": "72.0599",
+      "change_24h": 0.0,
+      "funding_pct": 1.0,
+      "engine": "TREND_RUNNER_1H",
+      "trades": 6,
+      "wins": 4,
+      "losses": 2,
+      "win_rate": 66.7,
+      "pf": 4.08,
+      "net_pct": 8.21
+    },
+    {
+      "symbol": "UNIUSD",
+      "price": "4.7660",
+      "change_24h": 0.0,
+      "funding_pct": -1.0965,
+      "engine": "TREND_RUNNER_1H",
+      "trades": 6,
+      "wins": 3,
+      "losses": 3,
+      "win_rate": 50.0,
+      "pf": 26.45,
+      "net_pct": 13.59
+    },
+    {
+      "symbol": "BTCUSD",
+      "price": "60067.59",
+      "change_24h": 0.0,
+      "funding_pct": -0.0473,
+      "engine": "TREND_RUNNER_1H",
+      "trades": 9,
+      "wins": 4,
+      "losses": 5,
+      "win_rate": 44.4,
+      "pf": 1.81,
+      "net_pct": 3.92
+    },
+    {
+      "symbol": "XAUTUSD",
+      "price": "3622.90",
+      "change_24h": 0.0,
+      "funding_pct": 0.5,
+      "engine": "TREND_RUNNER_1H",
+      "trades": 10,
+      "wins": 3,
+      "losses": 7,
+      "win_rate": 30.0,
+      "pf": 1.43,
+      "net_pct": 1.08
+    }
+  ],
+  "recent_history": [],
+  "banned_coins": []
+}
