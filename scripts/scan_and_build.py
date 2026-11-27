@@ -29,6 +29,13 @@ TREND_MIN_PF = 1.40                # Big-move runner gate
 MIN_TRADES = 5
 MAX_FUNDING_ABS = 0.0006           # Skip overcrowded 8h funding (>0.06%)
 
+# Pure Crypto Filter (excludes tokenized equities/ETFs, gold/metals, and index pairs)
+EXCLUDE_PREFIXES = (
+    "SOXL", "SNDK", "XAUT", "PAXG", "NVDA", "TSLA", "AAPL", "MSFT", "AMZN",
+    "GOOGL", "META", "MSTR", "COIN", "SPY", "QQQ", "IWM", "GLD", "SLV", "SPX", "NDX"
+)
+EXCLUDE_KEYWORDS = ("ETF", "STOCK", "EQUITY", "GOLD", "SILVER", "INDEX", "COMMODITY")
+
 # Optional iPhone Telegram alerts (store in GitHub Repo Secrets, never hardcode)
 TG_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 TG_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "").strip()
@@ -65,6 +72,13 @@ def fmt_price(px: float) -> str:
     if px >= 0.01:
         return f"{px:.5f}"
     return f"{px:.8f}"
+
+
+def is_non_crypto_symbol(sym: str) -> bool:
+    upper_sym = sym.upper()
+    if upper_sym.startswith(EXCLUDE_PREFIXES):
+        return True
+    return any(k in upper_sym for k in EXCLUDE_KEYWORDS)
 
 
 def send_telegram(text: str):
@@ -147,7 +161,7 @@ def fetch_delta_universe(limit: int = TOP_N_COINS) -> tuple[list[str], dict]:
     ranked = []
     for t in tick_res.get("result", []):
         sym = t.get("symbol")
-        if sym in live_syms:
+        if sym in live_syms and not is_non_crypto_symbol(sym):
             turnover = safe_float(t.get("turnover_usd") or t.get("volume"))
             ticker_map[sym] = {
                 "mark_price": safe_float(t.get("mark_price") or t.get("close")),
