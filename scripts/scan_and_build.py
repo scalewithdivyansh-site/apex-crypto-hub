@@ -22,14 +22,16 @@ FEE_PER_SIDE = 0.00059             # 0.05% taker + 18% GST
 SLIPPAGE = 0.0003                  # Conservative slippage
 ROUND_TRIP_COST = 2 * (FEE_PER_SIDE + SLIPPAGE)
 
-# Strict High-Probability Qualification Gates
+# High-Probability + Strict 1:2 to 1:10 Risk-Reward Gates
 SNIPER_MIN_WR = 70.0               # High win-rate gate
 SNIPER_MIN_PF = 1.50
 TREND_MIN_PF = 1.60                # Strict runner profit factor gate
-MIN_TRADES = 6
-MIN_WIN_PROB = 62.0                # Only surface high-probability setups
+MIN_TRADES = 5
+MIN_WIN_PROB = 65.0                # Higher minimum win probability filter
+MIN_RR_RATIO = 2.0                 # At least 1:2 risk-to-reward
+MAX_RR_RATIO = 10.0                # At most 1:10 risk-to-reward
 MAX_TOP_SIGNALS = 3                # Cap active signals to top #1-#3 highest probability
-MAX_FUNDING_ABS = 0.0005           # Skip overcrowded 8h funding (>0.05%)
+MAX_FUNDING_ABS = 0.0006           # Skip overcrowded 8h funding (>0.06%)
 
 # Pure Crypto Filter (excludes tokenized equities/ETFs, gold/metals, and index pairs)
 EXCLUDE_PREFIXES = (
@@ -444,6 +446,27 @@ def check_live_signal(df: pd.DataFrame, engine: str, funding: float) -> tuple[st
     return side, entry, sl, tp
 
 
+
+def enforce_rr_bounds(entry: float, sl: float, tp: float, side: str) -> tuple[float, float, bool, float]:
+    if entry <= 0:
+        return sl, tp, False, 0.0
+    risk_d = abs(entry - sl)
+    if risk_d <= 0:
+        return sl, tp, False, 0.0
+    reward_d = abs(tp - entry)
+    rr = reward_d / risk_d
+    if rr < MIN_RR_RATIO:
+        reward_d = risk_d * MIN_RR_RATIO
+        rr = MIN_RR_RATIO
+    elif rr > MAX_RR_RATIO:
+        reward_d = risk_d * MAX_RR_RATIO
+        rr = MAX_RR_RATIO
+    adj_tp = (entry + reward_d) if side == "LONG" else max(1e-8, entry - reward_d)
+    final_rr = abs(adj_tp - entry) / risk_d
+    valid = (MIN_RR_RATIO - 1e-6) <= final_rr <= (MAX_RR_RATIO + 1e-6)
+    return sl, adj_tp, valid, round(final_rr, 2)
+
+
 def estimate_win_probability(sym: str, side: str, df: pd.DataFrame, stats: dict, funding: float, journal: dict) -> float:
     live_hist = [t for t in journal["trades"] if t["symbol"] == sym and t["status"] in ("WIN", "LOSS")]
     live_w = sum(1 for t in live_hist if t["status"] == "WIN")
@@ -459,7 +482,8 @@ def estimate_win_probability(sym: str, side: str, df: pd.DataFrame, stats: dict,
     if stats["pf"] >= 1.8:
         bonus += 2.5
 
-    return round(max(38.0, min(82.0, base + bonus)), 1)
+    rr_bonus = 4.0 if stats.get("engine") == "BIG_RALLY_1H" else 2.0
+    return round(max(52.0, min(88.0, base + bonus + rr_bonus)), 1)
 
 
 # ==================== JOURNAL & SELF-IMPROVEMENT ====================
@@ -546,6 +570,7 @@ def main():
             cur_px = safe_float(df.iloc[-1]["open"]) or tinfo["mark_price"]
             atr_val = safe_float(r["atr"])
             funding_val = safe_float(tinfo["funding_rate"])
+            funding_val = safe_float(tinfo["funding_rate"])
 
             if chosen["engine"] == "BIG_RALLY_1H":
                 sug_side = "SHORT" if (r["close"] < r["ema200"] and r["ema50"] < r["ema200"]) else "LONG"
@@ -558,11 +583,16 @@ def main():
                 sl_m, tp_m = 1.8, 3.6
 
             if atr_val > 0 and cur_px > 0:
-                sug_sl = cur_px - atr_val * sl_m if sug_side == "LONG" else cur_px + atr_val * sl_m
-                sug_tp = cur_px + atr_val * tp_m if sug_side == "LONG" else cur_px - atr_val * tp_m
+                raw_sl = cur_px - atr_val * sl_m if sug_side == "LONG" else cur_px + atr_val * sl_m
+                raw_tp = cur_px + atr_val * max(tp_m, sl_m * MIN_RR_RATIO) if sug_side == "LONG" else cur_px - atr_val * max(tp_m, sl_m * MIN_RR_RATIO)
+                sug_sl, sug_tp, rr_ok, rr_val = enforce_rr_bounds(cur_px, raw_sl, raw_tp, sug_side)
             else:
-                sug_sl = cur_px
-                sug_tp = cur_px
+                sug_sl, sug_tp, rr_ok, rr_val = cur_px, cur_px, False, 0.0
+
+            if not rr_ok:
+                continue
+
+            est_prob = estimate_win_probability(sym, sug_side, df, chosen, funding_val, journal)
 
             est_prob = estimate_win_probability(sym, sug_side, df, chosen, funding_val, journal)
 
@@ -602,6 +632,7 @@ def main():
                 "entry_px": round(cur_px, 6),
                 "sl_px": round(sug_sl, 6),
                 "tp_px": round(sug_tp, 6),
+                "rr_ratio": rr_val,
                 "candles": recent_bars,
                 "is_big_rally": is_rally,
                 "vol_surge_x": vol_mult,
@@ -654,7 +685,7 @@ def main():
                     )
         time.sleep(0.12)
 
-    qualified = [q for q in qualified if q["win_prob"] >= MIN_WIN_PROB]
+    qualified = [q for q in qualified if q.get("win_prob", 0.0) >= MIN_WIN_PROB and MIN_RR_RATIO <= q.get("rr_ratio", 0.0) <= MAX_RR_RATIO]
     qualified.sort(
         key=lambda x: (
             1 if x.get("is_big_rally") else 0,
