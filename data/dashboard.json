@@ -2,20 +2,6 @@
   "coin_charts": {
     "SOLUSD": [
       {
-        "t": 1795676400,
-        "o": 70.645,
-        "h": 71.136,
-        "l": 70.645,
-        "c": 70.846
-      },
-      {
-        "t": 1795680000,
-        "o": 70.855,
-        "h": 71.35,
-        "l": 70.825,
-        "c": 71.106
-      },
-      {
         "t": 1795683600,
         "o": 71.09,
         "h": 71.286,
@@ -335,11 +321,25 @@
         "o": 71.205,
         "h": 71.546,
         "l": 71.165,
-        "c": 71.425
+        "c": 71.435
+      },
+      {
+        "t": 1795849200,
+        "o": 71.425,
+        "h": 71.486,
+        "l": 70.772,
+        "c": 71.276
+      },
+      {
+        "t": 1795852800,
+        "o": 71.256,
+        "h": 71.306,
+        "l": 71.124,
+        "c": 71.195
       }
     ]
   },
-  "updated_ist": "28 Nov 2026, 12:23 PM IST",
+  "updated_ist": "28 Nov 2026, 01:38 PM IST",
   "scanned_coins": 25,
   "fear_greed": {
     "value": 10,
@@ -363,25 +363,11 @@
   "active_trades": [],
   "qualified_coins": [
     {
-      "entry_px": 71.205,
-      "sl_px": 72.186012,
-      "tp_px": 69.242977,
+      "entry_px": 71.256,
+      "sl_px": 72.223905,
+      "tp_px": 69.32019,
       "rr_ratio": 2.0,
       "candles": [
-        {
-          "t": 1795676400,
-          "o": 70.645,
-          "h": 71.136,
-          "l": 70.645,
-          "c": 70.846
-        },
-        {
-          "t": 1795680000,
-          "o": 70.855,
-          "h": 71.35,
-          "l": 70.825,
-          "c": 71.106
-        },
         {
           "t": 1795683600,
           "o": 71.09,
@@ -702,22 +688,36 @@
           "o": 71.205,
           "h": 71.546,
           "l": 71.165,
-          "c": 71.425
+          "c": 71.435
+        },
+        {
+          "t": 1795849200,
+          "o": 71.425,
+          "h": 71.486,
+          "l": 70.772,
+          "c": 71.276
+        },
+        {
+          "t": 1795852800,
+          "o": 71.256,
+          "h": 71.306,
+          "l": 71.124,
+          "c": 71.195
         }
       ],
       "is_big_rally": true,
-      "vol_surge_x": 1.02,
+      "vol_surge_x": 0.99,
       "rally_rank_score": 73.2,
       "symbol": "SOLUSD",
-      "price": "71.4308",
+      "price": "71.1941",
       "change_24h": 0.0,
       "funding_pct": 1.0,
       "suggested_side": "SHORT",
       "win_prob": 65.2,
-      "entry_str": "71.2050",
-      "sl_str": "72.1860",
-      "tp_str": "69.2430",
-      "why_works": "Big rally setup: 1h range breakout + 1.0x volume surge + adx/ema momentum + 2r target; solid 4.87 profit factor; supportive funding rate; above-average 1h volume",
+      "entry_str": "71.2560",
+      "sl_str": "72.2239",
+      "tp_str": "69.3202",
+      "why_works": "Big rally setup: 1h range breakout + 1.0x volume surge + adx/ema momentum + 2r target; solid 4.87 profit factor; supportive funding rate",
       "engine": "BIG_RALLY_1H",
       "trades": 6,
       "wins": 4,
