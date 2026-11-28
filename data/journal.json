@@ -19,6 +19,26 @@
       "funding_pct": -0.0473,
       "status": "LOSS",
       "pnl_pct": -1.81
+    },
+    {
+      "id": "SOLUSD_1795876694",
+      "opened_at": "28 Nov 2026, 08:08 PM IST",
+      "closed_at": null,
+      "symbol": "SOLUSD",
+      "side": "SHORT",
+      "engine": "BIG_RALLY_1H",
+      "entry": 70.265,
+      "sl": 71.29014516840873,
+      "tp": 68.21470966318255,
+      "entry_str": "70.2650",
+      "sl_str": "71.2901",
+      "tp_str": "68.2147",
+      "win_prob": 68.2,
+      "bt_wr": 66.7,
+      "bt_pf": 4.87,
+      "funding_pct": 1.0,
+      "status": "OPEN",
+      "pnl_pct": 0.0
     }
   ],
   "bans": {},
