@@ -2,13 +2,6 @@
   "coin_charts": {
     "SOLUSD": [
       {
-        "t": 1795683600,
-        "o": 71.09,
-        "h": 71.286,
-        "l": 70.903,
-        "c": 71.136
-      },
-      {
         "t": 1795687200,
         "o": 71.136,
         "h": 71.186,
@@ -334,12 +327,19 @@
         "t": 1795852800,
         "o": 71.256,
         "h": 71.306,
-        "l": 71.124,
-        "c": 71.195
+        "l": 70.935,
+        "c": 71.006
+      },
+      {
+        "t": 1795856400,
+        "o": 71.005,
+        "h": 71.136,
+        "l": 70.845,
+        "c": 70.926
       }
     ]
   },
-  "updated_ist": "28 Nov 2026, 01:38 PM IST",
+  "updated_ist": "28 Nov 2026, 03:12 PM IST",
   "scanned_coins": 25,
   "fear_greed": {
     "value": 10,
@@ -363,18 +363,11 @@
   "active_trades": [],
   "qualified_coins": [
     {
-      "entry_px": 71.256,
-      "sl_px": 72.223905,
-      "tp_px": 69.32019,
+      "entry_px": 71.005,
+      "sl_px": 71.946169,
+      "tp_px": 69.122662,
       "rr_ratio": 2.0,
       "candles": [
-        {
-          "t": 1795683600,
-          "o": 71.09,
-          "h": 71.286,
-          "l": 70.903,
-          "c": 71.136
-        },
         {
           "t": 1795687200,
           "o": 71.136,
@@ -701,23 +694,30 @@
           "t": 1795852800,
           "o": 71.256,
           "h": 71.306,
-          "l": 71.124,
-          "c": 71.195
+          "l": 70.935,
+          "c": 71.006
+        },
+        {
+          "t": 1795856400,
+          "o": 71.005,
+          "h": 71.136,
+          "l": 70.845,
+          "c": 70.926
         }
       ],
       "is_big_rally": true,
-      "vol_surge_x": 0.99,
+      "vol_surge_x": 0.67,
       "rally_rank_score": 73.2,
       "symbol": "SOLUSD",
-      "price": "71.1941",
+      "price": "70.9379",
       "change_24h": 0.0,
       "funding_pct": 1.0,
       "suggested_side": "SHORT",
       "win_prob": 65.2,
-      "entry_str": "71.2560",
-      "sl_str": "72.2239",
-      "tp_str": "69.3202",
-      "why_works": "Big rally setup: 1h range breakout + 1.0x volume surge + adx/ema momentum + 2r target; solid 4.87 profit factor; supportive funding rate",
+      "entry_str": "71.0050",
+      "sl_str": "71.9462",
+      "tp_str": "69.1227",
+      "why_works": "Big rally setup: 1h range breakout + 0.7x volume surge + adx/ema momentum + 2r target; solid 4.87 profit factor; supportive funding rate",
       "engine": "BIG_RALLY_1H",
       "trades": 6,
       "wins": 4,
