@@ -502,7 +502,7 @@ def enforce_rr_bounds(entry: float, sl: float, tp: float, side: str) -> tuple[fl
     return sl, adj_tp, valid, round(final_rr, 2)
 
 
-def backtest_single_strategy(df: pd.DataFrame, sid: str, name: str, category: str, sl_m: float, tp_m: float, easy_explain: str) -> dict:
+def backtest_single_strategy(df: pd.DataFrame, sym: str, sid: str, name: str, category: str, sl_m: float, tp_m: float, easy_explain: str) -> dict:
     wins = losses = 0
     g_win = g_loss = 0.0
     i, n = 205, len(df) - 2
@@ -551,9 +551,12 @@ def backtest_single_strategy(df: pd.DataFrame, sid: str, name: str, category: st
     quality_score = round(wr * 0.55 + min(30.0, pf * 10.0) + max(-10.0, min(15.0, net_pct * 0.25)), 2)
 
     return {
+        "coin": sym,
         "id": sid,
         "name": name,
         "category": category,
+        "sl_mult": sl_m,
+        "tp_mult": tp_m,
         "easy_how_it_works": easy_explain,
         "trades_6m": total,
         "wins_6m": wins,
@@ -563,16 +566,17 @@ def backtest_single_strategy(df: pd.DataFrame, sid: str, name: str, category: st
         "net_pct_6m": net_pct,
         "quality_score": quality_score,
         "live_signal": live_vote,
+        "live_opinion": f"{sym}: {live_vote}",
     }
 
 
-def evaluate_20_strategies(df: pd.DataFrame) -> dict:
+def evaluate_20_strategies(df: pd.DataFrame, sym: str) -> dict:
     results = []
     long_votes = 0
     short_votes = 0
 
     for sid, name, cat, sl_m, tp_m, easy_explain in STRATEGY_CATALOG:
-        res = backtest_single_strategy(df, sid, name, cat, sl_m, tp_m, easy_explain)
+        res = backtest_single_strategy(df, sym, sid, name, cat, sl_m, tp_m, easy_explain)
         results.append(res)
         if res["live_signal"] == "LONG":
             long_votes += 1
@@ -758,7 +762,7 @@ def main():
         recent_bars = extract_recent_bars(df, 48)
         coin_charts[sym] = recent_bars
 
-        cons = evaluate_20_strategies(df)
+        cons = evaluate_20_strategies(df, sym)
         tinfo = ticker_map[sym]
         r = df.iloc[-2]
         entry_row = df.iloc[-1]
@@ -818,6 +822,7 @@ def main():
             "avg_wr_6m": cons["avg_wr_6m"],
             "avg_pf_6m": cons["avg_pf_6m"],
             "avg_quality_6m": cons["avg_quality_6m"],
+            "atr_px": round(atr_val, 6),
             "entry_px": round(cur_px, 6),
             "sl_px": round(sug_sl, 6),
             "tp_px": round(sug_tp, 6),
