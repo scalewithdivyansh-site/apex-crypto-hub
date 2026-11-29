@@ -23,7 +23,7 @@
     {
       "id": "SOLUSD_1795876694",
       "opened_at": "28 Nov 2026, 08:08 PM IST",
-      "closed_at": null,
+      "closed_at": "29 Nov 2026, 07:26 PM IST",
       "symbol": "SOLUSD",
       "side": "SHORT",
       "engine": "BIG_RALLY_1H",
@@ -37,8 +37,8 @@
       "bt_wr": 66.7,
       "bt_pf": 4.87,
       "funding_pct": 1.0,
-      "status": "OPEN",
-      "pnl_pct": 0.0
+      "status": "LOSS",
+      "pnl_pct": -1.64
     }
   ],
   "bans": {},
