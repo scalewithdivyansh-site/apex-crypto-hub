@@ -267,8 +267,9 @@
       </div>
 
       <!-- ACTIVE Mode: Entry / SL / TP Bar (hidden when NEUTRAL) -->
-      <div id="activeLevelsBar" class="chart-levels-bar">
+      <div id="activeLevelsBar" class="chart-levels-bar" style="grid-template-columns:repeat(5,1fr);">
         <div class="lvl-box"><span>Direction</span><strong id="cDir">--</strong></div>
+        <div class="lvl-box"><span>Margin</span><strong id="cMargin" style="color:var(--ios-blue);">--</strong></div>
         <div class="lvl-box"><span>Entry</span><strong id="cEntry">--</strong></div>
         <div class="lvl-box"><span>Stop-Loss</span><strong class="r" id="cSl">--</strong></div>
         <div class="lvl-box"><span>Target (TP)</span><strong class="g" id="cTp">--</strong></div>
@@ -460,6 +461,21 @@ function clearDynamicSeries() {
   dynamicSeries = [];
 }
 
+
+function inferIndicatorType(s) {
+  if (s && s.indicator_type) return s.indicator_type;
+  const nm = String((s && s.name) || "").toUpperCase();
+  if (nm.includes("SMC") || nm.includes("SWEEP") || nm.includes("LIQUIDITY")) return "SMC";
+  if (nm.includes("VWAP")) return "VWAP";
+  if (nm.includes("DONCHIAN") || nm.includes("BREAKOUT")) return "DONCHIAN";
+  if (nm.includes("KELTNER")) return "KELTNER";
+  if (nm.includes("SUPERTREND")) return "SUPERTREND";
+  if (nm.includes("BB") || nm.includes("BOLLINGER") || nm.includes("SQUEEZE")) return "BB";
+  if (nm.includes("MACD")) return "MACD";
+  if (nm.includes("CCI") || nm.includes("STOCH") || nm.includes("WILLIAMS") || nm.includes("RSI") || nm.includes("MFI")) return "OSC";
+  return "EMA";
+}
+
 function plotDynamicStrategyIndicators(tvBars, selectedStrats) {
   clearDynamicSeries();
   if (!SHOW_INDICATORS || tvBars.length < 25 || !selectedStrats.length) {
@@ -467,7 +483,7 @@ function plotDynamicStrategyIndicators(tvBars, selectedStrats) {
     return;
   }
 
-  const types = new Set(selectedStrats.map(s => s.indicator_type || "EMA"));
+  const types = new Set(selectedStrats.map(s => inferIndicatorType(s)));
   const labels = [];
   const atrs = calcATR(tvBars, 14);
   const ema21 = calcEMA(tvBars, 21);
@@ -520,6 +536,23 @@ function plotDynamicStrategyIndicators(tvBars, selectedStrats) {
     sBu.setData(bb.upper); sBl.setData(bb.lower);
     dynamicSeries.push(sBu, sBl);
     labels.push("Bollinger");
+  }
+  if (types.has("MACD")) {
+    const s12 = tvChart.addLineSeries({ color: "#00C7BE", lineWidth: 1.5, title: "MACD EMA 12", priceLineVisible: false });
+    const s26 = tvChart.addLineSeries({ color: "#FF9500", lineWidth: 1.5, title: "MACD EMA 26", priceLineVisible: false });
+    s12.setData(calcEMA(tvBars, 12)); s26.setData(calcEMA(tvBars, 26));
+    dynamicSeries.push(s12, s26);
+    labels.push("MACD (12/26)");
+  }
+  if (types.has("OSC")) {
+    const s200 = tvChart.addLineSeries({ color: "#AF52DE", lineWidth: 2, title: "Trend EMA 200", priceLineVisible: false });
+    const bbOsc = calcBB(tvBars, 20, 2);
+    const sTop = tvChart.addLineSeries({ color: "rgba(255, 59, 48, 0.55)", lineWidth: 1, lineStyle: 2, title: "OB Zone", priceLineVisible: false });
+    const sBot = tvChart.addLineSeries({ color: "rgba(52, 199, 89, 0.65)", lineWidth: 1, lineStyle: 2, title: "OS Zone", priceLineVisible: false });
+    s200.setData(calcEMA(tvBars, Math.min(200, tvBars.length)));
+    sTop.setData(bbOsc.upper); sBot.setData(bbOsc.lower);
+    dynamicSeries.push(s200, sTop, sBot);
+    labels.push("Oscillator OB/OS + EMA200");
   }
   if (types.has("EMA")) {
     const s21 = tvChart.addLineSeries({ color: "#007AFF", lineWidth: 1.5, title: "EMA 21", priceLineVisible: false });
@@ -769,6 +802,7 @@ async function renderCurrentCoinChart() {
     neutralBox.style.display = "none";
     activeBar.style.display = "grid";
     document.getElementById("cDir").textContent = st.side;
+    document.getElementById("cMargin").textContent = item.leverage_str ? ("Iso " + item.leverage_str) : "Iso 3x";
     document.getElementById("cDir").className = st.side === "LONG" ? "g" : "r";
     document.getElementById("cEntry").textContent = fmtPx(st.entry);
     document.getElementById("cSl").textContent = fmtPx(st.sl);
@@ -815,7 +849,7 @@ function openStrategySheet() {
           <input type="checkbox" value="${s.id}" ${chk} />
           <div>
             <div style="font-weight:600;font-size:13.5px;">#${s.rank} ${s.name} ${newBadge}</div>
-            <div style="font-size:11.5px;color:var(--ios-sec);">6M WR ${s.win_rate_6m}% • PF ${s.pf_6m} • <span class="g">+${s.net_pct_6m}%</span> • 30d OOS ${s.wr_30d_oos}%</div>
+            <div style="font-size:11.5px;color:var(--ios-sec);">WR ${s.win_rate_6m}% • PF ${s.pf_6m} • <span class="g">+${s.net_pct_6m}%</span> • ${s.trades_6m || 0} trades • 30d: ${s.wr_30d_oos != null ? s.wr_30d_oos + "%" : "Live"}</div>
           </div>
         </div>
         <span class="side-pill ${cls}">${sig}</span>
@@ -860,12 +894,13 @@ function renderStrategyTab(item) {
           <span class="side-pill ${cls}">${item.symbol}: ${sig}</span>
         </div>
         <div class="row-desc">${s.easy_how_it_works || ""}</div>
-        <div class="row-desc" style="color:#1C1C1E;"><strong>When to enter:</strong> ${s.when_to_enter || ""}</div>
+        <div class="row-desc" style="color:#1C1C1E;"><strong>When to enter:</strong> ${s.when_to_enter || "Wait for confirmed 1H candle close aligned with this strategy's plotted indicator."}</div>
         <div class="row-stats">
-          <span>6M WR: <strong>${s.win_rate_6m}%</strong></span>
+          <span>WR: <strong>${s.win_rate_6m}%</strong></span>
           <span>PF: <strong>${s.pf_6m}</strong></span>
           <span class="g">+${s.net_pct_6m}%</span>
-          <span>30d OOS: <strong>${s.wr_30d_oos}%</strong></span>
+          <span>Trades: <strong>${s.trades_6m || 0}${s.verified_150 ? " (150+ ✓)" : ""}</strong></span>
+          <span>30d OOS: <strong>${s.wr_30d_oos != null ? s.wr_30d_oos + "%" : "Syncing"}</strong></span>
         </div>
       </div>`;
   }).join("");
@@ -937,6 +972,7 @@ async function loadDashboard() {
               <div class="ios-list-row"><span class="ios-list-key">Stop-Loss</span><span class="ios-list-val r">${t.sl_str}</span></div>
               <div class="ios-list-row"><span class="ios-list-key">Target (TP)</span><span class="ios-list-val g">${t.tp_str}</span></div>
               <div class="ios-list-row"><span class="ios-list-key">Risk : Reward</span><span class="ios-list-val">1:${t.rr_ratio}</span></div>
+              <div class="ios-list-row"><span class="ios-list-key">Trade Margin</span><span class="ios-list-val" style="color:var(--ios-blue);">${t.margin_info || "Isolated • 3x"}</span></div>
             </div>
             <button class="ios-btn" onclick="openCoinOnChart('${t.symbol}')">Open ${t.symbol} Live Chart</button>
           </div>`;
