@@ -334,8 +334,8 @@
         "t": 1795917600,
         "o": 0.01839,
         "h": 0.01841,
-        "l": 0.01828,
-        "c": 0.01839
+        "l": 0.01654,
+        "c": 0.01656
       }
     ],
     "SOLUSD": [
@@ -671,13 +671,13 @@
       {
         "t": 1795917600,
         "o": 70.476,
-        "h": 70.516,
-        "l": 70.476,
-        "c": 70.506
+        "h": 70.716,
+        "l": 70.3,
+        "c": 70.466
       }
     ]
   },
-  "updated_ist": "29 Nov 2026, 07:30 AM IST",
+  "updated_ist": "29 Nov 2026, 08:20 AM IST",
   "scanned_coins": 25,
   "fear_greed": {
     "value": 11,
@@ -1060,17 +1060,17 @@
           "t": 1795917600,
           "o": 0.01839,
           "h": 0.01841,
-          "l": 0.01828,
-          "c": 0.01839
+          "l": 0.01654,
+          "c": 0.01656
         }
       ],
       "is_big_rally": true,
       "vol_surge_x": 1.05,
       "rally_rank_score": 77.0,
       "symbol": "WLFIUSD",
-      "price": "0.01830",
+      "price": "0.01655",
       "change_24h": 0.0,
-      "funding_pct": -8.8926,
+      "funding_pct": -5.6112,
       "suggested_side": "SHORT",
       "win_prob": 69.0,
       "entry_str": "0.01839",
@@ -1424,16 +1424,16 @@
         {
           "t": 1795917600,
           "o": 70.476,
-          "h": 70.516,
-          "l": 70.476,
-          "c": 70.506
+          "h": 70.716,
+          "l": 70.3,
+          "c": 70.466
         }
       ],
       "is_big_rally": true,
       "vol_surge_x": 0.27,
       "rally_rank_score": 73.2,
       "symbol": "SOLUSD",
-      "price": "70.5027",
+      "price": "70.4458",
       "change_24h": 0.0,
       "funding_pct": 1.0,
       "suggested_side": "SHORT",
