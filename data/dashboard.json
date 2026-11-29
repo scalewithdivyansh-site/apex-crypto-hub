@@ -2,13 +2,6 @@
   "coin_charts": {
     "WLFIUSD": [
       {
-        "t": 1795748400,
-        "o": 0.04213,
-        "h": 0.0422,
-        "l": 0.04199,
-        "c": 0.04199
-      },
-      {
         "t": 1795752000,
         "o": 0.04194,
         "h": 0.04196,
@@ -335,17 +328,17 @@
         "o": 0.01839,
         "h": 0.01841,
         "l": 0.01654,
-        "c": 0.01656
+        "c": 0.01692
+      },
+      {
+        "t": 1795921200,
+        "o": 0.0169,
+        "h": 0.01803,
+        "l": 0.0166,
+        "c": 0.01665
       }
     ],
     "SOLUSD": [
-      {
-        "t": 1795748400,
-        "o": 72.386,
-        "h": 73.217,
-        "l": 72.377,
-        "c": 72.746
-      },
       {
         "t": 1795752000,
         "o": 72.747,
@@ -673,11 +666,18 @@
         "o": 70.476,
         "h": 70.716,
         "l": 70.3,
-        "c": 70.466
+        "c": 70.465
+      },
+      {
+        "t": 1795921200,
+        "o": 70.465,
+        "h": 70.75,
+        "l": 70.32,
+        "c": 70.406
       }
     ]
   },
-  "updated_ist": "29 Nov 2026, 08:20 AM IST",
+  "updated_ist": "29 Nov 2026, 09:19 AM IST",
   "scanned_coins": 25,
   "fear_greed": {
     "value": 11,
@@ -722,18 +722,11 @@
   ],
   "qualified_coins": [
     {
-      "entry_px": 0.01839,
-      "sl_px": 0.020962,
-      "tp_px": 0.013245,
+      "entry_px": 0.0169,
+      "sl_px": 0.019502,
+      "tp_px": 0.011695,
       "rr_ratio": 2.0,
       "candles": [
-        {
-          "t": 1795748400,
-          "o": 0.04213,
-          "h": 0.0422,
-          "l": 0.04199,
-          "c": 0.04199
-        },
         {
           "t": 1795752000,
           "o": 0.04194,
@@ -1061,22 +1054,29 @@
           "o": 0.01839,
           "h": 0.01841,
           "l": 0.01654,
-          "c": 0.01656
+          "c": 0.01692
+        },
+        {
+          "t": 1795921200,
+          "o": 0.0169,
+          "h": 0.01803,
+          "l": 0.0166,
+          "c": 0.01665
         }
       ],
       "is_big_rally": true,
-      "vol_surge_x": 1.05,
+      "vol_surge_x": 0.85,
       "rally_rank_score": 77.0,
       "symbol": "WLFIUSD",
-      "price": "0.01655",
+      "price": "0.01662",
       "change_24h": 0.0,
-      "funding_pct": -5.6112,
+      "funding_pct": -2.435,
       "suggested_side": "SHORT",
       "win_prob": 69.0,
-      "entry_str": "0.01839",
-      "sl_str": "0.02096",
-      "tp_str": "0.01325",
-      "why_works": "Big rally setup: 1h range breakout + 1.0x volume surge + adx/ema momentum + 2r target; strong 83.3% 30d win rate; solid 13.9 profit factor; above-average 1h volume",
+      "entry_str": "0.01690",
+      "sl_str": "0.01950",
+      "tp_str": "0.01170",
+      "why_works": "Big rally setup: 1h range breakout + 0.9x volume surge + adx/ema momentum + 2r target; strong 83.3% 30d win rate; solid 13.9 profit factor",
       "engine": "BIG_RALLY_1H",
       "trades": 6,
       "wins": 5,
@@ -1087,18 +1087,11 @@
       "rank": 1
     },
     {
-      "entry_px": 70.476,
-      "sl_px": 71.228244,
-      "tp_px": 68.971512,
+      "entry_px": 70.465,
+      "sl_px": 71.211055,
+      "tp_px": 68.97289,
       "rr_ratio": 2.0,
       "candles": [
-        {
-          "t": 1795748400,
-          "o": 72.386,
-          "h": 73.217,
-          "l": 72.377,
-          "c": 72.746
-        },
         {
           "t": 1795752000,
           "o": 72.747,
@@ -1426,22 +1419,29 @@
           "o": 70.476,
           "h": 70.716,
           "l": 70.3,
-          "c": 70.466
+          "c": 70.465
+        },
+        {
+          "t": 1795921200,
+          "o": 70.465,
+          "h": 70.75,
+          "l": 70.32,
+          "c": 70.406
         }
       ],
       "is_big_rally": true,
-      "vol_surge_x": 0.27,
+      "vol_surge_x": 0.68,
       "rally_rank_score": 73.2,
       "symbol": "SOLUSD",
-      "price": "70.4458",
+      "price": "70.4067",
       "change_24h": 0.0,
       "funding_pct": 1.0,
       "suggested_side": "SHORT",
       "win_prob": 65.2,
-      "entry_str": "70.4760",
-      "sl_str": "71.2282",
-      "tp_str": "68.9715",
-      "why_works": "Big rally setup: 1h range breakout + 0.3x volume surge + adx/ema momentum + 2r target; solid 4.87 profit factor; supportive funding rate",
+      "entry_str": "70.4650",
+      "sl_str": "71.2111",
+      "tp_str": "68.9729",
+      "why_works": "Big rally setup: 1h range breakout + 0.7x volume surge + adx/ema momentum + 2r target; solid 4.87 profit factor; supportive funding rate",
       "engine": "BIG_RALLY_1H",
       "trades": 6,
       "wins": 4,
