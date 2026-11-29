@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<title>APEX Crypto HQ</title>
+<title>APEX Crypto HQ — 20-Strategy Consensus</title>
 <style>
   :root { --bg:#070b12; --card:#101724; --line:#1e293b; --txt:#e2e8f0; --mut:#94a3b8; --green:#22c55e; --red:#ef4444; --amber:#f59e0b; --blue:#38bdf8; }
   * { box-sizing:border-box; }
   body { margin:0; padding:14px; background:var(--bg); color:var(--txt); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
-  .wrap { max-width:980px; margin:0 auto; }
+  .wrap { max-width:1060px; margin:0 auto; }
   .top { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
   .brand { font-size:18px; font-weight:800; letter-spacing:.4px; }
   .brand span { color:var(--blue); }
@@ -18,72 +18,76 @@
   .banner { padding:10px 14px; border-radius:10px; font-size:13px; font-weight:600; margin-bottom:14px; border:1px solid; }
   .safe { background:#052e16; border-color:#15803d; color:#bbf7d0; }
   .danger { background:#450a0a; border-color:#b91c1c; color:#fecaca; }
-  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px; margin-bottom:16px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(135px,1fr)); gap:10px; margin-bottom:16px; }
   .kpi { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; }
   .kpi .lbl { font-size:11px; color:var(--mut); text-transform:uppercase; }
-  .kpi .val { font-size:20px; font-weight:800; margin-top:4px; }
+  .kpi .val { font-size:19px; font-weight:800; margin-top:4px; }
   h2 { font-size:14px; text-transform:uppercase; letter-spacing:.6px; color:var(--blue); margin:18px 0 10px; }
-  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(280px,1fr)); gap:12px; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(310px,1fr)); gap:12px; }
   .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; }
-  .head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  .head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px; }
   .sym { font-size:17px; font-weight:800; }
-  .pill { font-size:11px; font-weight:800; padding:4px 8px; border-radius:999px; }
+  .pill { font-size:11px; font-weight:800; padding:4px 9px; border-radius:999px; }
   .long { background:#052e16; color:#4ade80; border:1px solid #16a34a; }
   .short { background:#450a0a; color:#f87171; border:1px solid #dc2626; }
   .prob { font-size:13px; font-weight:700; color:var(--amber); margin-bottom:8px; }
   .whyBox { margin-top:8px; padding:8px 10px; border-radius:8px; background:#0b1220; border:1px solid #1b283d; font-size:12px; color:#cbd5e1; line-height:1.4; }
-  .row { display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px solid #162032; font-size:13px; }
+  .row { display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px solid #162032; font-size:13px; gap:8px; }
   .copyBtn { width:100%; margin-top:10px; padding:10px; border:none; border-radius:8px; background:#2563eb; color:#fff; font-weight:700; font-size:13px; cursor:pointer; }
   .levelsBtn { display:inline-block; padding:7px 11px; border-radius:7px; background:#0284c7; color:#fff; text-decoration:none; font-weight:700; font-size:12px; border:none; cursor:pointer; }
   .rankBadge { display:inline-block; font-weight:800; color:var(--amber); }
-  .whyCell { min-width:210px; white-space:normal; font-size:12px; color:#cbd5e1; line-height:1.35; }
+  .easyCell { min-width:250px; white-space:normal; font-size:12px; color:#cbd5e1; line-height:1.35; }
   .tableWrap { overflow-x:auto; background:var(--card); border:1px solid var(--line); border-radius:12px; }
   table { width:100%; border-collapse:collapse; font-size:13px; }
   th, td { padding:10px 12px; text-align:left; border-bottom:1px solid #162032; white-space:nowrap; }
   th { color:var(--mut); font-size:11px; text-transform:uppercase; }
   .g { color:var(--green); font-weight:700; }
   .r { color:var(--red); font-weight:700; }
+  .a { color:var(--amber); font-weight:700; }
   .empty { background:var(--card); border:1px dashed var(--line); border-radius:12px; padding:18px; color:var(--mut); font-size:13px; text-align:center; }
 
-  /* In-page Trade Levels Modal */
-  .modalBackdrop { display:none; position:fixed; inset:0; background:rgba(2,6,14,0.8); z-index:999; align-items:center; justify-content:center; padding:16px; }
-  .modalBackdrop.open { display:flex; }
-  .modalBox { width:100%; max-width:440px; background:var(--card); border:1px solid #334155; border-radius:14px; padding:16px; box-shadow:0 20px 50px rgba(0,0,0,0.6); }
-  .modalTop { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
-  .modalTitle { font-size:16px; font-weight:800; }
-  .closeBtn { background:#1e293b; color:var(--txt); border:none; border-radius:7px; padding:6px 10px; font-weight:700; cursor:pointer; }
-  .modalActions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
-  .btnSec { padding:10px; border:none; border-radius:8px; background:#16a34a; color:#fff; font-weight:700; font-size:13px; cursor:pointer; }
   .chartCard { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:14px; }
   .chartBar { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
   .chartSelect { background:#0b1220; color:var(--txt); border:1px solid #334155; border-radius:8px; padding:7px 10px; font-size:13px; font-weight:700; }
   .legendRow { display:flex; gap:12px; flex-wrap:wrap; font-size:11px; color:var(--mut); margin-top:6px; }
   .legItem { display:inline-flex; align-items:center; gap:5px; }
   .dot { width:9px; height:9px; border-radius:50%; display:inline-block; }
-  canvas#liveChartCanvas { width:100%; height:240px; display:block; background:#070c16; border:1px solid #172236; border-radius:8px; }
+  canvas#liveChartCanvas { width:100%; height:245px; display:block; background:#070c16; border:1px solid #172236; border-radius:8px; }
+
+  .modalBackdrop { display:none; position:fixed; inset:0; background:rgba(2,6,14,0.84); z-index:999; align-items:center; justify-content:center; padding:14px; }
+  .modalBackdrop.open { display:flex; }
+  .modalBox { width:100%; max-width:580px; background:var(--card); border:1px solid #334155; border-radius:14px; padding:16px; box-shadow:0 20px 50px rgba(0,0,0,0.65); max-height:92vh; overflow-y:auto; }
+  .modalTop { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .modalTitle { font-size:16px; font-weight:800; }
+  .closeBtn { background:#1e293b; color:var(--txt); border:none; border-radius:7px; padding:6px 10px; font-weight:700; cursor:pointer; }
+  .modalActions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
+  .btnSec { padding:10px; border:none; border-radius:8px; background:#16a34a; color:#fff; font-weight:700; font-size:13px; cursor:pointer; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="brand">APEX <span>CRYPTO HQ</span></div>
-    <div class="stamp" id="updated">Loading live data...</div>
+    <div class="brand">APEX <span>20-STRATEGY CONSENSUS HQ</span></div>
+    <div class="stamp" id="updated">Auto-refreshes every 30m • Loading...</div>
   </div>
 
   <div id="newsBanner" class="banner safe">Checking breaking news & market risk...</div>
 
   <div class="kpis">
+    <div class="kpi"><div class="lbl">Consensus Gate</div><div class="val" id="gateVal">&ge; 14/20 (70%)</div></div>
+    <div class="kpi"><div class="lbl">Final Ranked (#1-#10)</div><div class="val" id="finalCountVal">0</div></div>
     <div class="kpi"><div class="lbl">Fear & Greed</div><div class="val" id="fgVal">--</div></div>
-    <div class="kpi"><div class="lbl">Qualified Coins</div><div class="val" id="qualVal">--</div></div>
     <div class="kpi"><div class="lbl">Live Win Rate</div><div class="val" id="wrVal">--</div></div>
-    <div class="kpi"><div class="lbl">Tracked Trades</div><div class="val" id="trVal">--</div></div>
     <div class="kpi"><div class="lbl">Net Base P&L</div><div class="val" id="pnlVal">--</div></div>
   </div>
 
-    <h2>Live 1H Chart With Entry & Exit Levels</h2>
+  <h2>1. Final Trade Section — Ranked #1 to #10 by Strategy Quality &amp; Proof (&ge; 70% Agree)</h2>
+  <div id="finalTradeBox" class="cards"></div>
+
+  <h2>2. Live 1H Chart With Entry, Stop-Loss &amp; Target Levels</h2>
   <div class="chartCard">
     <div class="chartBar">
-      <select id="chartCoinSelect" class="chartSelect" onchange="renderSelectedChart()">
+      <select id="chartCoinSelect" class="chartSelect" onchange="renderSelectedCoinDetails()">
         <option value="">Select a coin...</option>
       </select>
       <div id="chartMeta" style="font-size:12px;color:#94a3b8;">1H Candles • Entry / SL / TP</div>
@@ -97,61 +101,82 @@
     </div>
   </div>
 
-<h2>1. Top Active Signals (#1-#3 Highest Win Prob)</h2>
-  <div id="signalsBox" class="cards"></div>
-
-  <h2>2. Ranked Qualified Coins (#1 Highest Win Prob First)</h2>
+  <h2>3. Live Consensus Vote Board (Proof: 20/20, 17/20, 15/20, 10/20...)</h2>
   <div class="tableWrap">
     <table>
       <thead>
         <tr>
           <th>#</th>
-          <th>Levels</th>
+          <th>20-Strat &amp; Chart</th>
           <th>Coin</th>
+          <th>Consensus Proof</th>
+          <th>Direction</th>
           <th>Win Prob</th>
-          <th>Side</th>
-          <th>Strategy</th>
+          <th>6M Avg WR / PF</th>
           <th>Entry</th>
           <th>Stop-Loss</th>
           <th>Target (TP)</th>
           <th>R:R</th>
-          <th>30d WR / PF</th>
-          <th>Why This Trade Works</th>
         </tr>
       </thead>
       <tbody id="qualBody"></tbody>
     </table>
   </div>
 
-  <h2>3. Self-Improving Journal (Recent Closed & Banned)</h2>
+  <h2>4. All 20 Strategies Ranked by Winning Ratio &amp; Profitability (6M Backtest: <span id="matrixCoinLabel">--</span>)</h2>
   <div class="tableWrap">
     <table>
-      <thead><tr><th>Coin</th><th>Side</th><th>Win Prob</th><th>Result</th><th>Base P&L</th><th>Closed</th></tr></thead>
+      <thead>
+        <tr>
+          <th>Rank</th>
+          <th>Strategy Name</th>
+          <th>How It Works (Easy)</th>
+          <th>Live Vote</th>
+          <th>6M Win Rate</th>
+          <th>6M PF / Net%</th>
+          <th>6M Trades</th>
+        </tr>
+      </thead>
+      <tbody id="stratMatrixBody"></tbody>
+    </table>
+  </div>
+
+  <h2>5. Self-Improving Journal — Finished &amp; Closed Trades (30m Auto-Synced)</h2>
+  <div class="tableWrap">
+    <table>
+      <thead><tr><th>Coin</th><th>Side</th><th>Win Prob</th><th>Result</th><th>Base P&amp;L</th><th>Finished</th></tr></thead>
       <tbody id="histBody"></tbody>
     </table>
   </div>
   <div id="banNote" style="margin-top:10px;font-size:12px;color:#f59e0b;"></div>
 </div>
 
-<!-- In-page Trade Levels Sheet (No External Delta Open) -->
 <div id="levelsModal" class="modalBackdrop" onclick="if(event.target===this)closeLevelsModal()">
   <div class="modalBox">
     <div class="modalTop">
-      <div class="modalTitle" id="mTitle">Trade Levels</div>
+      <div class="modalTitle" id="mTitle">20-Strategy Breakdown</div>
       <button class="closeBtn" onclick="closeLevelsModal()">Close</button>
     </div>
     <div class="prob" id="mProb"></div>
     <canvas id="modalChartCanvas" style="width:100%;height:175px;display:block;background:#070c16;border:1px solid #172236;border-radius:8px;margin-bottom:10px;"></canvas>
-    <div class="row"><span>Strategy</span><strong id="mStrategy"></strong></div>
+    <div class="row"><span>Consensus Proof</span><strong id="mVote"></strong></div>
     <div class="row"><span>Direction</span><strong id="mSide"></strong></div>
+    <div class="row"><span>Entry Time</span><strong id="mEntryTime"></strong></div>
+    <div class="row"><span>Stop-Loss Time</span><strong class="r" id="mSlTime"></strong></div>
+    <div class="row"><span>Target Time</span><strong class="g" id="mTpTime"></strong></div>
     <div class="row"><span>Entry Price</span><strong id="mEntry"></strong></div>
     <div class="row"><span>Stop-Loss (SL)</span><strong class="r" id="mSl"></strong></div>
     <div class="row"><span>Target (TP)</span><strong class="g" id="mTp"></strong></div>
     <div class="row"><span>Risk : Reward</span><strong id="mRr"></strong></div>
-    <div class="row"><span>30d Backtest</span><strong id="mStats"></strong></div>
     <div class="whyBox" id="mWhy"></div>
+    <div class="tableWrap" style="margin-top:10px;max-height:240px;overflow-y:auto;">
+      <table>
+        <thead><tr><th>Rank &amp; Strategy</th><th>How It Works</th><th>Vote</th><th>6M WR</th><th>6M PF</th></tr></thead>
+        <tbody id="mStratList"></tbody>
+      </table>
+    </div>
     <div class="modalActions">
-      <button class="btnSec" id="mCopyBtn" onclick="copyCurrentModalLevels()">Copy All Levels</button>
+      <button class="btnSec" id="mCopyBtn" onclick="copyCurrentModalLevels()">Copy Trade Levels</button>
       <button class="closeBtn" onclick="closeLevelsModal()">Done</button>
     </div>
   </div>
@@ -159,25 +184,41 @@
 
 <script>
 let CURRENT_MODAL_TEXT = "";
+let WATCHLIST_CACHE = [];
+let FINAL_TRADES_CACHE = [];
 let COIN_CHARTS_MAP = {};
-
-function computeRrRatio(entryVal, slVal, tpVal, side) {
-  const e = parsePriceNum(entryVal);
-  const s = parsePriceNum(slVal);
-  const t = parsePriceNum(tpVal);
-  if (!Number.isFinite(e) || !Number.isFinite(s) || !Number.isFinite(t) || e <= 0) return null;
-  const risk = Math.abs(e - s);
-  if (risk <= 0) return null;
-  const reward = (String(side || "LONG").toUpperCase() === "SHORT") ? Math.abs(e - t) : Math.abs(t - e);
-  const rr = reward / risk;
-  if (!Number.isFinite(rr) || rr < 2.0 || rr > 10.0) return null;
-  return Number(rr.toFixed(2));
-}
 
 function parsePriceNum(val) {
   if (typeof val === "number" && Number.isFinite(val)) return val;
   const n = parseFloat(String(val || "").replace(/[^0-9.\-]/g, ""));
   return Number.isFinite(n) ? n : NaN;
+}
+
+async function fetchLiveDeltaCandles(symbol) {
+  const sym = String(symbol || "").trim();
+  if (!sym) return [];
+  if (Array.isArray(COIN_CHARTS_MAP[sym]) && COIN_CHARTS_MAP[sym].length >= 2) {
+    return COIN_CHARTS_MAP[sym];
+  }
+  const endTs = Math.floor(Date.now() / 1000);
+  const startTs = endTs - 48 * 3600;
+  const url = `https://api.india.delta.exchange/v2/history/candles?symbol=${encodeURIComponent(sym)}&resolution=1h&start=${startTs}&end=${endTs}`;
+  const resp = await fetch(url);
+  if (!resp.ok) return [];
+  const json = await resp.json();
+  const rows = Array.isArray(json.result) ? json.result : [];
+  rows.sort((a, b) => Number(a.time || 0) - Number(b.time || 0));
+  const bars = rows.slice(-48).map(r => ({
+    t: Number(r.time || 0),
+    o: Number(r.open || 0),
+    h: Number(r.high || 0),
+    l: Number(r.low || 0),
+    c: Number(r.close || 0),
+  })).filter(b => b.h > 0 && b.l > 0);
+  if (bars.length >= 2) {
+    COIN_CHARTS_MAP[sym] = bars;
+  }
+  return bars;
 }
 
 function drawCandleChartWithLevels(canvas, candles, opts) {
@@ -196,7 +237,7 @@ function drawCandleChartWithLevels(canvas, candles, opts) {
   if (!Array.isArray(candles) || candles.length < 2) {
     ctx.fillStyle = "#94a3b8";
     ctx.font = "12px -apple-system, sans-serif";
-    ctx.fillText("1H candle history unavailable for this symbol yet.", 12, Math.floor(h / 2));
+    ctx.fillText("Loading 1H candles...", 12, Math.floor(h / 2));
     return;
   }
 
@@ -307,111 +348,133 @@ function drawCandleChartWithLevels(canvas, candles, opts) {
   }
 }
 
+function renderStrategyMatrixTable(item) {
+  const body = document.getElementById("stratMatrixBody");
+  const lbl = document.getElementById("matrixCoinLabel");
+  if (!item || !Array.isArray(item.strategies_6m) || !item.strategies_6m.length) {
+    lbl.textContent = "--";
+    body.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#94a3b8;">Run scan to load ranked 6M strategy stats.</td></tr>`;
+    return;
+  }
+  const rankedStrats = [...item.strategies_6m].sort((a, b) => {
+    const pa = Number(a.rank ?? 999);
+    const pb = Number(b.rank ?? 999);
+    if (pa !== pb) return pa - pb;
+    return Number(b.win_rate_6m ?? 0) - Number(a.win_rate_6m ?? 0);
+  });
+  lbl.textContent = `${item.symbol} (${item.consensus_ratio || "0/20"} ${item.suggested_side || item.side || ""})`;
+  body.innerHTML = rankedStrats.map((s, idx) => {
+    const vCls = s.live_signal === "LONG" ? "g" : (s.live_signal === "SHORT" ? "r" : "");
+    const rNum = s.rank || (idx + 1);
+    return `
+      <tr>
+        <td><span class="rankBadge">#${rNum}</span></td>
+        <td><strong>${s.name}</strong><br><span style="font-size:11px;color:#94a3b8;">${s.category}</span></td>
+        <td class="easyCell">${s.easy_how_it_works || ""}</td>
+        <td class="${vCls}">${s.live_signal}</td>
+        <td class="${s.win_rate_6m >= 70 ? "g" : ""}">${s.win_rate_6m}%</td>
+        <td>PF <strong>${s.pf_6m}</strong><br><span class="${s.net_pct_6m >= 0 ? "g" : "r"}">${s.net_pct_6m >= 0 ? "+" : ""}${s.net_pct_6m}%</span></td>
+        <td>${s.trades_6m} (${s.wins_6m}W/${s.losses_6m}L)</td>
+      </tr>`;
+  }).join("");
+}
+
 function populateChartSelector() {
   const sel = document.getElementById("chartCoinSelect");
   if (!sel) return;
   const prevVal = sel.value;
-  const options = [];
-
-  ACTIVE_CACHE.forEach((a, i) => {
-    options.push({
-      key: `active:${i}`,
-      label: `#${i + 1} ${a.symbol} (${a.side} • ${a.win_prob}%)`
-    });
-  });
-  QUALIFIED_CACHE.forEach((q, i) => {
-    options.push({
-      key: `qual:${i}`,
-      label: `#${q.rank || (i + 1)} ${q.symbol} (${q.suggested_side || "LONG"} • ${q.win_prob}%)`
-    });
-  });
-
-  if (!options.length) {
-    sel.innerHTML = `<option value="">No qualified/active coin yet</option>`;
-    drawCandleChartWithLevels(document.getElementById("liveChartCanvas"), [], {});
+  if (!WATCHLIST_CACHE.length) {
+    sel.innerHTML = `<option value="">No scanned coins yet</option>`;
+    renderStrategyMatrixTable(null);
     return;
   }
-
-  sel.innerHTML = options.map(o => `<option value="${o.key}">${o.label}</option>`).join("");
-  sel.value = (prevVal && options.some(o => o.key === prevVal)) ? prevVal : options[0].key;
-  renderSelectedChart();
+  sel.innerHTML = WATCHLIST_CACHE.map((c, i) => {
+    const ratio = c.consensus_ratio || "0/20";
+    const pct = c.consensus_pct != null ? `${c.consensus_pct}%` : "--";
+    return `<option value="${i}">#${i + 1} ${c.symbol} • Proof ${ratio} (${pct}) • Win Prob ${c.win_prob}%</option>`;
+  }).join("");
+  sel.value = (prevVal && WATCHLIST_CACHE[parseInt(prevVal, 10)]) ? prevVal : "0";
+  renderSelectedCoinDetails();
 }
 
-function renderSelectedChart() {
+async function renderSelectedCoinDetails() {
   const sel = document.getElementById("chartCoinSelect");
-  if (!sel) return;
-  const [type, idxStr] = (sel.value || "").split(":");
-  const idx = parseInt(idxStr, 10);
-  const item = type === "active" ? ACTIVE_CACHE[idx] : QUALIFIED_CACHE[idx];
+  const idx = parseInt(sel.value || "0", 10);
+  const item = WATCHLIST_CACHE[idx];
   if (!item) return;
 
-  const candles = item.candles || COIN_CHARTS_MAP[item.symbol] || [];
-  const side = item.side || item.suggested_side || "LONG";
+  renderStrategyMatrixTable(item);
+
+  const side = item.suggested_side || item.side || "LONG";
   const entryStr = item.entry_str || item.price || "--";
   const slStr = item.sl_str || "--";
   const tpStr = item.tp_str || "--";
-
   document.getElementById("chartMeta").textContent =
-    `${item.symbol} • ${side} • E: ${entryStr} | SL: ${slStr} | TP: ${tpStr}`;
+    `${item.symbol} • Proof ${item.consensus_ratio || "0/20"} ${side} • E: ${entryStr} | SL: ${slStr} | TP: ${tpStr}`;
 
-  drawCandleChartWithLevels(document.getElementById("liveChartCanvas"), candles, {
+  const canvas = document.getElementById("liveChartCanvas");
+  const opts = {
     side,
-    entryPx: item.entry_px ?? entryStr,
-    slPx: item.sl_px ?? slStr,
-    tpPx: item.tp_px ?? tpStr,
-  });
+    entryPx: item.entry_px ?? item.entry ?? entryStr,
+    slPx: item.sl_px ?? item.sl ?? slStr,
+    tpPx: item.tp_px ?? item.tp ?? tpStr,
+  };
+  let candles = item.candles || COIN_CHARTS_MAP[item.symbol] || [];
+  if (candles.length < 2) {
+    drawCandleChartWithLevels(canvas, [], opts);
+    candles = await fetchLiveDeltaCandles(item.symbol);
+  }
+  drawCandleChartWithLevels(canvas, candles, opts);
 }
 
-let QUALIFIED_CACHE = [];
-let ACTIVE_CACHE = [];
-
-function formatStrategyName(engine) {
-  if (engine === "BIG_RALLY_1H") return "BIG RALLY 1H (#1 Priority)";
-  return engine === "SNIPER_DIP_1H" ? "Sniper Dip 1H" : "Trend Runner 1H";
-}
-
-function buildDefaultWhy(item, isActive) {
-  if (item.why_works) return item.why_works;
-  const strat = formatStrategyName(item.engine);
-  const wr = item.bt_wr ?? item.win_rate ?? "--";
-  const pf = item.bt_pf ?? item.pf ?? "--";
-  return `${strat} setup; 30d WR ${wr}% with PF ${pf}${isActive ? "; live 1H candle & funding filter confirmed" : ""}.`;
-}
-
-function openTradeLevels(sourceType, index) {
-  const item = sourceType === "active" ? ACTIVE_CACHE[index] : QUALIFIED_CACHE[index];
+async function openCoinModal(index, fromFinal) {
+  const item = fromFinal ? FINAL_TRADES_CACHE[index] : WATCHLIST_CACHE[index];
   if (!item) return;
 
-  const side = item.side || item.suggested_side || "LONG";
+  const side = item.suggested_side || item.side || "LONG";
   const entry = item.entry_str || item.price || "--";
   const sl = item.sl_str || "--";
   const tp = item.tp_str || "--";
-  const prob = item.win_prob != null ? `${item.win_prob}%` : "Calibrating";
-  const strat = formatStrategyName(item.engine);
-  const wr = item.bt_wr ?? item.win_rate ?? "--";
-  const pf = item.bt_pf ?? item.pf ?? "--";
-  const why = buildDefaultWhy(item, sourceType === "active");
+  const ratio = item.consensus_ratio || `${item.agree_count || 0}/20`;
+  const pct = item.consensus_pct != null ? `${item.consensus_pct}%` : "--";
+  const prob = item.win_prob != null ? `${item.win_prob}%` : "--";
+  const rr = item.rr_ratio || 2.0;
 
-  document.getElementById("mTitle").textContent = `${item.symbol} — Full Trade Levels`;
-  document.getElementById("mProb").textContent = `Estimated Win Probability: ${prob}`;
-  document.getElementById("mStrategy").textContent = strat;
+  document.getElementById("mTitle").textContent = `${item.symbol} — 20-Strategy Breakdown`;
+  document.getElementById("mProb").textContent = `Proof: ${ratio} (${pct}) • Winning Probability: ${prob}`;
+  document.getElementById("mVote").textContent = `${ratio} (${pct}) agree ${side}`;
   const sideEl = document.getElementById("mSide");
   sideEl.textContent = side;
   sideEl.className = side === "LONG" ? "g" : "r";
+  document.getElementById("mEntryTime").textContent = item.entry_time_ist || item.candle_ist || "--";
+  document.getElementById("mSlTime").textContent = item.sl_time_ist || "--";
+  document.getElementById("mTpTime").textContent = item.tp_time_ist || "--";
   document.getElementById("mEntry").textContent = entry;
   document.getElementById("mSl").textContent = sl;
   document.getElementById("mTp").textContent = tp;
-  const rrVal = item.rr_ratio ?? computeRrRatio(entry, sl, tp, side) ?? 2.0;
-  document.getElementById("mRr").textContent = `1:${rrVal} (Gate 1:2 - 1:10)`;
-  document.getElementById("mStats").textContent = `WR ${wr}% | PF ${pf}`;
-  document.getElementById("mWhy").textContent = `Why this trade works: ${why}`;
+  document.getElementById("mRr").textContent = `1:${rr} (Gate 1:2 - 1:10)`;
+  document.getElementById("mWhy").textContent = item.why_works || "";
 
-  CURRENT_MODAL_TEXT = `${item.symbol} (${side}) | Strategy: ${strat} | Win Prob: ${prob} | Entry: ${entry} | SL: ${sl} | TP: ${tp} | Why: ${why}`;
-  const copyBtn = document.getElementById("mCopyBtn");
-  copyBtn.textContent = "Copy All Levels";
+  const strats = Array.isArray(item.strategies_6m) ? [...item.strategies_6m].sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999)) : [];
+  document.getElementById("mStratList").innerHTML = strats.length
+    ? strats.map((s, i) => {
+        const c = s.live_signal === "LONG" ? "g" : (s.live_signal === "SHORT" ? "r" : "");
+        return `<tr><td><strong>#${s.rank || (i + 1)}</strong> ${s.name}</td><td class="easyCell">${s.easy_how_it_works || ""}</td><td class="${c}">${s.live_signal}</td><td>${s.win_rate_6m}%</td><td>${s.pf_6m}</td></tr>`;
+      }).join("")
+    : `<tr><td colspan="5" style="text-align:center;color:#94a3b8;">No 6M strategy rows yet.</td></tr>`;
+
+  CURRENT_MODAL_TEXT = `${item.symbol} (${side}) | Proof: ${ratio} (${pct}) | Win Prob: ${prob} | Entry: ${entry} @ ${item.entry_time_ist || "--"} | SL: ${sl} (${item.sl_time_ist || "--"}) | TP: ${tp} (${item.tp_time_ist || "--"})`;
+  document.getElementById("mCopyBtn").textContent = "Copy Trade Levels";
   document.getElementById("levelsModal").classList.add("open");
-  const chCandles = item.candles || COIN_CHARTS_MAP[item.symbol] || [];
-  drawCandleChartWithLevels(document.getElementById("modalChartCanvas"), chCandles, { side, entryPx: item.entry_px ?? entry, slPx: item.sl_px ?? sl, tpPx: item.tp_px ?? tp });
+
+  const modalCanvas = document.getElementById("modalChartCanvas");
+  const opts = { side, entryPx: item.entry_px ?? item.entry ?? entry, slPx: item.sl_px ?? item.sl ?? sl, tpPx: item.tp_px ?? item.tp ?? tp };
+  let candles = item.candles || COIN_CHARTS_MAP[item.symbol] || [];
+  if (candles.length < 2) {
+    drawCandleChartWithLevels(modalCanvas, [], opts);
+    candles = await fetchLiveDeltaCandles(item.symbol);
+  }
+  drawCandleChartWithLevels(modalCanvas, candles, opts);
 }
 
 function closeLevelsModal() {
@@ -424,7 +487,7 @@ function copyCurrentModalLevels() {
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(CURRENT_MODAL_TEXT).then(() => {
       btn.textContent = "Copied!";
-      setTimeout(() => { btn.textContent = "Copy All Levels"; }, 1500);
+      setTimeout(() => { btn.textContent = "Copy Trade Levels"; }, 1500);
     }).catch(() => {});
   }
 }
@@ -435,101 +498,94 @@ async function loadDashboard() {
     if (!res.ok) throw new Error("Run GitHub Action once to generate data/dashboard.json");
     const d = await res.json();
 
-    document.getElementById("updated").textContent = `Updated: ${d.updated_ist} (${d.scanned_coins} coins)`;
+    const refreshMin = d.refresh_interval_minutes || 30;
+    document.getElementById("updated").textContent = `Updated: ${d.updated_ist} • Refreshes every ${refreshMin}m (${d.scanned_coins} coins)`;
     const nb = document.getElementById("newsBanner");
     if (d.news_guard.high_risk) {
       nb.className = "banner danger";
       nb.textContent = "NEWS RISK PAUSE: " + (d.news_guard.risk_headlines[0] || "High-volatility news detected — new entries paused.");
     } else {
       nb.className = "banner safe";
-      nb.textContent = "NEWS GUARD CLEAR: No extreme crash/macro headlines in last 6h. 1H scanner active.";
+      nb.textContent = "NEWS GUARD CLEAR: No extreme crash/macro headlines in last 6h. 30m 20-Strategy Consensus active.";
     }
 
-    document.getElementById("fgVal").textContent = `${d.fear_greed.value} (${d.fear_greed.label})`;
     COIN_CHARTS_MAP = d.coin_charts || {};
+    WATCHLIST_CACHE = Array.isArray(d.qualified_coins) ? d.qualified_coins : [];
+    FINAL_TRADES_CACHE = (Array.isArray(d.final_confirmed_trades) ? d.final_confirmed_trades : []).slice(0, 10);
 
-    const qualList = [...(d.qualified_coins || [])]
-      .filter(c => {
-        const rr = c.rr_ratio ?? computeRrRatio(c.entry_str || c.price, c.sl_str, c.tp_str, c.suggested_side);
-        return rr == null || (rr >= 2.0 && rr <= 10.0);
-      })
-      .sort((a, b) => {
-      const ra = (a.is_big_rally || a.engine === "BIG_RALLY_1H") ? 1 : 0;
-      const rb = (b.is_big_rally || b.engine === "BIG_RALLY_1H") ? 1 : 0;
-      if (rb !== ra) return rb - ra;
-      const pa = Number(a.rally_rank_score ?? a.win_prob ?? a.win_rate ?? 0);
-      const pb = Number(b.rally_rank_score ?? b.win_prob ?? b.win_rate ?? 0);
-      if (pb !== pa) return pb - pa;
-      return Number(b.pf ?? 0) - Number(a.pf ?? 0);
-    });
-    QUALIFIED_CACHE = qualList;
-
-    const activeList = [...(d.active_trades || [])].sort((a, b) => {
-      return Number(b.win_prob ?? 0) - Number(a.win_prob ?? 0);
-    });
-    ACTIVE_CACHE = activeList;
-
-    document.getElementById("qualVal").textContent = qualList.length;
+    document.getElementById("finalCountVal").textContent = `${FINAL_TRADES_CACHE.length}/10`;
+    document.getElementById("fgVal").textContent = `${d.fear_greed.value} (${d.fear_greed.label})`;
     document.getElementById("wrVal").textContent = d.stats.total_closed ? d.stats.actual_wr + "%" : "Tracking";
-    document.getElementById("trVal").textContent = `${d.stats.total_closed} (${d.stats.open_count} open)`;
     const pnlEl = document.getElementById("pnlVal");
     pnlEl.textContent = (d.stats.net_base_pnl_pct >= 0 ? "+" : "") + d.stats.net_base_pnl_pct + "%";
     pnlEl.className = "val " + (d.stats.net_base_pnl_pct >= 0 ? "g" : "r");
 
-    populateChartSelector();
-
-    const sigBox = document.getElementById("signalsBox");
-    if (!activeList.length) {
-      sigBox.innerHTML = `<div class="empty">No active 1H setups right now. Scanner checks automatically every hour at :02.</div>`;
+    // Section 1: Final Confirmed Trades (#1..#10)
+    const finalBox = document.getElementById("finalTradeBox");
+    if (!FINAL_TRADES_CACHE.length) {
+      const topWatch = WATCHLIST_CACHE[0];
+      const topStatus = topWatch ? ` Highest current proof: ${topWatch.symbol} at ${topWatch.consensus_ratio || "0/20"} (${topWatch.consensus_pct || 0}%).` : "";
+      finalBox.innerHTML = `<div class="empty">No coin currently meets &ge; 70% (14/20) strategy agreement + &ge; 70% win probability + 1:2..1:10 R:R.${topStatus}</div>`;
     } else {
-      sigBox.innerHTML = activeList.map((s, idx) => {
-        const cls = s.side === "LONG" ? "long" : "short";
-        const strat = formatStrategyName(s.engine);
-        const why = buildDefaultWhy(s, true);
+      finalBox.innerHTML = FINAL_TRADES_CACHE.map((t, idx) => {
+        const side = t.suggested_side || t.side || "LONG";
+        const cls = side === "LONG" ? "long" : "short";
+        const ratio = t.consensus_ratio || `${t.agree_count}/20`;
+        const rankNo = t.final_rank || (idx + 1);
         return `
           <div class="card">
             <div class="head">
-              <div class="sym">#${idx + 1} ${s.symbol}</div>
-              <div class="pill ${cls}">${s.side} • ${strat}</div>
+              <div class="sym">#${rankNo} ${t.symbol}</div>
+              <div class="pill ${cls}">${side} • Proof ${ratio} (${t.consensus_pct}%)</div>
             </div>
-            <div class="prob">Win Probability: ${s.win_prob}% (30d WR ${s.bt_wr}% | PF ${s.bt_pf})</div>
-            <div class="row"><span>Entry</span><strong>${s.entry_str}</strong></div>
-            <div class="row"><span>Stop-Loss</span><strong class="r">${s.sl_str}</strong></div>
-            <div class="row"><span>Target (TP)</span><strong class="g">${s.tp_str}</strong></div>
-            <div class="row"><span>Funding Rate</span><span>${s.funding_pct}%</span></div>
-            <div class="whyBox"><strong>Why this trade works:</strong> ${why}</div>
-            <button class="copyBtn" onclick="openTradeLevels('active', ${idx})">View & Copy Full Levels</button>
+            <div class="prob">Winning Probability: ${t.win_prob}% • 6M Avg WR ${t.avg_wr_6m}% (PF ${t.avg_pf_6m})</div>
+            <canvas id="finalCanvas_${idx}" style="width:100%;height:175px;display:block;background:#070c16;border:1px solid #172236;border-radius:8px;margin-bottom:8px;"></canvas>
+            <div class="row"><span>Entry Time</span><strong>${t.entry_time_ist || t.candle_ist || "--"}</strong></div>
+            <div class="row"><span>Stop-Loss Time</span><strong class="r">${t.sl_time_ist || "--"}</strong></div>
+            <div class="row"><span>Target Time</span><strong class="g">${t.tp_time_ist || "--"}</strong></div>
+            <div class="row"><span>Entry Price</span><strong>${t.entry_str}</strong></div>
+            <div class="row"><span>Stop-Loss (SL)</span><strong class="r">${t.sl_str}</strong></div>
+            <div class="row"><span>Target (TP)</span><strong class="g">${t.tp_str}</strong></div>
+            <div class="row"><span>Risk : Reward</span><strong>1:${t.rr_ratio}</strong></div>
+            <div class="whyBox">${t.why_works || ""}</div>
+            <button class="copyBtn" onclick="openCoinModal(${idx}, true)">Inspect All 20 Strategies &amp; Copy Levels</button>
           </div>`;
       }).join("");
+
+      FINAL_TRADES_CACHE.forEach(async (t, idx) => {
+        const cEl = document.getElementById(`finalCanvas_${idx}`);
+        const side = t.suggested_side || t.side || "LONG";
+        const opts = { side, entryPx: t.entry_px ?? t.entry_str, slPx: t.sl_px ?? t.sl_str, tpPx: t.tp_px ?? t.tp_str };
+        let bars = t.candles || COIN_CHARTS_MAP[t.symbol] || [];
+        if (bars.length < 2) bars = await fetchLiveDeltaCandles(t.symbol);
+        drawCandleChartWithLevels(cEl, bars, opts);
+      });
     }
 
-    document.getElementById("qualBody").innerHTML = qualList.length
-      ? qualList.map((c, idx) => {
-          const rankNum = c.rank || (idx + 1);
+    populateChartSelector();
+
+    document.getElementById("qualBody").innerHTML = WATCHLIST_CACHE.length
+      ? WATCHLIST_CACHE.map((c, idx) => {
           const side = c.suggested_side || "LONG";
-          const strat = formatStrategyName(c.engine);
-          const entry = c.entry_str || c.price || "--";
-          const sl = c.sl_str || "--";
-          const tp = c.tp_str || "--";
-          const prob = c.win_prob != null ? `${c.win_prob}%` : `${c.win_rate}%`;
-          const why = buildDefaultWhy(c, false);
+          const ratio = c.consensus_ratio || "0/20";
+          const pct = c.consensus_pct != null ? `${c.consensus_pct}%` : "--";
+          const passCls = c.passes_70_gate ? "g" : "a";
           return `
           <tr>
-            <td><span class="rankBadge">#${rankNum}</span></td>
-            <td><button class="levelsBtn" onclick="openTradeLevels('qual', ${idx})">Trade Levels</button></td>
+            <td><span class="rankBadge">#${c.rank || (idx + 1)}</span></td>
+            <td><button class="levelsBtn" onclick="openCoinModal(${idx}, false)">20-Strat &amp; Chart</button></td>
             <td><strong>${c.symbol}</strong></td>
-            <td class="g">${prob}</td>
+            <td class="${passCls}"><strong>${ratio}</strong> (${pct})</td>
             <td class="${side === "LONG" ? "g" : "r"}">${side}</td>
-            <td>${strat}</td>
-            <td><strong>${entry}</strong></td>
-            <td class="r">${sl}</td>
-            <td class="g">${tp}</td>
-            <td><strong>1:${c.rr_ratio ?? computeRrRatio(entry, sl, tp, side) ?? "2.0"}</strong></td>
-            <td>${c.win_rate}% / ${c.pf}</td>
-            <td class="whyCell">${why}</td>
+            <td class="${c.win_prob >= 70 ? "g" : ""}">${c.win_prob}%</td>
+            <td>${c.avg_wr_6m}% / ${c.avg_pf_6m}</td>
+            <td><strong>${c.entry_str}</strong></td>
+            <td class="r">${c.sl_str}</td>
+            <td class="g">${c.tp_str}</td>
+            <td>1:${c.rr_ratio}</td>
           </tr>`;
         }).join("")
-      : `<tr><td colspan="11" style="text-align:center;color:#94a3b8;">No coins passed the strict gate on this scan.</td></tr>`;
+      : `<tr><td colspan="11" style="text-align:center;color:#94a3b8;">Run GitHub Action once to populate 20-strategy scan.</td></tr>`;
 
     document.getElementById("histBody").innerHTML = d.recent_history.length
       ? d.recent_history.map(h => `
@@ -541,16 +597,18 @@ async function loadDashboard() {
             <td class="${h.pnl_pct >= 0 ? "g" : "r"}">${h.pnl_pct >= 0 ? "+" : ""}${h.pnl_pct}%</td>
             <td>${h.closed_at || "--"}</td>
           </tr>`).join("")
-      : `<tr><td colspan="6" style="text-align:center;color:#94a3b8;">Waiting for first tracked trades to close...</td></tr>`;
+      : `<tr><td colspan="6" style="text-align:center;color:#94a3b8;">Finished trades will appear here automatically as setups complete.</td></tr>`;
 
     document.getElementById("banNote").textContent = d.banned_coins.length
       ? "Auto-Banned (7d cooldown after 2 losses): " + d.banned_coins.map(b => `${b.symbol} (until ${b.until})`).join(", ")
       : "Auto-Banned Coins: None";
   } catch (e) {
-    document.getElementById("signalsBox").innerHTML = `<div class="empty">${e.message}</div>`;
+    document.getElementById("finalTradeBox").innerHTML = `<div class="empty">${e.message}</div>`;
   }
 }
+
 loadDashboard();
+setInterval(loadDashboard, 30 * 60 * 1000);
 </script>
 </body>
 </html>
