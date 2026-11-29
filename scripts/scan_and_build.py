@@ -17,7 +17,7 @@ JOURNAL_FILE = DATA_DIR / "journal.json"
 DASHBOARD_FILE = DATA_DIR / "dashboard.json"
 
 TOP_N_COINS = 25
-LOOKBACK_HOURS = 4320              # 180 days (6 months) of 1H candles
+LOOKBACK_HOURS = 10800             # 450 days (~15 months) of 1H candles for 150+ trade validation
 OOS_HOURS = 720                    # Recent 30-day out-of-sample window
 FEE_PER_SIDE = 0.00059             # 0.05% taker + 18% GST
 SLIPPAGE = 0.0003                  # Conservative slippage
@@ -25,7 +25,8 @@ ROUND_TRIP_COST = 2 * (FEE_PER_SIDE + SLIPPAGE)
 
 # Strict Winning-Only & Risk-Reward Gates
 MIN_PF_WINNER = 1.20               # Zero losing strategies allowed (PF >= 1.20 & Net > 0%)
-MIN_TRADES_6M = 5                  # Minimum sample size over 6 months
+MIN_TRADES_TARGET = 150            # Target minimum 150+ backtested trades
+MIN_TRADES_FALLBACK = 40           # Fallback for newly listed coins with shorter history
 MIN_RR_RATIO = 2.0                 # At least 1:2 risk-to-reward
 MAX_RR_RATIO = 10.0                # At most 1:10 risk-to-reward
 MAX_TOP_STRATEGIES_PER_COIN = 20   # Top 20 winning strategies per coin
@@ -381,7 +382,7 @@ def build_120_strategy_pool() -> list[dict]:
         for vol_m in (0.8, 1.2):
             for rr in ((1.6, 3.4), (1.8, 3.8)):
                 pool.append({
-                    "id": f"M{idx:03d}", "family": "OSC_HOOK", "indicator_type": "EMA",
+                    "id": f"M{idx:03d}", "family": "OSC_HOOK", "indicator_type": "OSC",
                     "name": f"{osc} Momentum Hook ({vol_m}x Vol)",
                     "category": "Momentum", "sl_mult": rr[0], "tp_mult": rr[1],
                     "params": {"osc": osc, "vol_m": vol_m},
@@ -392,7 +393,7 @@ def build_120_strategy_pool() -> list[dict]:
         for vol_m in (0.9, 1.25):
             for rr in ((1.6, 3.6), (1.8, 4.2)):
                 pool.append({
-                    "id": f"M{idx:03d}", "family": "MACD_ADX", "indicator_type": "EMA",
+                    "id": f"M{idx:03d}", "family": "MACD_ADX", "indicator_type": "MACD",
                     "name": f"MACD Flip + ADX({adx_min}) ({vol_m}x Vol)",
                     "category": "Momentum", "sl_mult": rr[0], "tp_mult": rr[1],
                     "params": {"adx_min": adx_min, "vol_m": vol_m},
@@ -572,6 +573,19 @@ def build_when_to_enter_text(df: pd.DataFrame, st: dict) -> str:
     return f"Wait for 1H closed candle confirmation aligned with EMA200 ({fmt_price(r['ema200'])})."
 
 
+
+def compute_margin_and_leverage(entry: float, sl: float) -> tuple[str, str]:
+    """Calculate safe Isolated Margin leverage so liquidation stays well beyond Stop-Loss."""
+    if entry <= 0 or sl <= 0:
+        return "Isolated • 3x", "3x"
+    sl_pct = abs(entry - sl) / entry
+    if sl_pct <= 0:
+        return "Isolated • 3x", "3x"
+    # Keep liquidation distance at least 2.5x wider than SL distance; cap at 5x for safety
+    safe_lev = int(max(2, min(5, math.floor(0.35 / sl_pct))))
+    return f"Isolated • {safe_lev}x (SL {sl_pct*100:.1f}%)", f"{safe_lev}x"
+
+
 def detect_big_rally(df: pd.DataFrame, sym: str, funding: float) -> dict | None:
     r = df.iloc[-2]
     prev = df.iloc[-3]
@@ -632,7 +646,7 @@ def main():
             sig_arr = compute_signal_array(df, st)
             bt6 = fast_backtest_signals(df, sig_arr, st["sl_mult"], st["tp_mult"], start_idx=205)
 
-            if bt6["trades"] < MIN_TRADES_6M or bt6["pf"] < MIN_PF_WINNER or bt6["net"] <= 0:
+            if bt6["trades"] < MIN_TRADES_FALLBACK or bt6["pf"] < MIN_PF_WINNER or bt6["net"] <= 0:
                 continue
 
             bt30 = fast_backtest_signals(df, sig_arr, st["sl_mult"], st["tp_mult"], start_idx=oos_start)
@@ -669,10 +683,14 @@ def main():
                 "net_30d_oos": bt30["net"],
                 "quality_score": q_score,
                 "live_signal": live_vote,
+                "verified_150": bt6["trades"] >= MIN_TRADES_TARGET,
                 "is_new_discovery": is_new,
             })
 
-        winning_strats.sort(key=lambda x: (x["quality_score"], x["win_rate_6m"], x["pf_6m"]), reverse=True)
+        verified_150_list = [s for s in winning_strats if s["verified_150"]]
+        if len(verified_150_list) >= 3:
+            winning_strats = verified_150_list
+        winning_strats.sort(key=lambda x: (1 if x["verified_150"] else 0, x["quality_score"], x["win_rate_6m"], x["pf_6m"]), reverse=True)
         winning_strats = winning_strats[:MAX_TOP_STRATEGIES_PER_COIN]
         for idx, s in enumerate(winning_strats, start=1):
             s["rank"] = idx
@@ -733,6 +751,7 @@ def main():
         sl_px = (cur_px - atr_val * avg_sl_m) if side != "SHORT" else (cur_px + atr_val * avg_sl_m)
         tp_px = (cur_px + atr_val * avg_tp_m) if side != "SHORT" else max(1e-8, cur_px - atr_val * avg_tp_m)
         rr_val = round(min(MAX_RR_RATIO, max(MIN_RR_RATIO, abs(tp_px - cur_px) / max(1e-9, abs(cur_px - sl_px)))), 2)
+        margin_label, lev_str = compute_margin_and_leverage(cur_px, sl_px)
 
         rally_info = detect_big_rally(df, sym, funding_val)
         if rally_info:
@@ -763,6 +782,8 @@ def main():
             "sl_px": round(sl_px, 6),
             "tp_px": round(tp_px, 6),
             "rr_ratio": rr_val,
+            "margin_info": margin_label,
+            "leverage_str": lev_str,
             "entry_str": fmt_price(cur_px),
             "sl_str": fmt_price(sl_px),
             "tp_str": fmt_price(tp_px),
