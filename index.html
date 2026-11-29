@@ -2,196 +2,647 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-<title>APEX Crypto HQ — 20-Strategy Consensus</title>
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<title>APEX Crypto HQ — ScaleWithDivyansh Edition</title>
 <style>
-  :root { --bg:#070b12; --card:#101724; --line:#1e293b; --txt:#e2e8f0; --mut:#94a3b8; --green:#22c55e; --red:#ef4444; --amber:#f59e0b; --blue:#38bdf8; }
-  * { box-sizing:border-box; }
-  body { margin:0; padding:14px; background:var(--bg); color:var(--txt); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; }
-  .wrap { max-width:1060px; margin:0 auto; }
-  .top { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:12px; }
-  .brand { font-size:18px; font-weight:800; letter-spacing:.4px; }
-  .brand span { color:var(--blue); }
-  .stamp { font-size:12px; color:var(--mut); }
-  .banner { padding:10px 14px; border-radius:10px; font-size:13px; font-weight:600; margin-bottom:14px; border:1px solid; }
-  .safe { background:#052e16; border-color:#15803d; color:#bbf7d0; }
-  .danger { background:#450a0a; border-color:#b91c1c; color:#fecaca; }
-  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(135px,1fr)); gap:10px; margin-bottom:16px; }
-  .kpi { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; }
-  .kpi .lbl { font-size:11px; color:var(--mut); text-transform:uppercase; }
-  .kpi .val { font-size:19px; font-weight:800; margin-top:4px; }
-  h2 { font-size:14px; text-transform:uppercase; letter-spacing:.6px; color:var(--blue); margin:18px 0 10px; }
-  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(310px,1fr)); gap:12px; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; }
-  .head { display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px; }
-  .sym { font-size:17px; font-weight:800; }
-  .pill { font-size:11px; font-weight:800; padding:4px 9px; border-radius:999px; }
-  .long { background:#052e16; color:#4ade80; border:1px solid #16a34a; }
-  .short { background:#450a0a; color:#f87171; border:1px solid #dc2626; }
-  .prob { font-size:13px; font-weight:700; color:var(--amber); margin-bottom:8px; }
-  .whyBox { margin-top:8px; padding:8px 10px; border-radius:8px; background:#0b1220; border:1px solid #1b283d; font-size:12px; color:#cbd5e1; line-height:1.4; }
-  .row { display:flex; justify-content:space-between; padding:5px 0; border-bottom:1px solid #162032; font-size:13px; gap:8px; }
-  .copyBtn { width:100%; margin-top:10px; padding:10px; border:none; border-radius:8px; background:#2563eb; color:#fff; font-weight:700; font-size:13px; cursor:pointer; }
-  .levelsBtn { display:inline-block; padding:7px 11px; border-radius:7px; background:#0284c7; color:#fff; text-decoration:none; font-weight:700; font-size:12px; border:none; cursor:pointer; }
-  .rankBadge { display:inline-block; font-weight:800; color:var(--amber); }
-  .easyCell { min-width:250px; white-space:normal; font-size:12px; color:#cbd5e1; line-height:1.35; }
-  .tableWrap { overflow-x:auto; background:var(--card); border:1px solid var(--line); border-radius:12px; }
-  table { width:100%; border-collapse:collapse; font-size:13px; }
-  th, td { padding:10px 12px; text-align:left; border-bottom:1px solid #162032; white-space:nowrap; }
-  th { color:var(--mut); font-size:11px; text-transform:uppercase; }
-  .g { color:var(--green); font-weight:700; }
-  .r { color:var(--red); font-weight:700; }
-  .a { color:var(--amber); font-weight:700; }
-  .empty { background:var(--card); border:1px dashed var(--line); border-radius:12px; padding:18px; color:var(--mut); font-size:13px; text-align:center; }
+  :root {
+    --bg-top: #ffffff;
+    --bg-mid: #f6f1ff;
+    --bg-bot: #ece2ff;
+    --ink: #0b0b10;
+    --ink-soft: #3f3d56;
+    --red-box: #dc2626;
+    --red-box-dark: #b91c1c;
+    --glass-bg: rgba(255, 255, 255, 0.72);
+    --glass-border: rgba(255, 255, 255, 0.94);
+    --glass-edge: rgba(124, 58, 237, 0.16);
+    --shadow-glass: 0 14px 36px rgba(76, 29, 149, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+    --green: #15803d;
+    --green-bg: rgba(22, 163, 74, 0.12);
+    --red: #dc2626;
+    --red-bg: rgba(220, 38, 38, 0.11);
+    --neutral-bg: rgba(15, 23, 42, 0.07);
+    --accent: #6d28d9;
+    --radius-lg: 22px;
+    --radius-md: 14px;
+  }
 
-  .chartCard { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; margin-bottom:14px; }
-  .chartBar { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
-  .chartSelect { background:#0b1220; color:var(--txt); border:1px solid #334155; border-radius:8px; padding:7px 10px; font-size:13px; font-weight:700; }
-  .legendRow { display:flex; gap:12px; flex-wrap:wrap; font-size:11px; color:var(--mut); margin-top:6px; }
-  .legItem { display:inline-flex; align-items:center; gap:5px; }
-  .dot { width:9px; height:9px; border-radius:50%; display:inline-block; }
-  canvas#liveChartCanvas { width:100%; height:245px; display:block; background:#070c16; border:1px solid #172236; border-radius:8px; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
-  .modalBackdrop { display:none; position:fixed; inset:0; background:rgba(2,6,14,0.84); z-index:999; align-items:center; justify-content:center; padding:14px; }
-  .modalBackdrop.open { display:flex; }
-  .modalBox { width:100%; max-width:580px; background:var(--card); border:1px solid #334155; border-radius:14px; padding:16px; box-shadow:0 20px 50px rgba(0,0,0,0.65); max-height:92vh; overflow-y:auto; }
-  .modalTop { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
-  .modalTitle { font-size:16px; font-weight:800; }
-  .closeBtn { background:#1e293b; color:var(--txt); border:none; border-radius:7px; padding:6px 10px; font-weight:700; cursor:pointer; }
-  .modalActions { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px; }
-  .btnSec { padding:10px; border:none; border-radius:8px; background:#16a34a; color:#fff; font-weight:700; font-size:13px; cursor:pointer; }
+  body {
+    margin: 0;
+    padding: clamp(12px, 2.5vw, 24px);
+    min-height: 100vh;
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Inter, sans-serif;
+    background:
+      radial-gradient(circle at 12% 8%, rgba(216, 180, 254, 0.42), transparent 42%),
+      radial-gradient(circle at 88% 18%, rgba(233, 213, 255, 0.55), transparent 45%),
+      linear-gradient(165deg, var(--bg-top) 0%, var(--bg-mid) 52%, var(--bg-bot) 100%);
+    background-attachment: fixed;
+    line-height: 1.45;
+  }
+
+  .wrap {
+    max-width: 1180px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .liquid-glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(22px) saturate(165%);
+    -webkit-backdrop-filter: blur(22px) saturate(165%);
+    border: 1px solid var(--glass-border);
+    outline: 1px solid var(--glass-edge);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-glass);
+  }
+
+  .topbar {
+    padding: 16px 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .brand-group { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .brand-title {
+    font-size: clamp(18px, 2.4vw, 23px);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .brand-tag {
+    display: inline-block;
+    background: var(--red-box);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 5px 11px;
+    border-radius: 999px;
+  }
+  .stamp {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+
+  .banner {
+    padding: 12px 18px;
+    border-radius: var(--radius-md);
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .banner.safe {
+    background: rgba(255, 255, 255, 0.78);
+    border: 1px solid rgba(22, 163, 74, 0.35);
+    color: var(--ink);
+  }
+  .banner.danger {
+    background: rgba(254, 226, 226, 0.9);
+    border: 1px solid var(--red-box);
+    color: var(--ink);
+  }
+
+  .kpis {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+    gap: 12px;
+  }
+  .kpi {
+    padding: 14px 16px;
+    border-radius: var(--radius-md);
+  }
+  .kpi .lbl {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+  }
+  .kpi .val {
+    font-size: 20px;
+    font-weight: 900;
+    margin-top: 4px;
+    color: var(--ink);
+  }
+
+  .section-head-wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+  }
+  .red-heading-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(135deg, var(--red-box) 0%, var(--red-box-dark) 100%);
+    color: #ffffff;
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    padding: 9px 16px;
+    border-radius: 12px;
+    box-shadow: 0 8px 20px rgba(220, 38, 38, 0.24);
+    margin: 0;
+  }
+
+  .tv-shell {
+    padding: 14px;
+    transition: all 0.25s ease;
+  }
+  .tv-shell.fullscreen {
+    position: fixed;
+    inset: 10px;
+    z-index: 1200;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.97);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .tv-shell.minimized .tv-body {
+    display: none;
+  }
+
+  .glass-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.82);
+    backdrop-filter: blur(24px) saturate(180%);
+    -webkit-backdrop-filter: blur(24px) saturate(180%);
+    border: 1px solid rgba(255, 255, 255, 0.96);
+    box-shadow: 0 8px 24px rgba(109, 40, 217, 0.1), inset 0 1px 0 #ffffff;
+  }
+  .toolbar-left, .toolbar-right {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .glass-select {
+    appearance: none;
+    background: rgba(255, 255, 255, 0.94);
+    color: var(--ink);
+    border: 1px solid rgba(109, 40, 217, 0.25);
+    border-radius: 11px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    min-width: 195px;
+  }
+  .glass-btn {
+    background: rgba(255, 255, 255, 0.9);
+    color: var(--ink);
+    border: 1px solid rgba(15, 23, 42, 0.14);
+    border-radius: 11px;
+    padding: 8px 13px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06), inset 0 1px 0 #ffffff;
+  }
+  .glass-btn:hover { transform: translateY(-1px); }
+  .glass-btn.active {
+    background: var(--ink);
+    color: #ffffff;
+    border-color: var(--ink);
+  }
+  .glass-btn.red-cta {
+    background: var(--red-box);
+    color: #ffffff;
+    border-color: var(--red-box);
+  }
+
+  .tv-hud {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+    padding: 6px 10px;
+    margin-bottom: 8px;
+    border-radius: 10px;
+    background: rgba(245, 240, 255, 0.78);
+  }
+  .tv-calc-strip {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .calc-pill {
+    background: rgba(255, 255, 255, 0.88);
+    border: 1px solid rgba(109, 40, 217, 0.16);
+    border-radius: 11px;
+    padding: 8px 11px;
+    font-size: 12px;
+  }
+  .calc-pill span { display: block; font-size: 10px; text-transform: uppercase; color: var(--ink-soft); font-weight: 700; }
+  .calc-pill strong { font-size: 14px; font-weight: 900; color: var(--ink); }
+
+  canvas#tvChartCanvas {
+    width: 100%;
+    height: 330px;
+    display: block;
+    border-radius: 14px;
+    background: #ffffff;
+    border: 1px solid rgba(15, 23, 42, 0.12);
+    cursor: crosshair;
+  }
+  .tv-shell.fullscreen canvas#tvChartCanvas {
+    height: 56vh;
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+    gap: 14px;
+  }
+  .card {
+    padding: 16px;
+    border-radius: var(--radius-lg);
+  }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .sym { font-size: 18px; font-weight: 900; color: var(--ink); }
+  .pill {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .pill.long { background: var(--green-bg); color: var(--green); border: 1px solid rgba(21, 128, 61, 0.3); }
+  .pill.short { background: var(--red-bg); color: var(--red); border: 1px solid rgba(220, 38, 38, 0.3); }
+  .pill.neutral { background: var(--neutral-bg); color: var(--ink); border: 1px solid rgba(15, 23, 42, 0.16); }
+
+  .prob-line {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+    font-size: 13px;
+    color: var(--ink);
+  }
+  .whyBox {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    background: rgba(245, 240, 255, 0.85);
+    border: 1px solid rgba(109, 40, 217, 0.16);
+    font-size: 12px;
+    color: var(--ink);
+  }
+  .action-btn {
+    width: 100%;
+    margin-top: 10px;
+    padding: 10px 14px;
+    border: none;
+    border-radius: 12px;
+    background: var(--ink);
+    color: #ffffff;
+    font-weight: 800;
+    font-size: 13px;
+    cursor: pointer;
+  }
+
+  .tableWrap {
+    overflow-x: auto;
+    border-radius: var(--radius-lg);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    color: var(--ink);
+  }
+  th, td {
+    padding: 11px 13px;
+    text-align: left;
+    border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+  th {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--ink-soft);
+    background: rgba(255, 255, 255, 0.55);
+  }
+  .easyCell {
+    min-width: 260px;
+    max-width: 380px;
+    white-space: normal;
+    font-size: 12px;
+    color: var(--ink);
+    line-height: 1.4;
+  }
+  .g { color: var(--green); font-weight: 800; }
+  .r { color: var(--red); font-weight: 800; }
+  .rankBadge { font-weight: 900; color: var(--accent); }
+  .empty {
+    padding: 20px;
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+
+  .modalBackdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 10, 30, 0.45);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    z-index: 1300;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+  }
+  .modalBackdrop.open { display: flex; }
+  .modalBox {
+    width: 100%;
+    max-width: 680px;
+    max-height: 90vh;
+    overflow-y: auto;
+    padding: 18px;
+    border-radius: 24px;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(28px) saturate(180%);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    border: 1px solid #ffffff;
+    box-shadow: 0 24px 60px rgba(76, 29, 149, 0.22);
+    color: var(--ink);
+  }
+  .strat-pick-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 12px 0;
+    max-height: 52vh;
+    overflow-y: auto;
+    padding-right: 4px;
+  }
+  .strat-pick-item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid rgba(109, 40, 217, 0.16);
+    cursor: pointer;
+  }
+  .strat-pick-item input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    accent-color: var(--red-box);
+    cursor: pointer;
+  }
+  .modal-footer-btns {
+    display: flex;
+    gap: 10px;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+
+  @media (max-width: 640px) {
+    body { padding: 10px; }
+    .topbar { padding: 14px; }
+    canvas#tvChartCanvas { height: 270px; }
+    .glass-select { width: 100%; }
+  }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="top">
-    <div class="brand">APEX <span>20-STRATEGY CONSENSUS HQ</span></div>
+
+  <header class="topbar liquid-glass">
+    <div class="brand-group">
+      <div class="brand-title">APEX Trading HQ</div>
+      <span class="brand-tag">20-Strategy Live Board</span>
+    </div>
     <div class="stamp" id="updated">Auto-refreshes every 30m • Loading...</div>
+  </header>
+
+  <div id="newsBanner" class="banner safe">
+    <span id="newsText">Checking breaking headlines &amp; market risk...</span>
+    <span style="font-size:11px;opacity:0.8;">Timeframe: 1H • 6M Backtest</span>
   </div>
 
-  <div id="newsBanner" class="banner safe">Checking breaking news & market risk...</div>
+  <section class="kpis">
+    <div class="kpi liquid-glass"><div class="lbl">Consensus Gate</div><div class="val">&ge; 14/20 (70%)</div></div>
+    <div class="kpi liquid-glass"><div class="lbl">Final Ranked (#1-#10)</div><div class="val" id="finalCountVal">0 / 10</div></div>
+    <div class="kpi liquid-glass"><div class="lbl">Fear &amp; Greed</div><div class="val" id="fgVal">--</div></div>
+    <div class="kpi liquid-glass"><div class="lbl">Live Win Rate</div><div class="val" id="wrVal">--</div></div>
+    <div class="kpi liquid-glass"><div class="lbl">Net Base P&amp;L</div><div class="val" id="pnlVal">--</div></div>
+  </section>
 
-  <div class="kpis">
-    <div class="kpi"><div class="lbl">Consensus Gate</div><div class="val" id="gateVal">&ge; 14/20 (70%)</div></div>
-    <div class="kpi"><div class="lbl">Final Ranked (#1-#10)</div><div class="val" id="finalCountVal">0</div></div>
-    <div class="kpi"><div class="lbl">Fear & Greed</div><div class="val" id="fgVal">--</div></div>
-    <div class="kpi"><div class="lbl">Live Win Rate</div><div class="val" id="wrVal">--</div></div>
-    <div class="kpi"><div class="lbl">Net Base P&L</div><div class="val" id="pnlVal">--</div></div>
-  </div>
-
-  <h2>1. Final Trade Section — Ranked #1 to #10 by Strategy Quality &amp; Proof (&ge; 70% Agree)</h2>
-  <div id="finalTradeBox" class="cards"></div>
-
-  <h2>2. Live 1H Chart With Entry, Stop-Loss &amp; Target Levels</h2>
-  <div class="chartCard">
-    <div class="chartBar">
-      <select id="chartCoinSelect" class="chartSelect" onchange="renderSelectedCoinDetails()">
-        <option value="">Select a coin...</option>
-      </select>
-      <div id="chartMeta" style="font-size:12px;color:#94a3b8;">1H Candles • Entry / SL / TP</div>
+  <section>
+    <div class="section-head-wrap">
+      <h2 class="red-heading-box">1. Live 1H Chart &amp; Strategy Builder</h2>
     </div>
-    <canvas id="liveChartCanvas"></canvas>
-    <div class="legendRow">
-      <span class="legItem"><span class="dot" style="background:#38bdf8;"></span>Entry</span>
-      <span class="legItem"><span class="dot" style="background:#ef4444;"></span>Stop-Loss (SL)</span>
-      <span class="legItem"><span class="dot" style="background:#22c55e;"></span>Target (TP)</span>
-      <span class="legItem"><span class="dot" style="background:#f59e0b;"></span>Entry Marker</span>
+
+    <div id="tvShell" class="tv-shell liquid-glass">
+      <div class="glass-toolbar">
+        <div class="toolbar-left">
+          <select id="chartCoinSelect" class="glass-select" onchange="onSelectCoinChange()">
+            <option value="">Pick Coin...</option>
+          </select>
+          <button class="glass-btn" onclick="openMultiStrategyModal()">Choose Strategies (<span id="selectedStratCount">20</span>/20)</button>
+          <button id="applyOverlayBtn" class="glass-btn active" onclick="toggleStrategyOverlay()">Show Trade Lines: ON</button>
+        </div>
+        <div class="toolbar-right">
+          <button id="minimizeChartBtn" class="glass-btn" onclick="toggleMinimizeChart()">Minimize</button>
+          <button id="fullscreenChartBtn" class="glass-btn red-cta" onclick="toggleFullscreenChart()">Full Screen</button>
+        </div>
+      </div>
+
+      <div class="tv-body">
+        <div class="tv-hud" id="tvHud">
+          <span id="tvSymbolTitle">Symbol: --</span>
+          <span id="tvOhlcReadout">O: --  H: --  L: --  C: --</span>
+        </div>
+
+        <canvas id="tvChartCanvas"></canvas>
+
+        <div class="tv-calc-strip">
+          <div class="calc-pill"><span>Selected Consensus</span><strong id="calcConsensus">--</strong></div>
+          <div class="calc-pill"><span>Combined Direction</span><strong id="calcDirection">--</strong></div>
+          <div class="calc-pill"><span>Calculated Entry</span><strong id="calcEntry">--</strong></div>
+          <div class="calc-pill"><span>Calculated Stop-Loss</span><strong class="r" id="calcSl">--</strong></div>
+          <div class="calc-pill"><span>Calculated Exit (TP)</span><strong class="g" id="calcTp">--</strong></div>
+          <div class="calc-pill"><span>Risk : Reward</span><strong id="calcRr">--</strong></div>
+        </div>
+      </div>
     </div>
-  </div>
+  </section>
 
-  <h2>3. Live Consensus Vote Board (Proof: 20/20, 17/20, 15/20, 10/20...)</h2>
-  <div class="tableWrap">
-    <table>
-      <thead>
-        <tr>
-          <th>#</th>
-          <th>20-Strat &amp; Chart</th>
-          <th>Coin</th>
-          <th>Consensus Proof</th>
-          <th>Direction</th>
-          <th>Win Prob</th>
-          <th>6M Avg WR / PF</th>
-          <th>Entry</th>
-          <th>Stop-Loss</th>
-          <th>Target (TP)</th>
-          <th>R:R</th>
-        </tr>
-      </thead>
-      <tbody id="qualBody"></tbody>
-    </table>
-  </div>
-
-  <h2>4. All 20 Strategies Ranked by Winning Ratio &amp; Profitability (6M Backtest: <span id="matrixCoinLabel">--</span>)</h2>
-  <div class="tableWrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Rank</th>
-          <th>Strategy Name</th>
-          <th>How It Works (Easy)</th>
-          <th>Live Vote</th>
-          <th>6M Win Rate</th>
-          <th>6M PF / Net%</th>
-          <th>6M Trades</th>
-        </tr>
-      </thead>
-      <tbody id="stratMatrixBody"></tbody>
-    </table>
-  </div>
-
-  <h2>5. Self-Improving Journal — Finished &amp; Closed Trades (30m Auto-Synced)</h2>
-  <div class="tableWrap">
-    <table>
-      <thead><tr><th>Coin</th><th>Side</th><th>Win Prob</th><th>Result</th><th>Base P&amp;L</th><th>Finished</th></tr></thead>
-      <tbody id="histBody"></tbody>
-    </table>
-  </div>
-  <div id="banNote" style="margin-top:10px;font-size:12px;color:#f59e0b;"></div>
-</div>
-
-<div id="levelsModal" class="modalBackdrop" onclick="if(event.target===this)closeLevelsModal()">
-  <div class="modalBox">
-    <div class="modalTop">
-      <div class="modalTitle" id="mTitle">20-Strategy Breakdown</div>
-      <button class="closeBtn" onclick="closeLevelsModal()">Close</button>
+  <section>
+    <div class="section-head-wrap">
+      <h2 class="red-heading-box">2. Top Confirmed Trades (#1–#10 • 70%+ Agreement)</h2>
     </div>
-    <div class="prob" id="mProb"></div>
-    <canvas id="modalChartCanvas" style="width:100%;height:175px;display:block;background:#070c16;border:1px solid #172236;border-radius:8px;margin-bottom:10px;"></canvas>
-    <div class="row"><span>Consensus Proof</span><strong id="mVote"></strong></div>
-    <div class="row"><span>Direction</span><strong id="mSide"></strong></div>
-    <div class="row"><span>Entry Time</span><strong id="mEntryTime"></strong></div>
-    <div class="row"><span>Stop-Loss Time</span><strong class="r" id="mSlTime"></strong></div>
-    <div class="row"><span>Target Time</span><strong class="g" id="mTpTime"></strong></div>
-    <div class="row"><span>Entry Price</span><strong id="mEntry"></strong></div>
-    <div class="row"><span>Stop-Loss (SL)</span><strong class="r" id="mSl"></strong></div>
-    <div class="row"><span>Target (TP)</span><strong class="g" id="mTp"></strong></div>
-    <div class="row"><span>Risk : Reward</span><strong id="mRr"></strong></div>
-    <div class="whyBox" id="mWhy"></div>
-    <div class="tableWrap" style="margin-top:10px;max-height:240px;overflow-y:auto;">
+    <div id="finalTradeBox" class="cards"></div>
+  </section>
+
+  <section>
+    <div class="section-head-wrap">
+      <h2 class="red-heading-box">3. All Scanned Coins &amp; Strategy Votes</h2>
+    </div>
+    <div class="tableWrap liquid-glass">
       <table>
-        <thead><tr><th>Rank &amp; Strategy</th><th>How It Works</th><th>Vote</th><th>6M WR</th><th>6M PF</th></tr></thead>
-        <tbody id="mStratList"></tbody>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Inspect</th>
+            <th>Coin</th>
+            <th>Live Consensus Proof</th>
+            <th>Direction</th>
+            <th>Win Prob</th>
+            <th>6M Avg WR / PF</th>
+            <th>Entry</th>
+            <th>Stop-Loss</th>
+            <th>Target (TP)</th>
+            <th>R:R</th>
+          </tr>
+        </thead>
+        <tbody id="qualBody"></tbody>
       </table>
     </div>
-    <div class="modalActions">
-      <button class="btnSec" id="mCopyBtn" onclick="copyCurrentModalLevels()">Copy Trade Levels</button>
-      <button class="closeBtn" onclick="closeLevelsModal()">Done</button>
+  </section>
+
+  <section>
+    <div class="section-head-wrap">
+      <h2 class="red-heading-box">4. 20 Strategies Ranked Best-to-Worst — <span id="matrixCoinLabel">--</span></h2>
+    </div>
+    <div class="tableWrap liquid-glass">
+      <table>
+        <thead>
+          <tr>
+            <th>Rank</th>
+            <th>Coin</th>
+            <th>Live Opinion</th>
+            <th>Strategy Name</th>
+            <th>How It Works (Easy)</th>
+            <th>6M Win Rate</th>
+            <th>6M PF / Net%</th>
+            <th>6M Trades</th>
+          </tr>
+        </thead>
+        <tbody id="stratMatrixBody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head-wrap">
+      <h2 class="red-heading-box">5. Completed Trade Log (Updates Every 30m)</h2>
+    </div>
+    <div class="tableWrap liquid-glass">
+      <table>
+        <thead><tr><th>Coin</th><th>Side</th><th>Win Prob</th><th>Result</th><th>Base P&amp;L</th><th>Finished</th></tr></thead>
+        <tbody id="histBody"></tbody>
+      </table>
+    </div>
+    <div id="banNote" style="margin-top:8px;font-size:12px;font-weight:700;color:var(--red);"></div>
+  </section>
+
+</div>
+
+<div id="multiStratModal" class="modalBackdrop" onclick="if(event.target===this)closeMultiStrategyModal()">
+  <div class="modalBox">
+    <div class="card-head">
+      <div class="red-heading-box" style="margin:0;">Pick Multiple Strategies (<span id="modalCoinName">--</span>)</div>
+      <button class="glass-btn" onclick="closeMultiStrategyModal()">Close</button>
+    </div>
+    <div style="font-size:12px;color:var(--ink-soft);margin-bottom:8px;">
+      Select one or more strategies below. Each row shows the coin's live opinion (<strong>LONG</strong>, <strong>SHORT</strong>, or <strong>NEUTRAL</strong>) and 6-month backtest stats. Click <strong>Apply to Chart</strong> to calculate combined Entry, Stop-Loss, and Target levels.
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+      <button class="glass-btn" onclick="selectStrategyPreset('ALL')">All 20</button>
+      <button class="glass-btn" onclick="selectStrategyPreset('ACTIVE_ONLY')">Only Long / Short</button>
+      <button class="glass-btn" onclick="selectStrategyPreset('TOP5')">Top 5 Strategies</button>
+      <button class="glass-btn" onclick="selectStrategyPreset('NONE')">Clear</button>
+    </div>
+    <div id="stratPickList" class="strat-pick-list"></div>
+    <div class="modal-footer-btns">
+      <button class="glass-btn" onclick="closeMultiStrategyModal()">Cancel</button>
+      <button class="glass-btn red-cta" onclick="confirmSelectedStrategies()">Apply to Chart</button>
     </div>
   </div>
 </div>
 
 <script>
-let CURRENT_MODAL_TEXT = "";
 let WATCHLIST_CACHE = [];
 let FINAL_TRADES_CACHE = [];
 let COIN_CHARTS_MAP = {};
+let SELECTED_COIN_IDX = 0;
+let SELECTED_STRATEGY_IDS = new Set();
+let SHOW_STRATEGY_OVERLAY = true;
+let HOVER_BAR_IDX = -1;
 
 function parsePriceNum(val) {
   if (typeof val === "number" && Number.isFinite(val)) return val;
   const n = parseFloat(String(val || "").replace(/[^0-9.\-]/g, ""));
   return Number.isFinite(n) ? n : NaN;
+}
+
+function fmtPx(px) {
+  if (!Number.isFinite(px)) return "--";
+  if (px >= 1000) return px.toFixed(2);
+  if (px >= 1) return px.toFixed(4);
+  if (px >= 0.01) return px.toFixed(5);
+  return px.toFixed(8);
 }
 
 async function fetchLiveDeltaCandles(symbol) {
@@ -221,40 +672,111 @@ async function fetchLiveDeltaCandles(symbol) {
   return bars;
 }
 
-function drawCandleChartWithLevels(canvas, candles, opts) {
+function computeCombinedLevels(item) {
+  if (!item) return null;
+  const allStrats = Array.isArray(item.strategies_6m) ? item.strategies_6m : [];
+  const activeStrats = SELECTED_STRATEGY_IDS.size
+    ? allStrats.filter(s => SELECTED_STRATEGY_IDS.has(s.id))
+    : allStrats;
+
+  let longVotes = 0;
+  let shortVotes = 0;
+  let slMultSum = 0;
+  let tpMultSum = 0;
+  let multCount = 0;
+
+  activeStrats.forEach(s => {
+    if (s.live_signal === "LONG") longVotes++;
+    else if (s.live_signal === "SHORT") shortVotes++;
+    if (Number.isFinite(Number(s.sl_mult)) && Number.isFinite(Number(s.tp_mult))) {
+      slMultSum += Number(s.sl_mult);
+      tpMultSum += Number(s.tp_mult);
+      multCount++;
+    }
+  });
+
+  const totalPicked = activeStrats.length || allStrats.length || 20;
+  let side = "NEUTRAL";
+  let agreeCount = 0;
+  if (longVotes > shortVotes && longVotes > 0) {
+    side = "LONG";
+    agreeCount = longVotes;
+  } else if (shortVotes > longVotes && shortVotes > 0) {
+    side = "SHORT";
+    agreeCount = shortVotes;
+  } else if (longVotes === shortVotes && longVotes > 0) {
+    side = item.suggested_side || "LONG";
+    agreeCount = longVotes;
+  } else {
+    side = item.suggested_side || "NEUTRAL";
+    agreeCount = 0;
+  }
+
+  const entryPx = parsePriceNum(item.entry_px ?? item.entry_str ?? item.price);
+  const baseSlPx = parsePriceNum(item.sl_px ?? item.sl_str);
+  const baseTpPx = parsePriceNum(item.tp_px ?? item.tp_str);
+  const atrPx = parsePriceNum(item.atr_px);
+
+  let slPx = baseSlPx;
+  let tpPx = baseTpPx;
+
+  if (Number.isFinite(entryPx) && Number.isFinite(atrPx) && atrPx > 0 && multCount > 0 && (side === "LONG" || side === "SHORT")) {
+    const avgSlM = slMultSum / multCount;
+    const avgTpM = Math.max(tpMultSum / multCount, avgSlM * 2.0);
+    slPx = side === "LONG" ? entryPx - atrPx * avgSlM : entryPx + atrPx * avgSlM;
+    tpPx = side === "LONG" ? entryPx + atrPx * avgTpM : Math.max(1e-8, entryPx - atrPx * avgTpM);
+  }
+
+  const risk = Number.isFinite(entryPx) && Number.isFinite(slPx) ? Math.abs(entryPx - slPx) : 0;
+  const reward = Number.isFinite(entryPx) && Number.isFinite(tpPx) ? Math.abs(tpPx - entryPx) : 0;
+  const rr = risk > 0 ? Math.min(10.0, Math.max(2.0, Number((reward / risk).toFixed(2)))) : (item.rr_ratio || 2.0);
+
+  return {
+    side,
+    agreeCount,
+    totalPicked,
+    ratioText: `${agreeCount}/${totalPicked}`,
+    pctText: totalPicked > 0 ? `${((agreeCount / totalPicked) * 100).toFixed(0)}%` : "0%",
+    entryPx,
+    slPx,
+    tpPx,
+    rr,
+  };
+}
+
+function drawTradingViewChart(canvas, candles, calc) {
   if (!canvas) return;
   const dpr = window.devicePixelRatio || 1;
   const rect = canvas.getBoundingClientRect();
-  const w = Math.max(280, Math.floor(rect.width || 320));
-  const h = Math.max(150, Math.floor(rect.height || 220));
+  const w = Math.max(300, Math.floor(rect.width || 340));
+  const h = Math.max(240, Math.floor(rect.height || 330));
   canvas.width = w * dpr;
   canvas.height = h * dpr;
 
   const ctx = canvas.getContext("2d");
   ctx.scale(dpr, dpr);
-  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, w, h);
 
   if (!Array.isArray(candles) || candles.length < 2) {
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "12px -apple-system, sans-serif";
-    ctx.fillText("Loading 1H candles...", 12, Math.floor(h / 2));
+    ctx.fillStyle = "#3f3d56";
+    ctx.font = "600 13px -apple-system, sans-serif";
+    ctx.fillText("Loading live 1H candlesticks...", 16, Math.floor(h / 2));
     return;
   }
 
-  const entryPx = parsePriceNum(opts.entryPx);
-  const slPx = parsePriceNum(opts.slPx);
-  const tpPx = parsePriceNum(opts.tpPx);
-  const side = (opts.side || "LONG").toUpperCase();
-
+  const showLevels = SHOW_STRATEGY_OVERLAY && calc && (calc.side === "LONG" || calc.side === "SHORT");
   let minP = Infinity, maxP = -Infinity;
   for (const b of candles) {
     if (Number.isFinite(b.l)) minP = Math.min(minP, b.l);
     if (Number.isFinite(b.h)) maxP = Math.max(maxP, b.h);
   }
-  for (const lv of [entryPx, slPx, tpPx]) {
-    if (Number.isFinite(lv)) {
-      minP = Math.min(minP, lv);
-      maxP = Math.max(maxP, lv);
+  if (showLevels) {
+    for (const lv of [calc.entryPx, calc.slPx, calc.tpPx]) {
+      if (Number.isFinite(lv) && lv > 0) {
+        minP = Math.min(minP, lv);
+        maxP = Math.max(maxP, lv);
+      }
     }
   }
   if (!Number.isFinite(minP) || !Number.isFinite(maxP) || maxP <= minP) {
@@ -264,17 +786,17 @@ function drawCandleChartWithLevels(canvas, candles, opts) {
   minP -= padY;
   maxP += padY;
 
-  const leftPad = 8, rightPad = 62, topPad = 12, bottomPad = 18;
-  const plotW = Math.max(60, w - leftPad - rightPad);
-  const plotH = Math.max(60, h - topPad - bottomPad);
+  const leftPad = 10, rightPad = 74, topPad = 14, bottomPad = 24;
+  const plotW = Math.max(80, w - leftPad - rightPad);
+  const plotH = Math.max(80, h - topPad - bottomPad);
   const yFromPrice = (px) => topPad + ((maxP - px) / (maxP - minP)) * plotH;
 
-  ctx.strokeStyle = "#162033";
+  ctx.strokeStyle = "rgba(15, 23, 42, 0.07)";
   ctx.lineWidth = 1;
-  ctx.font = "10px -apple-system, sans-serif";
+  ctx.font = "600 10px -apple-system, sans-serif";
   ctx.textAlign = "left";
-  for (let g = 0; g <= 4; g++) {
-    const ratio = g / 4;
+  for (let g = 0; g <= 5; g++) {
+    const ratio = g / 5;
     const priceVal = maxP - ratio * (maxP - minP);
     const yPos = topPad + ratio * plotH;
     ctx.beginPath();
@@ -282,19 +804,25 @@ function drawCandleChartWithLevels(canvas, candles, opts) {
     ctx.lineTo(leftPad + plotW, yPos);
     ctx.stroke();
 
-    ctx.fillStyle = "#64748b";
-    ctx.fillText(priceVal >= 100 ? priceVal.toFixed(1) : priceVal.toFixed(4), leftPad + plotW + 5, yPos + 3);
+    ctx.fillStyle = "#3f3d56";
+    ctx.fillText(fmtPx(priceVal), leftPad + plotW + 6, yPos + 3);
   }
 
+  ctx.strokeStyle = "rgba(15, 23, 42, 0.14)";
+  ctx.beginPath();
+  ctx.moveTo(leftPad + plotW, topPad);
+  ctx.lineTo(leftPad + plotW, topPad + plotH);
+  ctx.stroke();
+
   const stepX = plotW / candles.length;
-  const bodyW = Math.max(2, Math.min(9, stepX * 0.62));
+  const bodyW = Math.max(3, Math.min(11, stepX * 0.64));
   candles.forEach((b, idx) => {
     const cx = leftPad + idx * stepX + stepX / 2;
     const isBull = b.c >= b.o;
-    const color = isBull ? "#22c55e" : "#ef4444";
+    const color = isBull ? "#089981" : "#f23645";
 
     ctx.strokeStyle = color;
-    ctx.lineWidth = 1.2;
+    ctx.lineWidth = 1.25;
     ctx.beginPath();
     ctx.moveTo(cx, yFromPrice(b.h));
     ctx.lineTo(cx, yFromPrice(b.l));
@@ -303,49 +831,262 @@ function drawCandleChartWithLevels(canvas, candles, opts) {
     const topY = yFromPrice(Math.max(b.o, b.c));
     const botY = yFromPrice(Math.min(b.o, b.c));
     ctx.fillStyle = color;
-    ctx.fillRect(cx - bodyW / 2, topY, bodyW, Math.max(1.5, botY - topY));
+    ctx.fillRect(cx - bodyW / 2, topY, bodyW, Math.max(1.8, botY - topY));
   });
 
-  const drawLevelLine = (px, color, label) => {
-    if (!Number.isFinite(px)) return;
-    const y = yFromPrice(px);
-    if (y < topPad - 4 || y > topPad + plotH + 4) return;
-    ctx.save();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1.5;
-    ctx.setLineDash([4, 3]);
-    ctx.beginPath();
-    ctx.moveTo(leftPad, y);
-    ctx.lineTo(leftPad + plotW, y);
-    ctx.stroke();
-    ctx.setLineDash([]);
+  ctx.fillStyle = "#3f3d56";
+  ctx.font = "600 10px -apple-system, sans-serif";
+  const tickStep = Math.max(1, Math.floor(candles.length / 5));
+  for (let idx = 0; idx < candles.length; idx += tickStep) {
+    const tSec = Number(candles[idx].t || 0);
+    if (tSec > 0) {
+      const d = new Date((tSec > 1e12 ? tSec : tSec * 1000));
+      const hh = String(d.getHours()).padStart(2, "0") + ":00";
+      const cx = leftPad + idx * stepX;
+      ctx.fillText(hh, cx, topPad + plotH + 15);
+    }
+  }
 
-    ctx.fillStyle = color;
-    ctx.font = "bold 10px -apple-system, sans-serif";
-    ctx.fillText(label, leftPad + 4, y - 3);
+  if (showLevels && Number.isFinite(calc.entryPx)) {
+    const ey = yFromPrice(calc.entryPx);
+    const sy = Number.isFinite(calc.slPx) ? yFromPrice(calc.slPx) : null;
+    const ty = Number.isFinite(calc.tpPx) ? yFromPrice(calc.tpPx) : null;
+
+    if (ty !== null) {
+      ctx.fillStyle = "rgba(8, 153, 129, 0.09)";
+      ctx.fillRect(leftPad, Math.min(ey, ty), plotW, Math.abs(ty - ey));
+    }
+    if (sy !== null) {
+      ctx.fillStyle = "rgba(242, 54, 69, 0.08)";
+      ctx.fillRect(leftPad, Math.min(ey, sy), plotW, Math.abs(sy - ey));
+    }
+
+    const drawTvPriceLine = (px, bgColor, tag) => {
+      if (!Number.isFinite(px)) return;
+      const y = yFromPrice(px);
+      if (y < topPad - 4 || y > topPad + plotH + 4) return;
+      ctx.save();
+      ctx.strokeStyle = bgColor;
+      ctx.lineWidth = 1.6;
+      ctx.setLineDash([5, 3]);
+      ctx.beginPath();
+      ctx.moveTo(leftPad, y);
+      ctx.lineTo(leftPad + plotW, y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = bgColor;
+      ctx.fillRect(leftPad + plotW + 2, y - 9, rightPad - 4, 18);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 9.5px -apple-system, sans-serif";
+      ctx.fillText(fmtPx(px), leftPad + plotW + 5, y + 3);
+
+      ctx.fillStyle = bgColor;
+      ctx.fillText(`${tag} ${fmtPx(px)}`, leftPad + 6, y - 4);
+      ctx.restore();
+    };
+
+    drawTvPriceLine(calc.tpPx, "#089981", "EXIT / TP");
+    drawTvPriceLine(calc.entryPx, "#6d28d9", "ENTRY");
+    drawTvPriceLine(calc.slPx, "#dc2626", "STOP-LOSS");
+  }
+
+  if (HOVER_BAR_IDX >= 0 && HOVER_BAR_IDX < candles.length) {
+    const b = candles[HOVER_BAR_IDX];
+    const cx = leftPad + HOVER_BAR_IDX * stepX + stepX / 2;
+    const cy = yFromPrice(b.c);
+    ctx.save();
+    ctx.strokeStyle = "rgba(11, 11, 16, 0.35)";
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(cx, topPad);
+    ctx.lineTo(cx, topPad + plotH);
+    ctx.moveTo(leftPad, cy);
+    ctx.lineTo(leftPad + plotW, cy);
+    ctx.stroke();
     ctx.restore();
+  }
+}
+
+function attachChartPointerEvents() {
+  const canvas = document.getElementById("tvChartCanvas");
+  if (!canvas || canvas.dataset.bound) return;
+  canvas.dataset.bound = "1";
+
+  const updateHover = (clientX) => {
+    const item = WATCHLIST_CACHE[SELECTED_COIN_IDX];
+    if (!item) return;
+    const candles = item.candles || COIN_CHARTS_MAP[item.symbol] || [];
+    if (candles.length < 2) return;
+    const rect = canvas.getBoundingClientRect();
+    const plotW = Math.max(80, rect.width - 84);
+    const relX = Math.max(0, Math.min(plotW, clientX - rect.left - 10));
+    const idx = Math.min(candles.length - 1, Math.max(0, Math.floor((relX / plotW) * candles.length)));
+    HOVER_BAR_IDX = idx;
+    const bar = candles[idx];
+    document.getElementById("tvOhlcReadout").textContent =
+      `O: ${fmtPx(bar.o)}  H: ${fmtPx(bar.h)}  L: ${fmtPx(bar.l)}  C: ${fmtPx(bar.c)}`;
+    renderActiveCoinChartAndTables();
   };
 
-  drawLevelLine(tpPx, "#22c55e", "TP");
-  drawLevelLine(entryPx, "#38bdf8", "ENTRY");
-  drawLevelLine(slPx, "#ef4444", "SL");
+  canvas.addEventListener("mousemove", (e) => updateHover(e.clientX));
+  canvas.addEventListener("touchmove", (e) => {
+    if (e.touches && e.touches[0]) updateHover(e.touches[0].clientX);
+  }, { passive: true });
+  canvas.addEventListener("mouseleave", () => {
+    HOVER_BAR_IDX = -1;
+    renderActiveCoinChartAndTables();
+  });
+}
 
-  if (Number.isFinite(entryPx)) {
-    const lastIdx = candles.length - 1;
-    const ex = leftPad + lastIdx * stepX + stepX / 2;
-    const ey = yFromPrice(entryPx);
-    ctx.fillStyle = "#f59e0b";
-    ctx.beginPath();
-    ctx.arc(ex, ey, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = "#070b12";
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+function toggleFullscreenChart() {
+  const shell = document.getElementById("tvShell");
+  const btn = document.getElementById("fullscreenChartBtn");
+  shell.classList.remove("minimized");
+  document.getElementById("minimizeChartBtn").textContent = "Minimize";
+  const isFull = shell.classList.toggle("fullscreen");
+  btn.textContent = isFull ? "Exit Full Screen" : "Full Screen";
+  setTimeout(renderActiveCoinChartAndTables, 60);
+}
 
-    ctx.fillStyle = "#f59e0b";
-    ctx.font = "bold 10px -apple-system, sans-serif";
-    ctx.fillText(side === "SHORT" ? "▼ ENTRY" : "▲ ENTRY", Math.min(leftPad + plotW - 45, ex + 6), ey + 3);
+function toggleMinimizeChart() {
+  const shell = document.getElementById("tvShell");
+  const btn = document.getElementById("minimizeChartBtn");
+  shell.classList.remove("fullscreen");
+  document.getElementById("fullscreenChartBtn").textContent = "Full Screen";
+  const isMin = shell.classList.toggle("minimized");
+  btn.textContent = isMin ? "Expand Chart" : "Minimize";
+  if (!isMin) setTimeout(renderActiveCoinChartAndTables, 60);
+}
+
+function toggleStrategyOverlay() {
+  SHOW_STRATEGY_OVERLAY = !SHOW_STRATEGY_OVERLAY;
+  const btn = document.getElementById("applyOverlayBtn");
+  btn.textContent = `Show Trade Lines: ${SHOW_STRATEGY_OVERLAY ? "ON" : "OFF"}`;
+  btn.classList.toggle("active", SHOW_STRATEGY_OVERLAY);
+  renderActiveCoinChartAndTables();
+}
+
+function openMultiStrategyModal() {
+  const item = WATCHLIST_CACHE[SELECTED_COIN_IDX];
+  if (!item) return;
+  document.getElementById("modalCoinName").textContent = item.symbol;
+  const strats = Array.isArray(item.strategies_6m) ? item.strategies_6m : [];
+  if (!SELECTED_STRATEGY_IDS.size && strats.length) {
+    strats.forEach(s => SELECTED_STRATEGY_IDS.add(s.id));
   }
+  const listEl = document.getElementById("stratPickList");
+  listEl.innerHTML = strats.map((s, idx) => {
+    const checked = SELECTED_STRATEGY_IDS.has(s.id) ? "checked" : "";
+    const sig = s.live_signal || "NEUTRAL";
+    const pillCls = sig === "LONG" ? "long" : (sig === "SHORT" ? "short" : "neutral");
+    return `
+      <label class="strat-pick-item">
+        <div style="display:flex;gap:10px;align-items:flex-start;">
+          <input type="checkbox" value="${s.id}" ${checked} />
+          <div>
+            <div style="font-weight:800;font-size:13px;">#${s.rank || (idx + 1)} ${s.name}</div>
+            <div style="font-size:11.5px;color:var(--ink-soft);margin-top:2px;">${s.easy_how_it_works || ""}</div>
+            <div style="font-size:11px;font-weight:700;margin-top:4px;">6M Win Rate: ${s.win_rate_6m}% • PF: ${s.pf_6m} • Net: ${s.net_pct_6m >= 0 ? "+" : ""}${s.net_pct_6m}%</div>
+          </div>
+        </div>
+        <span class="pill ${pillCls}">${item.symbol}: ${sig}</span>
+      </label>`;
+  }).join("");
+  document.getElementById("multiStratModal").classList.add("open");
+}
+
+function closeMultiStrategyModal() {
+  document.getElementById("multiStratModal").classList.remove("open");
+}
+
+function selectStrategyPreset(mode) {
+  const item = WATCHLIST_CACHE[SELECTED_COIN_IDX];
+  if (!item) return;
+  const strats = Array.isArray(item.strategies_6m) ? item.strategies_6m : [];
+  const boxes = document.querySelectorAll('#stratPickList input[type="checkbox"]');
+  boxes.forEach((cb, i) => {
+    const st = strats[i];
+    if (!st) return;
+    if (mode === "ALL") cb.checked = true;
+    else if (mode === "NONE") cb.checked = false;
+    else if (mode === "ACTIVE_ONLY") cb.checked = (st.live_signal === "LONG" || st.live_signal === "SHORT");
+    else if (mode === "TOP5") cb.checked = (i < 5);
+  });
+}
+
+function confirmSelectedStrategies() {
+  const boxes = document.querySelectorAll('#stratPickList input[type="checkbox"]');
+  const nextSet = new Set();
+  boxes.forEach(cb => { if (cb.checked) nextSet.add(cb.value); });
+  if (nextSet.size === 0) {
+    const item = WATCHLIST_CACHE[SELECTED_COIN_IDX];
+    (item?.strategies_6m || []).forEach(s => nextSet.add(s.id));
+  }
+  SELECTED_STRATEGY_IDS = nextSet;
+  SHOW_STRATEGY_OVERLAY = true;
+  document.getElementById("applyOverlayBtn").textContent = "Apply Strategy on Chart: ON";
+  document.getElementById("applyOverlayBtn").classList.add("active");
+  document.getElementById("selectedStratCount").textContent = SELECTED_STRATEGY_IDS.size;
+  closeMultiStrategyModal();
+  renderActiveCoinChartAndTables();
+}
+
+function onSelectCoinChange() {
+  const sel = document.getElementById("chartCoinSelect");
+  SELECTED_COIN_IDX = Math.max(0, parseInt(sel.value || "0", 10));
+  HOVER_BAR_IDX = -1;
+  renderActiveCoinChartAndTables();
+}
+
+function inspectSpecificCoin(idx) {
+  SELECTED_COIN_IDX = idx;
+  const sel = document.getElementById("chartCoinSelect");
+  if (sel) sel.value = String(idx);
+  HOVER_BAR_IDX = -1;
+  renderActiveCoinChartAndTables();
+  document.getElementById("tvShell").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function renderActiveCoinChartAndTables() {
+  const item = WATCHLIST_CACHE[SELECTED_COIN_IDX];
+  if (!item) return;
+
+  const strats = Array.isArray(item.strategies_6m) ? item.strategies_6m : [];
+  if (!SELECTED_STRATEGY_IDS.size && strats.length) {
+    strats.forEach(s => SELECTED_STRATEGY_IDS.add(s.id));
+  }
+  document.getElementById("selectedStratCount").textContent = SELECTED_STRATEGY_IDS.size || strats.length || 20;
+
+  const calc = computeCombinedLevels(item);
+  document.getElementById("tvSymbolTitle").textContent = `${item.symbol} • 1H Live Chart`;
+  const lastBars = item.candles || COIN_CHARTS_MAP[item.symbol] || [];
+  if (lastBars.length && HOVER_BAR_IDX < 0) {
+    const lb = lastBars[lastBars.length - 1];
+    document.getElementById("tvOhlcReadout").textContent =
+      `O: ${fmtPx(lb.o)}  H: ${fmtPx(lb.h)}  L: ${fmtPx(lb.l)}  C: ${fmtPx(lb.c)}`;
+  }
+
+  if (calc) {
+    document.getElementById("calcConsensus").textContent = `${calc.ratioText} (${calc.pctText})`;
+    const dirEl = document.getElementById("calcDirection");
+    dirEl.textContent = calc.side;
+    dirEl.className = calc.side === "LONG" ? "g" : (calc.side === "SHORT" ? "r" : "");
+    document.getElementById("calcEntry").textContent = fmtPx(calc.entryPx);
+    document.getElementById("calcSl").textContent = fmtPx(calc.slPx);
+    document.getElementById("calcTp").textContent = fmtPx(calc.tpPx);
+    document.getElementById("calcRr").textContent = `1:${calc.rr}`;
+  }
+
+  renderStrategyMatrixTable(item);
+
+  const canvas = document.getElementById("tvChartCanvas");
+  let candles = item.candles || COIN_CHARTS_MAP[item.symbol] || [];
+  if (candles.length < 2) {
+    drawTradingViewChart(canvas, [], calc);
+    candles = await fetchLiveDeltaCandles(item.symbol);
+  }
+  drawTradingViewChart(canvas, candles, calc);
 }
 
 function renderStrategyMatrixTable(item) {
@@ -353,143 +1094,29 @@ function renderStrategyMatrixTable(item) {
   const lbl = document.getElementById("matrixCoinLabel");
   if (!item || !Array.isArray(item.strategies_6m) || !item.strategies_6m.length) {
     lbl.textContent = "--";
-    body.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#94a3b8;">Run scan to load ranked 6M strategy stats.</td></tr>`;
+    body.innerHTML = `<tr><td colspan="8" style="text-align:center;">Run scan to load ranked 6M strategy stats.</td></tr>`;
     return;
   }
-  const rankedStrats = [...item.strategies_6m].sort((a, b) => {
-    const pa = Number(a.rank ?? 999);
-    const pb = Number(b.rank ?? 999);
-    if (pa !== pb) return pa - pb;
-    return Number(b.win_rate_6m ?? 0) - Number(a.win_rate_6m ?? 0);
-  });
-  lbl.textContent = `${item.symbol} (${item.consensus_ratio || "0/20"} ${item.suggested_side || item.side || ""})`;
+  const sym = item.symbol;
+  lbl.textContent = `${sym} (${item.consensus_ratio || "0/20"} ${item.suggested_side || ""})`;
+
+  const rankedStrats = [...item.strategies_6m].sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999));
   body.innerHTML = rankedStrats.map((s, idx) => {
-    const vCls = s.live_signal === "LONG" ? "g" : (s.live_signal === "SHORT" ? "r" : "");
+    const sig = s.live_signal || "NEUTRAL";
+    const pillCls = sig === "LONG" ? "long" : (sig === "SHORT" ? "short" : "neutral");
     const rNum = s.rank || (idx + 1);
     return `
       <tr>
         <td><span class="rankBadge">#${rNum}</span></td>
-        <td><strong>${s.name}</strong><br><span style="font-size:11px;color:#94a3b8;">${s.category}</span></td>
+        <td><strong>${sym}</strong></td>
+        <td><span class="pill ${pillCls}">${sym}: ${sig}</span></td>
+        <td><strong>${s.name}</strong><br><span style="font-size:11px;color:var(--ink-soft);">${s.category}</span></td>
         <td class="easyCell">${s.easy_how_it_works || ""}</td>
-        <td class="${vCls}">${s.live_signal}</td>
         <td class="${s.win_rate_6m >= 70 ? "g" : ""}">${s.win_rate_6m}%</td>
         <td>PF <strong>${s.pf_6m}</strong><br><span class="${s.net_pct_6m >= 0 ? "g" : "r"}">${s.net_pct_6m >= 0 ? "+" : ""}${s.net_pct_6m}%</span></td>
         <td>${s.trades_6m} (${s.wins_6m}W/${s.losses_6m}L)</td>
       </tr>`;
   }).join("");
-}
-
-function populateChartSelector() {
-  const sel = document.getElementById("chartCoinSelect");
-  if (!sel) return;
-  const prevVal = sel.value;
-  if (!WATCHLIST_CACHE.length) {
-    sel.innerHTML = `<option value="">No scanned coins yet</option>`;
-    renderStrategyMatrixTable(null);
-    return;
-  }
-  sel.innerHTML = WATCHLIST_CACHE.map((c, i) => {
-    const ratio = c.consensus_ratio || "0/20";
-    const pct = c.consensus_pct != null ? `${c.consensus_pct}%` : "--";
-    return `<option value="${i}">#${i + 1} ${c.symbol} • Proof ${ratio} (${pct}) • Win Prob ${c.win_prob}%</option>`;
-  }).join("");
-  sel.value = (prevVal && WATCHLIST_CACHE[parseInt(prevVal, 10)]) ? prevVal : "0";
-  renderSelectedCoinDetails();
-}
-
-async function renderSelectedCoinDetails() {
-  const sel = document.getElementById("chartCoinSelect");
-  const idx = parseInt(sel.value || "0", 10);
-  const item = WATCHLIST_CACHE[idx];
-  if (!item) return;
-
-  renderStrategyMatrixTable(item);
-
-  const side = item.suggested_side || item.side || "LONG";
-  const entryStr = item.entry_str || item.price || "--";
-  const slStr = item.sl_str || "--";
-  const tpStr = item.tp_str || "--";
-  document.getElementById("chartMeta").textContent =
-    `${item.symbol} • Proof ${item.consensus_ratio || "0/20"} ${side} • E: ${entryStr} | SL: ${slStr} | TP: ${tpStr}`;
-
-  const canvas = document.getElementById("liveChartCanvas");
-  const opts = {
-    side,
-    entryPx: item.entry_px ?? item.entry ?? entryStr,
-    slPx: item.sl_px ?? item.sl ?? slStr,
-    tpPx: item.tp_px ?? item.tp ?? tpStr,
-  };
-  let candles = item.candles || COIN_CHARTS_MAP[item.symbol] || [];
-  if (candles.length < 2) {
-    drawCandleChartWithLevels(canvas, [], opts);
-    candles = await fetchLiveDeltaCandles(item.symbol);
-  }
-  drawCandleChartWithLevels(canvas, candles, opts);
-}
-
-async function openCoinModal(index, fromFinal) {
-  const item = fromFinal ? FINAL_TRADES_CACHE[index] : WATCHLIST_CACHE[index];
-  if (!item) return;
-
-  const side = item.suggested_side || item.side || "LONG";
-  const entry = item.entry_str || item.price || "--";
-  const sl = item.sl_str || "--";
-  const tp = item.tp_str || "--";
-  const ratio = item.consensus_ratio || `${item.agree_count || 0}/20`;
-  const pct = item.consensus_pct != null ? `${item.consensus_pct}%` : "--";
-  const prob = item.win_prob != null ? `${item.win_prob}%` : "--";
-  const rr = item.rr_ratio || 2.0;
-
-  document.getElementById("mTitle").textContent = `${item.symbol} — 20-Strategy Breakdown`;
-  document.getElementById("mProb").textContent = `Proof: ${ratio} (${pct}) • Winning Probability: ${prob}`;
-  document.getElementById("mVote").textContent = `${ratio} (${pct}) agree ${side}`;
-  const sideEl = document.getElementById("mSide");
-  sideEl.textContent = side;
-  sideEl.className = side === "LONG" ? "g" : "r";
-  document.getElementById("mEntryTime").textContent = item.entry_time_ist || item.candle_ist || "--";
-  document.getElementById("mSlTime").textContent = item.sl_time_ist || "--";
-  document.getElementById("mTpTime").textContent = item.tp_time_ist || "--";
-  document.getElementById("mEntry").textContent = entry;
-  document.getElementById("mSl").textContent = sl;
-  document.getElementById("mTp").textContent = tp;
-  document.getElementById("mRr").textContent = `1:${rr} (Gate 1:2 - 1:10)`;
-  document.getElementById("mWhy").textContent = item.why_works || "";
-
-  const strats = Array.isArray(item.strategies_6m) ? [...item.strategies_6m].sort((a, b) => (a.rank ?? 999) - (b.rank ?? 999)) : [];
-  document.getElementById("mStratList").innerHTML = strats.length
-    ? strats.map((s, i) => {
-        const c = s.live_signal === "LONG" ? "g" : (s.live_signal === "SHORT" ? "r" : "");
-        return `<tr><td><strong>#${s.rank || (i + 1)}</strong> ${s.name}</td><td class="easyCell">${s.easy_how_it_works || ""}</td><td class="${c}">${s.live_signal}</td><td>${s.win_rate_6m}%</td><td>${s.pf_6m}</td></tr>`;
-      }).join("")
-    : `<tr><td colspan="5" style="text-align:center;color:#94a3b8;">No 6M strategy rows yet.</td></tr>`;
-
-  CURRENT_MODAL_TEXT = `${item.symbol} (${side}) | Proof: ${ratio} (${pct}) | Win Prob: ${prob} | Entry: ${entry} @ ${item.entry_time_ist || "--"} | SL: ${sl} (${item.sl_time_ist || "--"}) | TP: ${tp} (${item.tp_time_ist || "--"})`;
-  document.getElementById("mCopyBtn").textContent = "Copy Trade Levels";
-  document.getElementById("levelsModal").classList.add("open");
-
-  const modalCanvas = document.getElementById("modalChartCanvas");
-  const opts = { side, entryPx: item.entry_px ?? item.entry ?? entry, slPx: item.sl_px ?? item.sl ?? sl, tpPx: item.tp_px ?? item.tp ?? tp };
-  let candles = item.candles || COIN_CHARTS_MAP[item.symbol] || [];
-  if (candles.length < 2) {
-    drawCandleChartWithLevels(modalCanvas, [], opts);
-    candles = await fetchLiveDeltaCandles(item.symbol);
-  }
-  drawCandleChartWithLevels(modalCanvas, candles, opts);
-}
-
-function closeLevelsModal() {
-  document.getElementById("levelsModal").classList.remove("open");
-}
-
-function copyCurrentModalLevels() {
-  const btn = document.getElementById("mCopyBtn");
-  if (!CURRENT_MODAL_TEXT) return;
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(CURRENT_MODAL_TEXT).then(() => {
-      btn.textContent = "Copied!";
-      setTimeout(() => { btn.textContent = "Copy Trade Levels"; }, 1500);
-    }).catch(() => {});
-  }
 }
 
 async function loadDashboard() {
@@ -499,47 +1126,59 @@ async function loadDashboard() {
     const d = await res.json();
 
     const refreshMin = d.refresh_interval_minutes || 30;
-    document.getElementById("updated").textContent = `Updated: ${d.updated_ist} • Refreshes every ${refreshMin}m (${d.scanned_coins} coins)`;
+    document.getElementById("updated").textContent = `Updated: ${d.updated_ist} • Auto-Refresh: ${refreshMin}m (${d.scanned_coins} coins)`;
+
     const nb = document.getElementById("newsBanner");
+    const nt = document.getElementById("newsText");
     if (d.news_guard.high_risk) {
       nb.className = "banner danger";
-      nb.textContent = "NEWS RISK PAUSE: " + (d.news_guard.risk_headlines[0] || "High-volatility news detected — new entries paused.");
+      nt.textContent = "NEWS RISK PAUSE: " + (d.news_guard.risk_headlines[0] || "High-volatility news detected — new entries paused.");
     } else {
       nb.className = "banner safe";
-      nb.textContent = "NEWS GUARD CLEAR: No extreme crash/macro headlines in last 6h. 30m 20-Strategy Consensus active.";
+      nt.textContent = "NEWS GUARD CLEAR: No extreme crash/macro headlines in last 6h • 20-Strategy Engine Active";
     }
 
     COIN_CHARTS_MAP = d.coin_charts || {};
     WATCHLIST_CACHE = Array.isArray(d.qualified_coins) ? d.qualified_coins : [];
     FINAL_TRADES_CACHE = (Array.isArray(d.final_confirmed_trades) ? d.final_confirmed_trades : []).slice(0, 10);
 
-    document.getElementById("finalCountVal").textContent = `${FINAL_TRADES_CACHE.length}/10`;
+    document.getElementById("finalCountVal").textContent = `${FINAL_TRADES_CACHE.length} / 10`;
     document.getElementById("fgVal").textContent = `${d.fear_greed.value} (${d.fear_greed.label})`;
     document.getElementById("wrVal").textContent = d.stats.total_closed ? d.stats.actual_wr + "%" : "Tracking";
     const pnlEl = document.getElementById("pnlVal");
     pnlEl.textContent = (d.stats.net_base_pnl_pct >= 0 ? "+" : "") + d.stats.net_base_pnl_pct + "%";
     pnlEl.className = "val " + (d.stats.net_base_pnl_pct >= 0 ? "g" : "r");
 
-    // Section 1: Final Confirmed Trades (#1..#10)
+    const sel = document.getElementById("chartCoinSelect");
+    if (WATCHLIST_CACHE.length) {
+      sel.innerHTML = WATCHLIST_CACHE.map((c, i) =>
+        `<option value="${i}">#${i + 1} ${c.symbol} • ${c.consensus_ratio || "0/20"} ${c.suggested_side || ""} (${c.win_prob}%)</option>`
+      ).join("");
+      if (SELECTED_COIN_IDX >= WATCHLIST_CACHE.length) SELECTED_COIN_IDX = 0;
+      sel.value = String(SELECTED_COIN_IDX);
+    }
+
     const finalBox = document.getElementById("finalTradeBox");
     if (!FINAL_TRADES_CACHE.length) {
       const topWatch = WATCHLIST_CACHE[0];
-      const topStatus = topWatch ? ` Highest current proof: ${topWatch.symbol} at ${topWatch.consensus_ratio || "0/20"} (${topWatch.consensus_pct || 0}%).` : "";
-      finalBox.innerHTML = `<div class="empty">No coin currently meets &ge; 70% (14/20) strategy agreement + &ge; 70% win probability + 1:2..1:10 R:R.${topStatus}</div>`;
+      const topStatus = topWatch
+        ? ` Highest current proof: ${topWatch.symbol} at ${topWatch.consensus_ratio || "0/20"} (${topWatch.consensus_pct || 0}%).`
+        : "";
+      finalBox.innerHTML = `<div class="empty liquid-glass">No coin currently meets &ge; 70% (14/20) strategy agreement + &ge; 70% win probability + 1:2..1:10 R:R.${topStatus}</div>`;
     } else {
       finalBox.innerHTML = FINAL_TRADES_CACHE.map((t, idx) => {
         const side = t.suggested_side || t.side || "LONG";
         const cls = side === "LONG" ? "long" : "short";
         const ratio = t.consensus_ratio || `${t.agree_count}/20`;
         const rankNo = t.final_rank || (idx + 1);
+        const wIdx = WATCHLIST_CACHE.findIndex(w => w.symbol === t.symbol);
         return `
-          <div class="card">
-            <div class="head">
+          <div class="card liquid-glass">
+            <div class="card-head">
               <div class="sym">#${rankNo} ${t.symbol}</div>
-              <div class="pill ${cls}">${side} • Proof ${ratio} (${t.consensus_pct}%)</div>
+              <span class="pill ${cls}">${side} • Proof ${ratio} (${t.consensus_pct}%)</span>
             </div>
-            <div class="prob">Winning Probability: ${t.win_prob}% • 6M Avg WR ${t.avg_wr_6m}% (PF ${t.avg_pf_6m})</div>
-            <canvas id="finalCanvas_${idx}" style="width:100%;height:175px;display:block;background:#070c16;border:1px solid #172236;border-radius:8px;margin-bottom:8px;"></canvas>
+            <div class="prob-line">Winning Probability: ${t.win_prob}% • 6M Avg WR ${t.avg_wr_6m}% (PF ${t.avg_pf_6m})</div>
             <div class="row"><span>Entry Time</span><strong>${t.entry_time_ist || t.candle_ist || "--"}</strong></div>
             <div class="row"><span>Stop-Loss Time</span><strong class="r">${t.sl_time_ist || "--"}</strong></div>
             <div class="row"><span>Target Time</span><strong class="g">${t.tp_time_ist || "--"}</strong></div>
@@ -548,36 +1187,25 @@ async function loadDashboard() {
             <div class="row"><span>Target (TP)</span><strong class="g">${t.tp_str}</strong></div>
             <div class="row"><span>Risk : Reward</span><strong>1:${t.rr_ratio}</strong></div>
             <div class="whyBox">${t.why_works || ""}</div>
-            <button class="copyBtn" onclick="openCoinModal(${idx}, true)">Inspect All 20 Strategies &amp; Copy Levels</button>
+            <button class="action-btn" onclick="inspectSpecificCoin(${wIdx >= 0 ? wIdx : 0})">Load ${t.symbol} on Live Chart</button>
           </div>`;
       }).join("");
-
-      FINAL_TRADES_CACHE.forEach(async (t, idx) => {
-        const cEl = document.getElementById(`finalCanvas_${idx}`);
-        const side = t.suggested_side || t.side || "LONG";
-        const opts = { side, entryPx: t.entry_px ?? t.entry_str, slPx: t.sl_px ?? t.sl_str, tpPx: t.tp_px ?? t.tp_str };
-        let bars = t.candles || COIN_CHARTS_MAP[t.symbol] || [];
-        if (bars.length < 2) bars = await fetchLiveDeltaCandles(t.symbol);
-        drawCandleChartWithLevels(cEl, bars, opts);
-      });
     }
-
-    populateChartSelector();
 
     document.getElementById("qualBody").innerHTML = WATCHLIST_CACHE.length
       ? WATCHLIST_CACHE.map((c, idx) => {
-          const side = c.suggested_side || "LONG";
+          const side = c.suggested_side || "NEUTRAL";
+          const pillCls = side === "LONG" ? "long" : (side === "SHORT" ? "short" : "neutral");
           const ratio = c.consensus_ratio || "0/20";
           const pct = c.consensus_pct != null ? `${c.consensus_pct}%` : "--";
-          const passCls = c.passes_70_gate ? "g" : "a";
           return `
           <tr>
             <td><span class="rankBadge">#${c.rank || (idx + 1)}</span></td>
-            <td><button class="levelsBtn" onclick="openCoinModal(${idx}, false)">20-Strat &amp; Chart</button></td>
+            <td><button class="glass-btn" onclick="inspectSpecificCoin(${idx})">View Chart</button></td>
             <td><strong>${c.symbol}</strong></td>
-            <td class="${passCls}"><strong>${ratio}</strong> (${pct})</td>
-            <td class="${side === "LONG" ? "g" : "r"}">${side}</td>
-            <td class="${c.win_prob >= 70 ? "g" : ""}">${c.win_prob}%</td>
+            <td><strong>${ratio}</strong> (${pct})</td>
+            <td><span class="pill ${pillCls}">${c.symbol}: ${side}</span></td>
+            <td><strong>${c.win_prob}%</strong></td>
             <td>${c.avg_wr_6m}% / ${c.avg_pf_6m}</td>
             <td><strong>${c.entry_str}</strong></td>
             <td class="r">${c.sl_str}</td>
@@ -585,7 +1213,7 @@ async function loadDashboard() {
             <td>1:${c.rr_ratio}</td>
           </tr>`;
         }).join("")
-      : `<tr><td colspan="11" style="text-align:center;color:#94a3b8;">Run GitHub Action once to populate 20-strategy scan.</td></tr>`;
+      : `<tr><td colspan="11" style="text-align:center;">Run GitHub Action once to populate 20-strategy scan.</td></tr>`;
 
     document.getElementById("histBody").innerHTML = d.recent_history.length
       ? d.recent_history.map(h => `
@@ -597,16 +1225,20 @@ async function loadDashboard() {
             <td class="${h.pnl_pct >= 0 ? "g" : "r"}">${h.pnl_pct >= 0 ? "+" : ""}${h.pnl_pct}%</td>
             <td>${h.closed_at || "--"}</td>
           </tr>`).join("")
-      : `<tr><td colspan="6" style="text-align:center;color:#94a3b8;">Finished trades will appear here automatically as setups complete.</td></tr>`;
+      : `<tr><td colspan="6" style="text-align:center;">Finished trades appear here automatically every 30m.</td></tr>`;
 
     document.getElementById("banNote").textContent = d.banned_coins.length
       ? "Auto-Banned (7d cooldown after 2 losses): " + d.banned_coins.map(b => `${b.symbol} (until ${b.until})`).join(", ")
-      : "Auto-Banned Coins: None";
+      : "";
+
+    attachChartPointerEvents();
+    renderActiveCoinChartAndTables();
   } catch (e) {
-    document.getElementById("finalTradeBox").innerHTML = `<div class="empty">${e.message}</div>`;
+    document.getElementById("finalTradeBox").innerHTML = `<div class="empty liquid-glass">${e.message}</div>`;
   }
 }
 
+window.addEventListener("resize", () => renderActiveCoinChartAndTables());
 loadDashboard();
 setInterval(loadDashboard, 30 * 60 * 1000);
 </script>
