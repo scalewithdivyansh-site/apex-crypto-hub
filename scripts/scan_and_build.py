@@ -306,7 +306,7 @@ def add_indicators(df: pd.DataFrame) -> pd.DataFrame:
     return df
 
 
-def extract_recent_bars(df: pd.DataFrame, count: int = 48) -> list[dict]:
+def extract_recent_bars(df: pd.DataFrame, count: int = 120) -> list[dict]:
     return [
         {
             "t": int(safe_float(row["time"])),
@@ -314,6 +314,7 @@ def extract_recent_bars(df: pd.DataFrame, count: int = 48) -> list[dict]:
             "h": round(safe_float(row["high"]), 6),
             "l": round(safe_float(row["low"]), 6),
             "c": round(safe_float(row["close"]), 6),
+            "v": round(safe_float(row["volume"]), 2),
         }
         for _, row in df.tail(count).iterrows()
     ]
@@ -587,6 +588,7 @@ def evaluate_20_strategies(df: pd.DataFrame, sym: str) -> dict:
     results.sort(key=lambda x: (x["win_rate_6m"], x["pf_6m"], x["net_pct_6m"]), reverse=True)
     for idx, s in enumerate(results, start=1):
         s["rank"] = idx
+        s["is_winner"] = (s["pf_6m"] >= 1.15 and s["net_pct_6m"] > 0)
 
     if long_votes >= short_votes and long_votes > 0:
         consensus_side = "LONG"
@@ -759,7 +761,7 @@ def main():
         if df is None:
             continue
 
-        recent_bars = extract_recent_bars(df, 48)
+        recent_bars = extract_recent_bars(df, 120)
         coin_charts[sym] = recent_bars
 
         cons = evaluate_20_strategies(df, sym)
@@ -804,6 +806,7 @@ def main():
         coin_evaluations[sym] = {
             "symbol": sym,
             "timeframe": "1H",
+            "entry_candle_ts": entry_ts,
             "candle_ist": entry_candle_ist,
             "entry_time_ist": entry_candle_ist,
             "signal_candle_ist": sig_candle_ist,
@@ -892,10 +895,18 @@ def main():
     for idx, item in enumerate(watchlist, start=1):
         item["rank"] = idx
 
-    # Rank Final Confirmed Trades #1..#10 by strategy quality, consensus proof, and win probability
-    final_trades = [coin_evaluations[s] for s in matching_symbols]
-    final_trades.sort(key=lambda x: (x["avg_quality_6m"], x["agree_count"], x["win_prob"]), reverse=True)
-    final_trades = final_trades[:MAX_TOP_SIGNALS]
+    # Select Top 2-3 Final Daily Trades: prioritize >=70% consensus, then fill up to 3 with highest-probability positive-PF setups
+    strict_matches = [coin_evaluations[s] for s in matching_symbols]
+    strict_matches.sort(key=lambda x: (x["avg_quality_6m"], x["agree_count"], x["win_prob"]), reverse=True)
+    if len(strict_matches) >= 2:
+        final_trades = strict_matches[:3]
+    else:
+        candidates = [
+            c for c in coin_evaluations.values()
+            if c["agree_count"] >= 4 and c["avg_pf_6m"] >= 1.15 and c["rr_ratio"] >= MIN_RR_RATIO
+        ]
+        candidates.sort(key=lambda x: (1 if x["passes_70_gate"] else 0, x["win_prob"], x["agree_count"], x["avg_pf_6m"]), reverse=True)
+        final_trades = candidates[:3]
     for idx, ft in enumerate(final_trades, start=1):
         ft["final_rank"] = idx
 
