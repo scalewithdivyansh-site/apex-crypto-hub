@@ -553,12 +553,21 @@ function parseNum(v) {
   return Number.isFinite(n) ? n : NaN;
 }
 
+function getPricePrecisionInfo(refPx) {
+  const p = Number(refPx);
+  if (!Number.isFinite(p) || p <= 0) return { precision: 4, minMove: 0.0001 };
+  if (p >= 1000) return { precision: 2, minMove: 0.01 };
+  if (p >= 1) return { precision: 4, minMove: 0.0001 };
+  if (p >= 0.01) return { precision: 5, minMove: 0.00001 };
+  if (p >= 0.0001) return { precision: 7, minMove: 0.0000001 };
+  return { precision: 8, minMove: 0.00000001 };
+}
+
 function fmtPx(px) {
-  if (!Number.isFinite(px)) return "--";
-  if (px >= 1000) return px.toFixed(2);
-  if (px >= 1) return px.toFixed(4);
-  if (px >= 0.01) return px.toFixed(5);
-  return px.toFixed(8);
+  const n = Number(px);
+  if (!Number.isFinite(n)) return "--";
+  const info = getPricePrecisionInfo(Math.abs(n));
+  return n.toFixed(info.precision);
 }
 
 function normalizeUnixSec(ts) {
@@ -1079,6 +1088,11 @@ async function renderCurrentCoinChart() {
     open: b.o, high: b.h, low: b.l, close: b.c, volume: b.v || 1
   }));
 
+  const refSample = Number(item.entry_px || item.price || tvBars[tvBars.length - 1].close || 1);
+  const precInfo = getPricePrecisionInfo(refSample);
+  candleSeries.applyOptions({
+    priceFormat: { type: "price", precision: precInfo.precision, minMove: precInfo.minMove },
+  });
   candleSeries.setData(tvBars);
   liveLastBar = tvBars[tvBars.length - 1];
   applyLivePriceTick(liveLastBar.close, null);
@@ -1118,11 +1132,11 @@ async function renderCurrentCoinChart() {
     document.getElementById("cSl").textContent = fmtPx(st.sl);
     document.getElementById("cTp").textContent = fmtPx(st.tp);
 
-    if (Number.isFinite(st.entry)) activePriceLines.push(candleSeries.createPriceLine({ price: st.entry, color: "#007AFF", lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: "ENTRY" }));
-    if (Number.isFinite(st.sl)) activePriceLines.push(candleSeries.createPriceLine({ price: st.sl, color: "#FF3B30", lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: "STOP-LOSS" }));
+    if (Number.isFinite(st.entry) && st.entry > 0) activePriceLines.push(candleSeries.createPriceLine({ price: st.entry, color: "#007AFF", lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: "ENTRY" }));
+    if (Number.isFinite(st.sl) && st.sl > 0) activePriceLines.push(candleSeries.createPriceLine({ price: st.sl, color: "#FF3B30", lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: "STOP-LOSS" }));
     const tp1Val = parseNum(item.tp1_px);
     if (Number.isFinite(tp1Val) && tp1Val > 0) activePriceLines.push(candleSeries.createPriceLine({ price: tp1Val, color: "#FF9500", lineWidth: 1.5, lineStyle: 3, axisLabelVisible: true, title: "TP1 (BE 40%)" }));
-    if (Number.isFinite(st.tp)) activePriceLines.push(candleSeries.createPriceLine({ price: st.tp, color: "#34C759", lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: "TP2 TARGET" }));
+    if (Number.isFinite(st.tp) && st.tp > 0) activePriceLines.push(candleSeries.createPriceLine({ price: st.tp, color: "#34C759", lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: "TP2 TARGET" }));
     if (st.picked && st.picked.length > 1) {
       st.picked.forEach(ps => {
         if (ps.live_signal === st.side) {
