@@ -6,5 +6,10 @@
   "muted_families": {},
   "last_signals": {},
   "last_rallies": [],
-  "last_oi": {}
+  "last_oi": {
+    "ETHUSD": 19839.97,
+    "SOLUSD": 224071.0,
+    "AKEUSD": 593170000.0,
+    "VANAUSD": 159297.0
+  }
 }
