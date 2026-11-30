@@ -233,7 +233,7 @@ def fetch_delta_universe(limit: int = TOP_N_COINS) -> tuple[list[str], dict]:
             turnover = safe_float(t.get("turnover_usd") or t.get("volume"))
             ticker_map[sym] = {
                 "mark_price": safe_float(t.get("mark_price") or t.get("close")),
-                "funding_rate": safe_float(t.get("funding_rate")),
+                "funding_rate": safe_float(t.get("funding_rate")) / 100.0,
                 "oi": safe_float(t.get("oi")),
                 "turnover_usd": turnover,
                 "change_24h": safe_float(t.get("price_change_percent_24h")),
@@ -1533,7 +1533,7 @@ def build_full_plan_and_checklist(
     vol_ok = vol_ratio >= 1.10
     news_sess_ok = (not news.get("high_risk")) and (not session_info.get("tighten_gate"))
     trades_30d = wins_30d + losses_30d
-    has_master = any(s.get("rule_code") in ("APEX_MASTER", "BIG_MONEY_NEWS", "CONFIRMED_BIG_RALLY") and s.get("live_signal") == side for s in agreeing)
+    has_master = (side in ("LONG", "SHORT")) and any(s.get("rule_code") in ("APEX_MASTER", "BIG_MONEY_NEWS", "CONFIRMED_BIG_RALLY") and s.get("live_signal") == side for s in agreeing)
 
     checklist = [
         {"label": "Full-Window Profitable (PF >= 1.15)", "passed": bool(total_w >= 1 and avg_pf >= MIN_PF_WINNER), "detail": f"{total_w} qualifying • Avg PF {avg_pf} • Full WR {avg_wr}%"},
@@ -1840,7 +1840,7 @@ def main():
         sl_px = plan_chk["sl_px"]
         tp1_px = plan_chk["tp1_px"]
         tp_px = plan_chk["tp_px"]
-        has_master = any(s["rule_code"] in ("APEX_MASTER", "BIG_MONEY_NEWS", "CONFIRMED_BIG_RALLY") and s["live_signal"] == side for s in qualified_strats)
+        has_master = (side in ("LONG", "SHORT")) and any(s["rule_code"] in ("APEX_MASTER", "BIG_MONEY_NEWS", "CONFIRMED_BIG_RALLY") and s["live_signal"] == side for s in qualified_strats)
 
         rally_info = detect_big_rally(df, sym, funding_val, oi_info["oi_change_pct"])
         if rally_info and side in ("LONG", "SHORT") and (agree_n >= 2 or has_master) and rally_info["side"] == side:
