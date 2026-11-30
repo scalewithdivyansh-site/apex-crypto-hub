@@ -1367,6 +1367,11 @@ function renderFinalTradesCards() {
           <div class="pg-box"><span>TP2 (Target 1:${t.rr_ratio})</span><strong class="g">${t.tp_str}</strong></div>
         </div>
 
+        <div class="order-summary-strip" style="background:#F8FAFC;border:0.5px solid var(--ios-sep);">
+          <span>Live Mark: <strong id="liveCardMark_${t.symbol}">${t.price || t.entry_str}</strong></span>
+          <span id="liveCardZone_${t.symbol}" class="g">Checking Entry Zone...</span>
+        </div>
+
         <div class="order-summary-strip">
           <span>Put <strong>$${ps.marginUsd}</strong> <span style="color:var(--ios-blue);">(Iso ${ps.lev}x)</span></span>
           <span>Risk <strong>$${ps.riskUsd}</strong></span>
@@ -1570,7 +1575,34 @@ async function loadDashboard() {
   }
 }
 
-loadDashboard();
+async function refreshDailyTradesLiveMarks() {
+  if (!FINAL_TRADES || !FINAL_TRADES.length) return;
+  for (const t of FINAL_TRADES) {
+    try {
+      const r = await fetch(`https://api.india.delta.exchange/v2/tickers/${encodeURIComponent(t.symbol)}`);
+      if (!r.ok) continue;
+      const j = await r.json();
+      const mk = Number((j.result || {}).mark_price || (j.result || {}).close);
+      const ent = parseNum(t.entry_px ?? t.entry_str);
+      if (Number.isFinite(mk) && mk > 0) {
+        const mEl = document.getElementById("liveCardMark_" + t.symbol);
+        const zEl = document.getElementById("liveCardZone_" + t.symbol);
+        if (mEl) mEl.textContent = fmtPx(mk);
+        if (zEl && Number.isFinite(ent) && ent > 0) {
+          const driftPct = ((mk - ent) / ent) * 100.0;
+          const chased = (t.suggested_side === "LONG" && driftPct > 0.6) || (t.suggested_side === "SHORT" && driftPct < -0.6);
+          zEl.textContent = chased ? `Chased (${driftPct >= 0 ? "+" : ""}${driftPct.toFixed(2)}%) — Wait Pullback` : `In Entry Zone (${driftPct >= 0 ? "+" : ""}${driftPct.toFixed(2)}%)`;
+          zEl.className = chased ? "r" : "g";
+        }
+      }
+    } catch (e) {}
+  }
+}
+
+loadDashboard().then(() => {
+  refreshDailyTradesLiveMarks();
+  setInterval(refreshDailyTradesLiveMarks, 3500);
+});
 </script>
 </body>
 </html>
