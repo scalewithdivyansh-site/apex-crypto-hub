@@ -81,6 +81,20 @@
       "opened_at": "30 Nov 2026, 03:28 PM IST",
       "status": "OPEN",
       "pnl_pct": 0.0
+    },
+    {
+      "symbol": "INITUSD",
+      "side": "SHORT",
+      "entry": 0.0886,
+      "sl": 0.093764,
+      "tp1": 0.084813,
+      "tp": 0.079236,
+      "tp1_hit": false,
+      "win_prob": 65.8,
+      "top_family": "PRICE_ACTION",
+      "opened_at": "30 Nov 2026, 04:41 PM IST",
+      "status": "OPEN",
+      "pnl_pct": 0.0
     }
   ],
   "bans": {},
@@ -403,14 +417,15 @@
   },
   "last_rallies": [],
   "last_oi": {
-    "EVAAUSD": 101695.0,
-    "ZECUSD": 1355.8,
-    "AKEUSD": 646040000.0,
-    "INITUSD": 862200.0,
-    "BTWUSD": 68740.0,
-    "BLURUSD": 4705130.0,
-    "HUSD": 17198500.0,
-    "BEATUSD": 3792550.0,
-    "ESPORTSUSD": 6945600.0
+    "EVAAUSD": 123547.0,
+    "ZECUSD": 1387.8,
+    "AKEUSD": 637260000.0,
+    "BTWUSD": 47190.0,
+    "INITUSD": 872540.0,
+    "BLURUSD": 4781300.0,
+    "AIOTUSD": 711300.0,
+    "HUSD": 17682800.0,
+    "BEATUSD": 3827450.0,
+    "ESPORTSUSD": 7334100.0
   }
 }
