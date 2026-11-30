@@ -1,5 +1,5 @@
 {
-  "updated_ist": "01 Dec 2026, 04:07 AM IST",
+  "updated_ist": "01 Dec 2026, 05:11 AM IST",
   "pool_size_tested": 7,
   "scanned_coins": 16,
   "fear_greed": {
@@ -16,11 +16,11 @@
   },
   "btc_guard": {
     "status": "BEAR_DUMP",
-    "label": "BTC Dump Guard (+1.21% 1H) \u2014 Alt LONGs Paused",
+    "label": "BTC Dump Guard (+0.52% 1H) \u2014 Alt LONGs Paused",
     "block_alt_longs": true,
     "block_alt_shorts": false,
-    "btc_price": "58991.00",
-    "change_1h_pct": 1.21,
+    "btc_price": "59300.50",
+    "change_1h_pct": 0.52,
     "trend_4h": "BEAR"
   },
   "correlation_guard": {
@@ -43,19 +43,11 @@
   "market_status": {
     "level": "CAUTION",
     "title": "Caution \u2014 BTC Volatility Guard",
-    "detail": "BTC Dump Guard (+1.21% 1H) \u2014 Alt LONGs Paused"
+    "detail": "BTC Dump Guard (+0.52% 1H) \u2014 Alt LONGs Paused"
   },
   "active_trades": [],
   "coin_charts": {
     "BTCUSD": [
-      {
-        "t": 1795647600,
-        "o": 60079.0,
-        "h": 60548.0,
-        "l": 59916.5,
-        "c": 60427.5,
-        "v": 245201.0
-      },
       {
         "t": 1795651200,
         "o": 60429.5,
@@ -1005,19 +997,19 @@
         "o": 58985.0,
         "h": 59443.5,
         "l": 58766.5,
-        "c": 58930.0,
-        "v": 376018.0
+        "c": 59300.5,
+        "v": 499942.0
+      },
+      {
+        "t": 1796079600,
+        "o": 59324.5,
+        "h": 59790.5,
+        "l": 59209.5,
+        "c": 59733.0,
+        "v": 343849.0
       }
     ],
     "ETHUSD": [
-      {
-        "t": 1795647600,
-        "o": 1685.0,
-        "h": 1696.25,
-        "l": 1679.75,
-        "c": 1691.85,
-        "v": 317669.0
-      },
       {
         "t": 1795651200,
         "o": 1691.65,
@@ -1967,19 +1959,19 @@
         "o": 1646.25,
         "h": 1670.2,
         "l": 1645.65,
-        "c": 1652.9,
-        "v": 1051736.0
+        "c": 1659.95,
+        "v": 1227929.0
+      },
+      {
+        "t": 1796079600,
+        "o": 1660.75,
+        "h": 1673.4,
+        "l": 1657.3,
+        "c": 1667.25,
+        "v": 551514.0
       }
     ],
     "EVAAUSD": [
-      {
-        "t": 1795647600,
-        "o": 2.8158,
-        "h": 2.8555,
-        "l": 2.7969,
-        "c": 2.8348,
-        "v": 85285.0
-      },
       {
         "t": 1795651200,
         "o": 2.836,
@@ -2929,19 +2921,19 @@
         "o": 17.2895,
         "h": 17.4117,
         "l": 15.215,
-        "c": 16.4642,
-        "v": 236293.0
+        "c": 15.7282,
+        "v": 311723.0
+      },
+      {
+        "t": 1796079600,
+        "o": 15.728,
+        "h": 15.8596,
+        "l": 14.3873,
+        "c": 14.5096,
+        "v": 193424.0
       }
     ],
     "SOLUSD": [
-      {
-        "t": 1795647600,
-        "o": 70.405,
-        "h": 70.656,
-        "l": 70.233,
-        "c": 70.475,
-        "v": 14520.0
-      },
       {
         "t": 1795651200,
         "o": 70.435,
@@ -3891,19 +3883,19 @@
         "o": 71.5,
         "h": 72.497,
         "l": 71.445,
-        "c": 71.756,
-        "v": 28470.0
+        "c": 71.996,
+        "v": 32917.0
+      },
+      {
+        "t": 1796079600,
+        "o": 71.9992,
+        "h": 72.857,
+        "l": 71.855,
+        "c": 72.796,
+        "v": 26854.0
       }
     ],
     "ZECUSD": [
-      {
-        "t": 1795647600,
-        "o": 753.6,
-        "h": 775.21,
-        "l": 752.06,
-        "c": 771.24,
-        "v": 1000.0
-      },
       {
         "t": 1795651200,
         "o": 771.59,
@@ -4853,19 +4845,19 @@
         "o": 791.11,
         "h": 831.55,
         "l": 790.89,
-        "c": 823.28,
-        "v": 3940.0
+        "c": 823.61,
+        "v": 5291.0
+      },
+      {
+        "t": 1796079600,
+        "o": 823.51,
+        "h": 848.67,
+        "l": 820.77,
+        "c": 843.76,
+        "v": 3686.0
       }
     ],
     "XRPUSD": [
-      {
-        "t": 1795647600,
-        "o": 0.9361,
-        "h": 0.9386,
-        "l": 0.9325,
-        "c": 0.9376,
-        "v": 121694.0
-      },
       {
         "t": 1795651200,
         "o": 0.9371,
@@ -5815,19 +5807,19 @@
         "o": 0.9346,
         "h": 0.9476,
         "l": 0.9346,
-        "c": 0.9379,
-        "v": 145656.0
+        "c": 0.9413,
+        "v": 204311.0
+      },
+      {
+        "t": 1796079600,
+        "o": 0.9414,
+        "h": 0.9475,
+        "l": 0.9401,
+        "c": 0.9451,
+        "v": 213977.0
       }
     ],
     "SWARMSUSD": [
-      {
-        "t": 1795647600,
-        "o": 0.0059,
-        "h": 0.0059,
-        "l": 0.0059,
-        "c": 0.0059,
-        "v": 0.0
-      },
       {
         "t": 1795651200,
         "o": 0.005976,
@@ -6777,19 +6769,19 @@
         "o": 0.00724,
         "h": 0.007392,
         "l": 0.007222,
-        "c": 0.007316,
-        "v": 168260.0
+        "c": 0.007308,
+        "v": 186605.0
+      },
+      {
+        "t": 1796079600,
+        "o": 0.007298,
+        "h": 0.007385,
+        "l": 0.007168,
+        "c": 0.00722,
+        "v": 82050.0
       }
     ],
     "RIVERUSD": [
-      {
-        "t": 1795647600,
-        "o": 0.567,
-        "h": 0.57,
-        "l": 0.567,
-        "c": 0.57,
-        "v": 591.0
-      },
       {
         "t": 1795651200,
         "o": 0.57,
@@ -7738,20 +7730,20 @@
         "t": 1796076000,
         "o": 0.796,
         "h": 0.838,
-        "l": 0.718,
-        "c": 0.733,
-        "v": 1089556.0
+        "l": 0.711,
+        "c": 0.755,
+        "v": 1414976.0
+      },
+      {
+        "t": 1796079600,
+        "o": 0.754,
+        "h": 0.773,
+        "l": 0.724,
+        "c": 0.754,
+        "v": 482200.0
       }
     ],
     "AKEUSD": [
-      {
-        "t": 1795647600,
-        "o": 0.001665,
-        "h": 0.0017089,
-        "l": 0.0016547,
-        "c": 0.0016967,
-        "v": 11398.0
-      },
       {
         "t": 1795651200,
         "o": 0.0016969,
@@ -8701,19 +8693,19 @@
         "o": 0.0008783,
         "h": 0.0008933,
         "l": 0.0008743,
-        "c": 0.0008824,
-        "v": 4042.0
+        "c": 0.0008856,
+        "v": 4634.0
+      },
+      {
+        "t": 1796079600,
+        "o": 0.0008824,
+        "h": 0.0008946,
+        "l": 0.0008744,
+        "c": 0.0008934,
+        "v": 3045.0
       }
     ],
     "ARIAUSD": [
-      {
-        "t": 1795647600,
-        "o": 0.33485,
-        "h": 0.33889,
-        "l": 0.33349,
-        "c": 0.33809,
-        "v": 12699.0
-      },
       {
         "t": 1795651200,
         "o": 0.33821,
@@ -9661,21 +9653,21 @@
       {
         "t": 1796076000,
         "o": 0.30476,
-        "h": 0.31016,
+        "h": 0.31049,
         "l": 0.302,
-        "c": 0.31016,
-        "v": 3526.0
+        "c": 0.30503,
+        "v": 6824.0
+      },
+      {
+        "t": 1796079600,
+        "o": 0.30455,
+        "h": 0.3084,
+        "l": 0.30262,
+        "c": 0.30354,
+        "v": 5944.0
       }
     ],
     "VANAUSD": [
-      {
-        "t": 1795647600,
-        "o": 0.584,
-        "h": 0.584,
-        "l": 0.584,
-        "c": 0.584,
-        "v": 0.0
-      },
       {
         "t": 1795651200,
         "o": 0.597,
@@ -10624,20 +10616,20 @@
         "t": 1796076000,
         "o": 0.6705,
         "h": 0.68,
-        "l": 0.6653,
-        "c": 0.6659,
-        "v": 30485.0
+        "l": 0.665,
+        "c": 0.6753,
+        "v": 59093.0
+      },
+      {
+        "t": 1796079600,
+        "o": 0.6733,
+        "h": 0.678,
+        "l": 0.6651,
+        "c": 0.6692,
+        "v": 75724.0
       }
     ],
     "BTWUSD": [
-      {
-        "t": 1795647600,
-        "o": 0.903,
-        "h": 0.9046,
-        "l": 0.8978,
-        "c": 0.9036,
-        "v": 365.0
-      },
       {
         "t": 1795651200,
         "o": 0.9045,
@@ -11587,19 +11579,19 @@
         "o": 1.9085,
         "h": 1.9604,
         "l": 1.8924,
-        "c": 1.9405,
-        "v": 2402.0
+        "c": 1.9402,
+        "v": 4562.0
+      },
+      {
+        "t": 1796079600,
+        "o": 1.9313,
+        "h": 1.9593,
+        "l": 1.9116,
+        "c": 1.9424,
+        "v": 2920.0
       }
     ],
     "BLESSUSD": [
-      {
-        "t": 1795647600,
-        "o": 0.016666,
-        "h": 0.016923,
-        "l": 0.016629,
-        "c": 0.016818,
-        "v": 17455.0
-      },
       {
         "t": 1795651200,
         "o": 0.016798,
@@ -12547,21 +12539,21 @@
       {
         "t": 1796076000,
         "o": 0.015398,
-        "h": 0.015864,
+        "h": 0.01616,
         "l": 0.01518,
-        "c": 0.015806,
-        "v": 23585.0
+        "c": 0.016145,
+        "v": 34051.0
+      },
+      {
+        "t": 1796079600,
+        "o": 0.016192,
+        "h": 0.016282,
+        "l": 0.015882,
+        "c": 0.016059,
+        "v": 11645.0
       }
     ],
     "DOGEUSD": [
-      {
-        "t": 1795647600,
-        "o": 0.05586,
-        "h": 0.05609,
-        "l": 0.0558,
-        "c": 0.05607,
-        "v": 1843.0
-      },
       {
         "t": 1795651200,
         "o": 0.05612,
@@ -13511,19 +13503,19 @@
         "o": 0.05839,
         "h": 0.05925,
         "l": 0.05839,
-        "c": 0.05886,
-        "v": 5190.0
+        "c": 0.05904,
+        "v": 6949.0
+      },
+      {
+        "t": 1796079600,
+        "o": 0.05896,
+        "h": 0.05978,
+        "l": 0.05893,
+        "c": 0.05964,
+        "v": 7255.0
       }
     ],
     "PIEVERSEUSD": [
-      {
-        "t": 1795647600,
-        "o": 3.5711,
-        "h": 3.5776,
-        "l": 3.5082,
-        "c": 3.5397,
-        "v": 2477.0
-      },
       {
         "t": 1795651200,
         "o": 3.544,
@@ -14473,8 +14465,16 @@
         "o": 3.6244,
         "h": 3.6438,
         "l": 3.6147,
-        "c": 3.6302,
-        "v": 57.0
+        "c": 3.619,
+        "v": 108.0
+      },
+      {
+        "t": 1796079600,
+        "o": 3.6105,
+        "h": 3.6105,
+        "l": 3.5617,
+        "c": 3.5617,
+        "v": 548.0
       }
     ]
   },
@@ -14484,17 +14484,17 @@
     {
       "symbol": "AKEUSD",
       "timeframe": "1H",
-      "atr_pct": 4.93,
-      "turnover_usd": 5109710.0,
+      "atr_pct": 4.71,
+      "turnover_usd": 5044965.0,
       "news_sentiment": "NEUTRAL",
       "trend_4h": "BEAR",
       "regime_4h": "SQUEEZE",
       "grade": "A",
       "grade_label": "A (100.0% WR)",
       "plan_steps": [
-        "Enter NEUTRAL near 0.00087830 using Isolated Margin (5x).",
-        "Set Stop-Loss at 0.00081747 (beyond swing wick). Book partial at TP1 (0.00092609) and move SL to Entry.",
-        "Target TP2 at 0.00103036 (R:R 1:2.5)."
+        "Enter NEUTRAL near 0.00088240 using Isolated Margin (5x).",
+        "Set Stop-Loss at 0.00082402 (beyond swing wick). Book partial at TP1 (0.00092827) and move SL to Entry.",
+        "Target TP2 at 0.00102835 (R:R 1:2.5)."
       ],
       "plan_notes": [],
       "mtf_zones": [
@@ -14538,18 +14538,18 @@
       "sweep_low": 0.0007933,
       "sweep_high": 0.0009699,
       "sr_support": 0.0007933,
-      "sr_resistance": 0.0009716,
+      "sr_resistance": 0.0009706,
       "has_master_confluence": false,
-      "short_liq_zone": 0.00099995,
-      "long_liq_zone": 0.00075665,
-      "short_liq_str": "0.00099995",
-      "long_liq_str": "0.00075665",
+      "short_liq_zone": 0.00099916,
+      "long_liq_zone": 0.00076564,
+      "short_liq_str": "0.00099916",
+      "long_liq_str": "0.00076564",
       "top_family": "CONFIRMED_BIG_RALLY",
-      "entry_candle_ts": 1796076000,
-      "entry_time_ist": "01 Dec 2026, 03:30 AM IST",
-      "price": "0.00088198",
-      "funding_pct": 0.0618,
-      "oi_tag": "OI +2.04% (Fresh Longs)",
+      "entry_candle_ts": 1796079600,
+      "entry_time_ist": "01 Dec 2026, 04:30 AM IST",
+      "price": "0.00089395",
+      "funding_pct": 0.0568,
+      "oi_tag": "OI -0.4% (Neutral)",
       "oi_fakeout_risk": false,
       "suggested_side": "NEUTRAL",
       "consensus_ratio": "0/1",
@@ -14563,13 +14563,13 @@
       "wins_30d_oos": 4,
       "losses_30d_oos": 0,
       "trades_30d_oos": 4,
-      "net_30d_oos": 90.42,
+      "net_30d_oos": 90.34,
       "wins_6m": 8,
       "losses_6m": 9,
       "net_pct_6m": 77.2,
-      "bt_summary_30d": "4W / 0L (4 trades \u2022 +90.42%)",
+      "bt_summary_30d": "4W / 0L (4 trades \u2022 +90.34%)",
       "bt_summary_6m": "8W / 9L (+77.20%)",
-      "why_prob_high": "30d backtest WR is 100.0% (4W/0L across 4 trades, net +90.42%), full-window WR is 47.1% (PF 2.05), no majority LONG/SHORT vote (0/1 aligned, currently NEUTRAL), 4H trend is BEAR (SQUEEZE), and R:R is 1:2.5.",
+      "why_prob_high": "30d backtest WR is 100.0% (4W/0L across 4 trades, net +90.34%), full-window WR is 47.1% (PF 2.05), no majority LONG/SHORT vote (0/1 aligned, currently NEUTRAL), 4H trend is BEAR (SQUEEZE), and R:R is 1:2.5.",
       "trade_checklist": [
         {
           "label": "Full-Window Profitable (PF >= 1.15)",
@@ -14579,7 +14579,7 @@
         {
           "label": "Walk-Forward 30d Active & Profitable",
           "passed": true,
-          "detail": "30d: 4W / 0L (4 trades \u2022 +90.42%)"
+          "detail": "30d: 4W / 0L (4 trades \u2022 +90.34%)"
         },
         {
           "label": "Custom Strategy Confluence",
@@ -14594,17 +14594,17 @@
         {
           "label": "BTC Trend Guard",
           "passed": true,
-          "detail": "BTC Dump Guard (+1.21% 1H) \u2014 Alt LONGs Paused"
+          "detail": "BTC Dump Guard (+0.52% 1H) \u2014 Alt LONGs Paused"
         },
         {
           "label": "Open Interest (OI) Flow",
           "passed": true,
-          "detail": "OI +2.04% (Fresh Longs)"
+          "detail": "OI -0.4% (Neutral)"
         },
         {
           "label": "Volume & Funding Rate",
           "passed": false,
-          "detail": "Vol 0.5x avg \u2022 Funding +0.0618%"
+          "detail": "Vol 0.2x avg \u2022 Funding +0.0568%"
         },
         {
           "label": "Swing-Wick SL & Risk/Reward",
@@ -14619,7 +14619,7 @@
         {
           "label": "Isolated Margin Leverage",
           "passed": true,
-          "detail": "Isolated \u2022 5x (SL 6.9%)"
+          "detail": "Isolated \u2022 5x (SL 6.6%)"
         }
       ],
       "checklist_score": "7/10",
@@ -14631,23 +14631,23 @@
           "pf": 2.05,
           "trades": 17,
           "oos": "4W/0L (100.0%)",
-          "net": 90.42
+          "net": 90.34
         }
       ],
       "when_to_enter": "Confirmed Big Rally Sniper: wait for 20H breakout above 0.00096990 or below 0.00079330 with 1.55x+ volume & ADX >= 22.",
-      "atr_px": 4.345e-05,
-      "entry_px": 0.0008783,
-      "sl_px": 0.00081747,
-      "tp1_px": 0.00092609,
-      "tp_px": 0.00103036,
-      "tp1_str": "0.00092609",
-      "chandelier_str": "0.00078272",
+      "atr_px": 4.17e-05,
+      "entry_px": 0.0008824,
+      "sl_px": 0.00082402,
+      "tp1_px": 0.00092827,
+      "tp_px": 0.00102835,
+      "tp1_str": "0.00092827",
+      "chandelier_str": "0.00079066",
       "rr_ratio": 2.5,
-      "margin_info": "Isolated \u2022 5x (SL 6.9%)",
+      "margin_info": "Isolated \u2022 5x (SL 6.6%)",
       "leverage_str": "5x",
-      "entry_str": "0.00087830",
-      "sl_str": "0.00081747",
-      "tp_str": "0.00103036",
+      "entry_str": "0.00088240",
+      "sl_str": "0.00082402",
+      "tp_str": "0.00102835",
       "is_big_rally": false,
       "strategies_6m": [
         {
@@ -14665,7 +14665,7 @@
           },
           "sl_mult": 1.4,
           "tp_mult": 3.5,
-          "entry_px": 0.0008783,
+          "entry_px": 0.0008824,
           "sl_px": 0.0,
           "tp1_px": 0.0,
           "tp_px": 0.0,
@@ -14686,10 +14686,10 @@
           "pf_30d_oos": 9.99,
           "pf_60d_oos": 2.05,
           "wfe": 1.49,
-          "net_30d_oos": 90.42,
+          "net_30d_oos": 90.34,
           "avg_win_pct_6m": 18.83,
           "avg_loss_pct_6m": 8.16,
-          "avg_win_30d": 22.61,
+          "avg_win_30d": 22.59,
           "avg_loss_30d": 0.0,
           "breakevens_6m": 0,
           "timeouts_6m": 2,
@@ -14705,14 +14705,6 @@
         }
       ],
       "candles": [
-        {
-          "t": 1795647600,
-          "o": 0.001665,
-          "h": 0.0017089,
-          "l": 0.0016547,
-          "c": 0.0016967,
-          "v": 11398.0
-        },
         {
           "t": 1795651200,
           "o": 0.0016969,
@@ -15662,8 +15654,16 @@
           "o": 0.0008783,
           "h": 0.0008933,
           "l": 0.0008743,
-          "c": 0.0008824,
-          "v": 4042.0
+          "c": 0.0008856,
+          "v": 4634.0
+        },
+        {
+          "t": 1796079600,
+          "o": 0.0008824,
+          "h": 0.0008946,
+          "l": 0.0008744,
+          "c": 0.0008934,
+          "v": 3045.0
         }
       ],
       "rank": 1
@@ -15671,17 +15671,17 @@
     {
       "symbol": "ETHUSD",
       "timeframe": "1H",
-      "atr_pct": 1.07,
-      "turnover_usd": 615959998.0,
+      "atr_pct": 1.09,
+      "turnover_usd": 614594657.0,
       "news_sentiment": "NEUTRAL",
       "trend_4h": "BEAR",
       "regime_4h": "SQUEEZE",
       "grade": "A",
       "grade_label": "A (57.1% WR)",
       "plan_steps": [
-        "Enter NEUTRAL near 1646.25 using Isolated Margin (5x).",
-        "Set Stop-Loss at 1621.61 (beyond swing wick). Book partial at TP1 (1665.61) and move SL to Entry.",
-        "Target TP2 at 1707.84 (R:R 1:2.5)."
+        "Enter NEUTRAL near 1660.75 using Isolated Margin (5x).",
+        "Set Stop-Loss at 1635.42 (beyond swing wick). Book partial at TP1 (1680.65) and move SL to Entry.",
+        "Target TP2 at 1724.08 (R:R 1:2.5)."
       ],
       "plan_notes": [],
       "mtf_zones": [
@@ -15708,26 +15708,26 @@
           "priority": 3,
           "kind": "BULL_FVG",
           "side": "LONG",
-          "low": 1633.7,
-          "high": 1645.65,
+          "low": 1647.05,
+          "high": 1657.3,
           "label": "1H BULL FVG"
         }
       ],
       "sweep_low": 1617.2,
-      "sweep_high": 1690.7,
+      "sweep_high": 1675.25,
       "sr_support": 1617.2,
       "sr_resistance": 1690.7,
       "has_master_confluence": false,
-      "short_liq_zone": 1708.8075,
-      "long_liq_zone": 1583.6925,
-      "short_liq_str": "1708.81",
-      "long_liq_str": "1583.69",
+      "short_liq_zone": 1723.8585,
+      "long_liq_zone": 1597.6415,
+      "short_liq_str": "1723.86",
+      "long_liq_str": "1597.64",
       "top_family": "CONFIRMED_BIG_RALLY",
-      "entry_candle_ts": 1796076000,
-      "entry_time_ist": "01 Dec 2026, 03:30 AM IST",
-      "price": "1653.28",
-      "funding_pct": 0.0087,
-      "oi_tag": "OI -3.87% (Short-Cover Risk)",
+      "entry_candle_ts": 1796079600,
+      "entry_time_ist": "01 Dec 2026, 04:30 AM IST",
+      "price": "1667.01",
+      "funding_pct": 0.0082,
+      "oi_tag": "OI -4.72% (Short-Cover Risk)",
       "oi_fakeout_risk": false,
       "suggested_side": "NEUTRAL",
       "consensus_ratio": "0/1",
@@ -15741,13 +15741,13 @@
       "wins_30d_oos": 4,
       "losses_30d_oos": 3,
       "trades_30d_oos": 7,
-      "net_30d_oos": 8.52,
+      "net_30d_oos": 8.51,
       "wins_6m": 42,
       "losses_6m": 58,
       "net_pct_6m": 49.76,
-      "bt_summary_30d": "4W / 3L (7 trades \u2022 +8.52%)",
+      "bt_summary_30d": "4W / 3L (7 trades \u2022 +8.51%)",
       "bt_summary_6m": "42W / 58L (+49.76%)",
-      "why_prob_high": "30d backtest WR is 57.1% (4W/3L across 7 trades, net +8.52%), full-window WR is 42.0% (PF 1.49), no majority LONG/SHORT vote (0/1 aligned, currently NEUTRAL), 4H trend is BEAR (SQUEEZE), and R:R is 1:2.5.",
+      "why_prob_high": "30d backtest WR is 57.1% (4W/3L across 7 trades, net +8.51%), full-window WR is 42.0% (PF 1.49), no majority LONG/SHORT vote (0/1 aligned, currently NEUTRAL), 4H trend is BEAR (SQUEEZE), and R:R is 1:2.5.",
       "trade_checklist": [
         {
           "label": "Full-Window Profitable (PF >= 1.15)",
@@ -15757,7 +15757,7 @@
         {
           "label": "Walk-Forward 30d Active & Profitable",
           "passed": true,
-          "detail": "30d: 4W / 3L (7 trades \u2022 +8.52%)"
+          "detail": "30d: 4W / 3L (7 trades \u2022 +8.51%)"
         },
         {
           "label": "Custom Strategy Confluence",
@@ -15772,17 +15772,17 @@
         {
           "label": "BTC Trend Guard",
           "passed": true,
-          "detail": "BTC Dump Guard (+1.21% 1H) \u2014 Alt LONGs Paused"
+          "detail": "BTC Dump Guard (+0.52% 1H) \u2014 Alt LONGs Paused"
         },
         {
           "label": "Open Interest (OI) Flow",
           "passed": true,
-          "detail": "OI -3.87% (Short-Cover Risk)"
+          "detail": "OI -4.72% (Short-Cover Risk)"
         },
         {
           "label": "Volume & Funding Rate",
           "passed": false,
-          "detail": "Vol 0.4x avg \u2022 Funding +0.0087%"
+          "detail": "Vol 0.7x avg \u2022 Funding +0.0082%"
         },
         {
           "label": "Swing-Wick SL & Risk/Reward",
@@ -15809,28 +15809,28 @@
           "pf": 1.49,
           "trades": 100,
           "oos": "4W/3L (57.1%)",
-          "net": 8.52
+          "net": 8.51
         }
       ],
       "when_to_enter": "Confirmed Big Rally Sniper: wait for 20H breakout above 1690.70 or below 1617.20 with 1.55x+ volume & ADX >= 22.",
-      "atr_px": 17.59672808,
-      "entry_px": 1646.25,
-      "sl_px": 1621.61458069,
-      "tp1_px": 1665.60640088,
-      "tp_px": 1707.83854827,
-      "tp1_str": "1665.61",
-      "chandelier_str": "1607.54",
+      "atr_px": 18.09339036,
+      "entry_px": 1660.75,
+      "sl_px": 1635.4192535,
+      "tp1_px": 1680.65272939,
+      "tp_px": 1724.07686625,
+      "tp1_str": "1680.65",
+      "chandelier_str": "1620.94",
       "rr_ratio": 2.5,
       "margin_info": "Isolated \u2022 5x (SL 1.5%)",
       "leverage_str": "5x",
-      "entry_str": "1646.25",
-      "sl_str": "1621.61",
-      "tp_str": "1707.84",
+      "entry_str": "1660.75",
+      "sl_str": "1635.42",
+      "tp_str": "1724.08",
       "is_big_rally": false,
       "strategies_6m": [
         {
           "coin": "ETHUSD",
-          "quality_score": 67.38,
+          "quality_score": 67.37,
           "id": "S7_CONFIRMED_RALLY",
           "name": "Confirmed Big Rally Sniper",
           "category": "CONFIRMED_BIG_RALLY",
@@ -15843,7 +15843,7 @@
           },
           "sl_mult": 1.4,
           "tp_mult": 3.5,
-          "entry_px": 1646.25,
+          "entry_px": 1660.75,
           "sl_px": 0.0,
           "tp1_px": 0.0,
           "tp_px": 0.0,
@@ -15863,8 +15863,8 @@
           "wr_30d_oos": 57.1,
           "pf_30d_oos": 2.24,
           "pf_60d_oos": 1.23,
-          "wfe": 0.5,
-          "net_30d_oos": 8.52,
+          "wfe": 0.49,
+          "net_30d_oos": 8.51,
           "avg_win_pct_6m": 3.61,
           "avg_loss_pct_6m": 1.76,
           "avg_win_30d": 3.84,
@@ -15883,14 +15883,6 @@
         }
       ],
       "candles": [
-        {
-          "t": 1795647600,
-          "o": 1685.0,
-          "h": 1696.25,
-          "l": 1679.75,
-          "c": 1691.85,
-          "v": 317669.0
-        },
         {
           "t": 1795651200,
           "o": 1691.65,
@@ -16840,8 +16832,16 @@
           "o": 1646.25,
           "h": 1670.2,
           "l": 1645.65,
-          "c": 1652.9,
-          "v": 1051736.0
+          "c": 1659.95,
+          "v": 1227929.0
+        },
+        {
+          "t": 1796079600,
+          "o": 1660.75,
+          "h": 1673.4,
+          "l": 1657.3,
+          "c": 1667.25,
+          "v": 551514.0
         }
       ],
       "rank": 2
@@ -16849,17 +16849,17 @@
     {
       "symbol": "SOLUSD",
       "timeframe": "1H",
-      "atr_pct": 1.03,
-      "turnover_usd": 75203962.0,
+      "atr_pct": 1.05,
+      "turnover_usd": 75425185.0,
       "news_sentiment": "NEUTRAL",
       "trend_4h": "NEUTRAL",
-      "regime_4h": "SQUEEZE",
+      "regime_4h": "RANGE",
       "grade": "B",
       "grade_label": "B (50.0% WR)",
       "plan_steps": [
-        "Enter NEUTRAL near 71.5000 using Isolated Margin (5x).",
-        "Set Stop-Loss at 70.5447 (beyond swing wick). Book partial at TP1 (72.3083) and move SL to Entry.",
-        "Target TP2 at 73.4105 (R:R 1:2.0)."
+        "Enter NEUTRAL near 71.9992 using Isolated Margin (5x).",
+        "Set Stop-Loss at 71.0145 (beyond swing wick). Book partial at TP1 (72.8324) and move SL to Entry.",
+        "Target TP2 at 73.9686 (R:R 1:2.0)."
       ],
       "plan_notes": [],
       "mtf_zones": [
@@ -16886,35 +16886,26 @@
           "priority": 3,
           "kind": "BULL_FVG",
           "side": "LONG",
-          "low": 70.946,
-          "high": 71.445,
+          "low": 71.496,
+          "high": 71.855,
           "label": "1H BULL FVG"
-        },
-        {
-          "tf": "1H",
-          "priority": 3,
-          "kind": "BEAR_FVG",
-          "side": "SHORT",
-          "low": 71.835,
-          "high": 72.136,
-          "label": "1H BEAR FVG"
         }
       ],
       "sweep_low": 70.14,
-      "sweep_high": 72.337,
+      "sweep_high": 72.137,
       "sr_support": 69.735,
       "sr_resistance": 72.347,
       "has_master_confluence": false,
-      "short_liq_zone": 74.217,
-      "long_liq_zone": 68.783,
-      "short_liq_str": "74.2170",
-      "long_liq_str": "68.7830",
+      "short_liq_zone": 74.7351696,
+      "long_liq_zone": 69.2632304,
+      "short_liq_str": "74.7352",
+      "long_liq_str": "69.2632",
       "top_family": "MACD_VWAP_EMA8",
-      "entry_candle_ts": 1796076000,
-      "entry_time_ist": "01 Dec 2026, 03:30 AM IST",
-      "price": "71.7693",
+      "entry_candle_ts": 1796079600,
+      "entry_time_ist": "01 Dec 2026, 04:30 AM IST",
+      "price": "72.7589",
       "funding_pct": 0.01,
-      "oi_tag": "OI -0.3% (Neutral)",
+      "oi_tag": "OI -2.74% (Short-Cover Risk)",
       "oi_fakeout_risk": false,
       "suggested_side": "NEUTRAL",
       "consensus_ratio": "0/1",
@@ -16934,7 +16925,7 @@
       "net_pct_6m": 26.02,
       "bt_summary_30d": "3W / 3L (6 trades \u2022 +4.78%)",
       "bt_summary_6m": "64W / 63L (+26.02%)",
-      "why_prob_high": "30d backtest WR is 50.0% (3W/3L across 6 trades, net +4.78%), full-window WR is 50.4% (PF 1.19), no majority LONG/SHORT vote (0/1 aligned, currently NEUTRAL), 4H trend is NEUTRAL (SQUEEZE), and R:R is 1:2.0.",
+      "why_prob_high": "30d backtest WR is 50.0% (3W/3L across 6 trades, net +4.78%), full-window WR is 50.4% (PF 1.19), no majority LONG/SHORT vote (0/1 aligned, currently NEUTRAL), 4H trend is NEUTRAL (RANGE), and R:R is 1:2.0.",
       "trade_checklist": [
         {
           "label": "Full-Window Profitable (PF >= 1.15)",
@@ -16954,22 +16945,22 @@
         {
           "label": "4H Trend & Regime Alignment",
           "passed": true,
-          "detail": "4H Trend: NEUTRAL \u2022 Regime: SQUEEZE"
+          "detail": "4H Trend: NEUTRAL \u2022 Regime: RANGE"
         },
         {
           "label": "BTC Trend Guard",
           "passed": true,
-          "detail": "BTC Dump Guard (+1.21% 1H) \u2014 Alt LONGs Paused"
+          "detail": "BTC Dump Guard (+0.52% 1H) \u2014 Alt LONGs Paused"
         },
         {
           "label": "Open Interest (OI) Flow",
           "passed": true,
-          "detail": "OI -0.3% (Neutral)"
+          "detail": "OI -2.74% (Short-Cover Risk)"
         },
         {
           "label": "Volume & Funding Rate",
           "passed": false,
-          "detail": "Vol 0.4x avg \u2022 Funding +0.0100%"
+          "detail": "Vol 0.7x avg \u2022 Funding +0.0100%"
         },
         {
           "label": "Swing-Wick SL & Risk/Reward",
@@ -16984,7 +16975,7 @@
         {
           "label": "Isolated Margin Leverage",
           "passed": true,
-          "detail": "Isolated \u2022 5x (SL 1.3%)"
+          "detail": "Isolated \u2022 5x (SL 1.4%)"
         }
       ],
       "checklist_score": "8/10",
@@ -16999,20 +16990,20 @@
           "net": 4.78
         }
       ],
-      "when_to_enter": "Wait for 1H green close above VWAP (71.1486) & 8 EMA (70.9169) with RSI rising from <40 & MACD cross up (reverse for Short).",
-      "atr_px": 0.73481545,
-      "entry_px": 71.5,
-      "sl_px": 70.54473991,
-      "tp1_px": 72.308297,
-      "tp_px": 73.41052018,
-      "tp1_str": "72.3083",
-      "chandelier_str": "69.8834",
+      "when_to_enter": "Wait for 1H green close above VWAP (71.1861) & 8 EMA (71.1567) with RSI rising from <40 & MACD cross up (reverse for Short).",
+      "atr_px": 0.75747149,
+      "entry_px": 71.9992,
+      "sl_px": 71.01448706,
+      "tp1_px": 72.83241864,
+      "tp_px": 73.96862588,
+      "tp1_str": "72.8324",
+      "chandelier_str": "70.3328",
       "rr_ratio": 2.0,
-      "margin_info": "Isolated \u2022 5x (SL 1.3%)",
+      "margin_info": "Isolated \u2022 5x (SL 1.4%)",
       "leverage_str": "5x",
-      "entry_str": "71.5000",
-      "sl_str": "70.5447",
-      "tp_str": "73.4105",
+      "entry_str": "71.9992",
+      "sl_str": "71.0145",
+      "tp_str": "73.9686",
       "is_big_rally": false,
       "strategies_6m": [
         {
@@ -17031,14 +17022,14 @@
           },
           "sl_mult": 1.3,
           "tp_mult": 2.6,
-          "entry_px": 71.5,
+          "entry_px": 71.9992,
           "sl_px": 0.0,
           "tp1_px": 0.0,
           "tp_px": 0.0,
           "rr_ratio": 0.0,
           "level_reason": "Wait for confirmed strategy trigger.",
           "easy_how_it_works": "RSI turning up from <40 + MACD blue crossing orange upward + green 1H close above VWAP & 8 EMA (exact reverse for Short), with SL below recent swing wick and 300-pt BTC / scaled TP1.",
-          "when_to_enter": "Wait for 1H green close above VWAP (71.1486) & 8 EMA (70.9169) with RSI rising from <40 & MACD cross up (reverse for Short).",
+          "when_to_enter": "Wait for 1H green close above VWAP (71.1861) & 8 EMA (71.1567) with RSI rising from <40 & MACD cross up (reverse for Short).",
           "trades_6m": 127,
           "wins_6m": 64,
           "losses_6m": 63,
@@ -17071,14 +17062,6 @@
         }
       ],
       "candles": [
-        {
-          "t": 1795647600,
-          "o": 70.405,
-          "h": 70.656,
-          "l": 70.233,
-          "c": 70.475,
-          "v": 14520.0
-        },
         {
           "t": 1795651200,
           "o": 70.435,
@@ -18028,15 +18011,23 @@
           "o": 71.5,
           "h": 72.497,
           "l": 71.445,
-          "c": 71.756,
-          "v": 28470.0
+          "c": 71.996,
+          "v": 32917.0
+        },
+        {
+          "t": 1796079600,
+          "o": 71.9992,
+          "h": 72.857,
+          "l": 71.855,
+          "c": 72.796,
+          "v": 26854.0
         }
       ],
       "rank": 3
     }
   ],
   "strategy_accuracy": {
-    "updated_ist": "01 Dec 2026, 04:07 AM IST",
+    "updated_ist": "01 Dec 2026, 05:11 AM IST",
     "today_date": "01 Dec 2026",
     "summary": {
       "total_setups": 0,
