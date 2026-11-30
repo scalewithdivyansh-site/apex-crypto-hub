@@ -93,8 +93,9 @@
       "win_prob": 65.8,
       "top_family": "PRICE_ACTION",
       "opened_at": "30 Nov 2026, 04:41 PM IST",
-      "status": "OPEN",
-      "pnl_pct": 0.0
+      "status": "LOSS",
+      "pnl_pct": -6.03,
+      "closed_at": "30 Nov 2026, 07:31 PM IST"
     }
   ],
   "bans": {},
@@ -417,15 +418,30 @@
   },
   "last_rallies": [],
   "last_oi": {
-    "EVAAUSD": 120258.0,
-    "AKEUSD": 664360000.0,
-    "BTWUSD": 51410.0,
-    "INITUSD": 827010.0,
-    "PIEVERSEUSD": 42650.0,
-    "BLURUSD": 5472030.0,
-    "AIOTUSD": 763000.0,
-    "HUSD": 17796500.0,
-    "BEATUSD": 3832410.0,
-    "ESPORTSUSD": 7375400.0
+    "EVAAUSD": 136307.0,
+    "PARTIUSD": 468100.0,
+    "LABUSD": 4550640.0,
+    "HANAUSD": 2292500.0,
+    "HYPEUSD": 3830.5,
+    "VVVUSD": 2453.0,
+    "COAIUSD": 350490.0,
+    "AVAAIUSD": 2576600.0,
+    "ADAUSD": 2091002.0,
+    "RIVERUSD": 377067.0,
+    "DOTUSD": 206962.0,
+    "TRUMPUSD": 93811.9,
+    "SKYAIUSD": 2552230.0,
+    "RAVEUSD": 533864.0,
+    "BASEDUSD": 1001400.0,
+    "BEATUSD": 3807280.0,
+    "TAOUSD": 620.78,
+    "LITEBUSD": 85.11,
+    "SUIUSD": 413525.0,
+    "ENAUSD": 370040.0,
+    "ETHFIUSD": 77050.0,
+    "OPUSD": 95939.5,
+    "BUSD": 258900.0,
+    "CHIPUSD": 1199400.0,
+    "FARTCOINUSD": 986589.0
   }
 }
