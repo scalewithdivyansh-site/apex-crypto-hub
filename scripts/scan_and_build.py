@@ -901,7 +901,7 @@ def build_full_plan_and_checklist(
 
     checklist = [
         {"label": "Full-Window Profitable (PF >= 1.20)", "passed": bool(total_w >= 1 and avg_pf >= MIN_PF_WINNER), "detail": f"{total_w} qualifying • Avg PF {avg_pf} • Full WR {avg_wr}%"},
-        {"label": "Last 30d: 15+ Trades & >= 50% Net", "passed": bool(trades_30d >= MIN_TRADES_30D and net_30d >= MIN_NET_30D_PCT), "detail": f"30d: {wins_30d}W / {losses_30d}L ({trades_30d} trades • {net_30d:+.2f}%)"},
+        {"label": "Walk-Forward 30d Active & Profitable", "passed": bool(trades_30d >= MIN_TRADES_30D and net_30d > 0), "detail": f"30d: {wins_30d}W / {losses_30d}L ({trades_30d} trades • {net_30d:+.2f}%)"},
         {"label": "Strategy Consensus Agreement", "passed": bool(agree_n >= max(1, int(total_w * 0.4))), "detail": f"{agree_n}/{total_w} ({cons_pct}%) agreeing on {side}"},
         {"label": "4H Trend & Regime Alignment", "passed": bool(trend_ok), "detail": f"4H Trend: {trend_4h} • Regime: {regime_4h}"},
         {"label": "BTC Trend Guard", "passed": bool(btc_ok), "detail": btc_guard.get("label", "BTC Guard Clear")},
@@ -919,7 +919,7 @@ def build_full_plan_and_checklist(
 
     if trades_30d >= MIN_TRADES_30D and net_30d >= 100.0 and measured_wr >= 65.0:
         grade, grade_label = "A+", f"A+ ({measured_wr}% 30d WR)"
-    elif trades_30d >= MIN_TRADES_30D and net_30d >= MIN_NET_30D_PCT and measured_wr >= 55.0:
+    elif trades_30d >= MIN_TRADES_30D and net_30d > 0 and measured_wr >= 55.0:
         grade, grade_label = "A", f"A ({measured_wr}% 30d WR)"
     else:
         grade, grade_label = "B", f"B ({measured_wr}% WR)"
