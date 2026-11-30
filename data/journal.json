@@ -53,6 +53,20 @@
       "opened_at": "30 Nov 2026, 11:14 AM IST",
       "status": "OPEN",
       "pnl_pct": 0.0
+    },
+    {
+      "symbol": "AKEUSD",
+      "side": "SHORT",
+      "entry": 0.000847,
+      "sl": 0.000924,
+      "tp1": 0.000798,
+      "tp": 0.000692,
+      "tp1_hit": false,
+      "win_prob": 70.0,
+      "top_family": "ARBITRAGE_YIELD",
+      "opened_at": "30 Nov 2026, 01:26 PM IST",
+      "status": "OPEN",
+      "pnl_pct": 0.0
     }
   ],
   "bans": {},
@@ -375,23 +389,13 @@
   },
   "last_rallies": [],
   "last_oi": {
-    "EVAAUSD": 126203.0,
-    "ARIAUSD": 1951330.0,
-    "ZECUSD": 1424.1,
-    "XRPUSD": 2738564.0,
-    "AKEUSD": 628900000.0,
-    "BTWUSD": 57940.0,
-    "INITUSD": 950630.0,
-    "LABUSD": 5064200.0,
-    "DOGEUSD": 5777200.0,
-    "AAVEUSD": 6476.0,
-    "PARTIUSD": 3125700.0,
-    "LISTAUSD": 237030.0,
-    "PIEVERSEUSD": 44390.0,
-    "BLESSUSD": 9635500.0,
-    "LTCUSD": 12784.1,
-    "UNIUSD": 22661.0,
-    "BCHUSD": 804.6,
-    "BLURUSD": 9247280.0
+    "EVAAUSD": 129013.0,
+    "ZECUSD": 1426.8,
+    "AKEUSD": 639570000.0,
+    "INITUSD": 934120.0,
+    "BTWUSD": 56980.0,
+    "BLURUSD": 9623530.0,
+    "HUSD": 17715500.0,
+    "BEATUSD": 3822430.0
   }
 }
