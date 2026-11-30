@@ -45,7 +45,7 @@ jobs:
           if git diff --staged --quiet; then
             echo "No changes to commit."
           else
-            git pull --rebase origin main || true
             git commit -m "Auto-update APEX HQ dashboard & journal"
+            git pull --rebase origin main || true
             git push
           fi
