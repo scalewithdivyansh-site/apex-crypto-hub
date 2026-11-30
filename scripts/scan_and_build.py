@@ -18,18 +18,23 @@ DASHBOARD_FILE = DATA_DIR / "dashboard.json"
 
 TOP_N_COINS = 120
 LOOKBACK_HOURS = 10800             # ~450 days of 1H candles
-OOS_HOURS = 720                    # Recent 30-day window (30 * 24h)
+OOS_HOURS = 720                    # Fold 2: Most recent 30-day OOS window (30 * 24h)
+OOS_TOTAL_HOURS = 1440             # Combined 60-day OOS window (Fold 1: -60d..-30d, Fold 2: -30d..now)
 FEE_PER_SIDE = 0.00059             # 0.05% taker + 18% GST
-SLIPPAGE = 0.0003                  # Conservative slippage
+SLIPPAGE = 0.0004                  # Realistic perpetuals slippage (4 bps per side)
 ROUND_TRIP_COST = 2 * (FEE_PER_SIDE + SLIPPAGE)
 
-# Profitability & 30-Day Activity Gates
+# Walk-Forward & Quality Gates (Eliminates Curve-Fitting & Survivor Bias)
+MIN_PF_IS = 1.15                   # In-Sample historical Profit Factor >= 1.15
 MIN_PF_WINNER = 1.20               # Full-window Profit Factor >= 1.20
+MIN_PF_OOS_60D = 1.15              # Combined 60-day Out-of-Sample Profit Factor >= 1.15
+MIN_WFE = 0.45                     # Walk-Forward Efficiency (annualized OOS / IS >= 0.45)
 MIN_TRADES_6M = 60                 # Minimum total backtested trades
-MIN_TRADES_30D = 15                # Minimum 15+ trades in recent 30 days
+MIN_TRADES_OOS_60D = 20            # Minimum 20+ trades across 60-day OOS window
+MIN_TRADES_30D = 10                # Minimum 10+ trades in most recent 30 days
 MIN_PF_30D = 1.10                  # Recent 30-day Profit Factor >= 1.10 and net_30d > 0
-MIN_NET_30D_PCT = 50.0             # Minimum 50% overall profit growth in recent 30 days
-MIN_RR_RATIO = 1.8
+MIN_AGREEING_STRATEGIES = 2        # Never fire a Daily Trade on a lone single indicator
+MIN_RR_RATIO = 1.9
 MAX_RR_RATIO = 8.0
 MAX_TOP_STRATEGIES_PER_COIN = 20
 MAX_DAILY_FINAL_TRADES = 3
@@ -48,10 +53,10 @@ CATEGORY_PRIORITY = {
 }
 
 CATEGORY_LABELS = {
-    "PRICE_ACTION": "3. Price Action, Market Structure & Liquidity",
-    "ARBITRAGE_YIELD": "4. Arbitrage, Yield & Execution Models",
-    "TREND_MOMENTUM": "1. Trend Following & Momentum",
-    "MEAN_REVERSION": "2. Mean Reversion & Range Trading",
+    "PRICE_ACTION": "1. Price Action, Market Structure & Liquidity",
+    "ARBITRAGE_YIELD": "2. Microstructure, Funding & VWAP Execution",
+    "TREND_MOMENTUM": "3. Trend Following & Momentum",
+    "MEAN_REVERSION": "4. Mean Reversion & Volatility Bands",
 }
 
 EXCLUDE_PREFIXES = (
@@ -323,7 +328,9 @@ def add_indicators(df: pd.DataFrame) -> pd.DataFrame:
         vv = v.rolling(vw).sum().replace(0, 1e-9)
         cols[f"vwap{vw}"] = pv / vv
 
-    # SuperTrend & Volume average
+    # Keltner Channels (21 EMA +/- 1.8 ATR) & SuperTrend
+    cols["kc_u"] = cols["ema21"] + 1.8 * atr
+    cols["kc_l"] = cols["ema21"] - 1.8 * atr
     cols["st_u"] = cols["ema21"] + 2.2 * atr
     cols["st_l"] = cols["ema21"] - 2.2 * atr
     cols["vol_avg"] = v.rolling(20).mean()
@@ -361,27 +368,27 @@ def build_requested_strategy_pool() -> list[dict]:
         ("PA_ORDER_BLOCK", "Order Blocks / Breaker Blocks", "PRICE_ACTION", "ORDER_BLOCK", "SMC", 1.6, 3.3, {"win": 20}, "Enters pullbacks into displacement order blocks or flipped breaker zones."),
         ("PA_SESSION_RNG", "Session-Based Range / Breakout", "PRICE_ACTION", "SESSION_RNG", "DONCHIAN", 1.5, 3.1, {"win": 8}, "Captures breakouts out of recent 8H session liquidity ranges with volume."),
 
-        # --- No. 4: Arbitrage, Yield & Execution Models (Priority 2) ---
-        ("AY_FUND_CARRY", "Funding Rate Carry", "ARBITRAGE_YIELD", "FUND_CARRY", "VWAP", 1.5, 3.0, {"vw": 24}, "Captures directional perp momentum aligned with favorable funding and VWAP anchor."),
-        ("AY_STAT_ARB", "Cross-Exchange / Statistical Arbitrage", "ARBITRAGE_YIELD", "STAT_ARB", "BB", 1.5, 3.0, {"z_w": 20}, "Fades short-term price dislocations when statistical deviation snaps back toward equilibrium."),
+        # --- Priority 2: Microstructure, Funding & VWAP Execution ---
+        ("AY_FUND_CARRY", "Funding-Aligned VWAP Momentum", "ARBITRAGE_YIELD", "FUND_CARRY", "VWAP", 1.5, 3.1, {"vw": 24}, "Enters directional 24H VWAP breakouts only when live perp funding is non-crowded."),
+        ("AY_VWAP_RECLAIM", "Institutional 48H VWAP Reclaim", "ARBITRAGE_YIELD", "VWAP_RECLAIM", "VWAP", 1.5, 3.1, {"vw": 48}, "Enters when price sweeps below/above 48H anchored VWAP and reclaims it on rising volume."),
+        ("AY_VOL_CLIMAX", "Volume-Climax Exhaustion Reversal", "ARBITRAGE_YIELD", "VOL_CLIMAX_REV", "BB", 1.5, 3.0, {"z_w": 20}, "Fades high-volume exhaustion spikes (>2.2x avg vol) once price snaps back inside 20H bands."),
 
-        # --- No. 1: Trend Following & Momentum (Priority 3) ---
-        ("TM_MA200", "200 EMA / SMA Trend Filter", "TREND_MOMENTUM", "MA200", "EMA", 1.6, 3.2, {"span": 200}, "Trades in the direction of price relative to the 200-period moving average."),
-        ("TM_GX_DX", "Golden / Death Cross (50/200 MA)", "TREND_MOMENTUM", "CROSS_50_200", "EMA", 1.7, 3.4, {}, "Captures medium-term trend shifts when 50-period and 200-period moving averages align."),
-        ("TM_MACD_MOM", "MACD Crossover & Histogram Momentum", "TREND_MOMENTUM", "MACD_MOM", "MACD", 1.6, 3.2, {}, "Enters shifts in trend momentum when MACD crosses signal/zero with histogram expansion."),
-        ("TM_SUPERTREND", "Supertrend Momentum", "TREND_MOMENTUM", "SUPERTREND", "SUPERTREND", 1.6, 3.4, {}, "Volatility-based trend following that rides directional moves along Supertrend levels."),
-        ("TM_ICHIMOKU", "Ichimoku Cloud Breakout", "TREND_MOMENTUM", "ICHIMOKU", "EMA", 1.7, 3.5, {}, "Trades breakouts above/below the Ichimoku cloud with Tenkan/Kijun momentum alignment."),
-        ("TM_ADX_STR", "ADX Trend Strength Filter", "TREND_MOMENTUM", "ADX_STR", "MACD", 1.6, 3.2, {"adx_min": 22}, "Filters out weak chop by requiring ADX trend strength before taking directional entries."),
-        ("TM_ROTATION", "Cross-Sectional Momentum / Regime Rotation", "TREND_MOMENTUM", "ROTATION", "DONCHIAN", 1.6, 3.2, {"win": 12}, "Rotates into coins showing strong 12H relative momentum and trend alignment."),
+        # --- Priority 3: Trend Following & Momentum ---
+        ("TM_MA200", "200 EMA Trend Filter Breakout", "TREND_MOMENTUM", "MA200", "EMA", 1.6, 3.3, {"span": 200}, "Trades confirmed 1H closes crossing the 200-period EMA in the direction of higher-timeframe flow."),
+        ("TM_GX_DX", "Golden / Death Cross (50/200 EMA)", "TREND_MOMENTUM", "CROSS_50_200", "EMA", 1.7, 3.5, {}, "Captures medium-term trend regime shifts when 50 EMA crosses 200 EMA."),
+        ("TM_MACD_MOM", "MACD Zero-Line & Histogram Expansion", "TREND_MOMENTUM", "MACD_MOM", "MACD", 1.6, 3.2, {}, "Enters momentum shifts when MACD histogram flips polarity with directional candle confirmation."),
+        ("TM_SUPERTREND", "Supertrend Volatility Trend", "TREND_MOMENTUM", "SUPERTREND", "SUPERTREND", 1.6, 3.4, {}, "ATR-based trend following that rides directional moves along Supertrend levels."),
+        ("TM_ICHIMOKU", "Ichimoku Kumo Cloud Breakout", "TREND_MOMENTUM", "ICHIMOKU", "EMA", 1.7, 3.5, {}, "Trades confirmed breakouts above/below the Ichimoku cloud."),
+        ("TM_ADX_STR", "ADX Trend Strength + DI Crossover", "TREND_MOMENTUM", "ADX_STR", "MACD", 1.6, 3.3, {"adx_min": 22}, "Filters out sideways chop by requiring ADX >= 22 before taking directional DI crossovers."),
+        ("TM_ROTATION", "12H Momentum Surge Continuation", "TREND_MOMENTUM", "ROTATION", "DONCHIAN", 1.6, 3.3, {"win": 12}, "Enters coins breaking above/below 12H return thresholds with directional candle confirmation."),
 
-        # --- No. 2: Mean Reversion & Range Trading (Priority 4) ---
-        ("MR_RSI_OBOS", "RSI Oversold / Overbought Rebound", "MEAN_REVERSION", "RSI_OBOS", "BB", 1.5, 2.8, {"low": 32, "high": 68}, "Buys oversold RSI dips or fades overbought extremes inside controlled swings."),
-        ("MR_COINRULE", "Coinrule Automated Rule", "MEAN_REVERSION", "COINRULE", "EMA", 1.5, 2.8, {}, "Rule-based automated condition trigger combining moving average and momentum rebound."),
-        ("MR_STOCH_RSI", "Stochastic RSI Reversals", "MEAN_REVERSION", "STOCH_RSI", "BB", 1.5, 2.8, {}, "Faster momentum oscillator hook from oversold/overbought zones for swing entries."),
-        ("MR_BB_BOUNCE", "Bollinger Band Bounce & %B", "MEAN_REVERSION", "BB_BOUNCE", "BB", 1.5, 2.9, {}, "Trades %B rebounds from lower/upper Bollinger bands back toward mean structure."),
-        ("MR_CCI_EXT", "CCI (Commodity Channel Index) Extremes", "MEAN_REVERSION", "CCI_EXT", "BB", 1.5, 2.9, {"th": 120}, "Enters mean-reversion swings when CCI stretches beyond +/-120 and curls back."),
-        ("MR_ZSCORE", "Z-Score / Statistical Mean Reversion", "MEAN_REVERSION", "ZSCORE_MR", "BB", 1.5, 2.9, {"z_th": 1.8}, "Enters when price Z-score stretches beyond +/-1.8 standard deviations and reverts."),
-        ("MR_GRID", "Grid Trading Range Step", "MEAN_REVERSION", "GRID_STEP", "BB", 1.4, 2.6, {"win": 12}, "Interval grid-style range entries buying lower range steps and selling upper range steps."),
+        # --- Priority 4: Mean Reversion & Volatility Bands ---
+        ("MR_RSI_OBOS", "RSI(14) Oversold / Overbought Hook", "MEAN_REVERSION", "RSI_OBOS", "BB", 1.5, 2.9, {"low": 33, "high": 67}, "Enters when RSI(14) hooks back out of <33 oversold or >67 overbought zones."),
+        ("MR_STOCH_RSI", "Stochastic RSI 20/80 Reversal", "MEAN_REVERSION", "STOCH_RSI", "BB", 1.5, 2.9, {}, "Captures faster momentum oscillator hooks from <20 oversold or >80 overbought levels."),
+        ("MR_BB_BOUNCE", "Bollinger Band %B Mean Reversion", "MEAN_REVERSION", "BB_BOUNCE", "BB", 1.5, 3.0, {}, "Trades %B rebounds from outer 20-period Bollinger Bands back toward the 20 SMA."),
+        ("MR_CCI_EXT", "CCI(20) +/-120 Extreme Reversal", "MEAN_REVERSION", "CCI_EXT", "BB", 1.5, 3.0, {"th": 120}, "Enters mean-reversion swings when CCI stretches beyond +/-120 and curls back."),
+        ("MR_ZSCORE", "20H Z-Score Statistical Reversion", "MEAN_REVERSION", "ZSCORE_MR", "BB", 1.5, 3.0, {"z_th": 1.8}, "Enters when 20H price Z-score stretches beyond +/-1.8 standard deviations and reverts."),
+        ("MR_KELTNER", "Keltner Channel Exhaustion Snapback", "MEAN_REVERSION", "KELTNER_MR", "KELTNER", 1.5, 2.9, {"kc_k": "18"}, "Enters when price pierces outer 1.8x ATR Keltner bands and closes back inside."),
     ]
 
     pool = []
@@ -455,10 +462,15 @@ def compute_signal_array(df: pd.DataFrame, st: dict, funding_val: float = 0.0) -
         vw24 = df["vwap24"].values
         long_m = (c > vw24) & bull_c & (funding_val <= 0.0004)
         short_m = (c < vw24) & bear_c & (funding_val >= -0.0004)
-    elif rc == "STAT_ARB":
-        z20 = df["zscore20"].values
-        long_m = (np.roll(z20, 1) <= -1.6) & (z20 > np.roll(z20, 1)) & bull_c
-        short_m = (np.roll(z20, 1) >= 1.6) & (z20 < np.roll(z20, 1)) & bear_c
+    elif rc == "VWAP_RECLAIM":
+        vw48 = df["vwap48"].values
+        long_m = (l < vw48) & (c > vw48) & (np.roll(c, 1) <= np.roll(vw48, 1)) & bull_c & vol_ok
+        short_m = (h > vw48) & (c < vw48) & (np.roll(c, 1) >= np.roll(vw48, 1)) & bear_c & vol_ok
+    elif rc == "VOL_CLIMAX_REV":
+        bb_l, bb_u = df["bb_l20"].values, df["bb_u20"].values
+        climax_v = v >= (vavg * 2.0)
+        long_m = (l < bb_l) & (c > bb_l) & bull_c & climax_v
+        short_m = (h > bb_u) & (c < bb_u) & bear_c & climax_v
 
     # --- No. 1: Trend Following & Momentum ---
     elif rc == "MA200":
@@ -493,10 +505,7 @@ def compute_signal_array(df: pd.DataFrame, st: dict, funding_val: float = 0.0) -
         rsi = df["rsi14"].values
         long_m = (np.roll(rsi, 1) < 33.0) & (rsi >= 33.0) & bull_c
         short_m = (np.roll(rsi, 1) > 67.0) & (rsi <= 67.0) & bear_c
-    elif rc == "COINRULE":
-        rsi = df["rsi14"].values
-        long_m = (c > ema50) & (rsi < 38.0) & bull_c
-        short_m = (c < ema50) & (rsi > 62.0) & bear_c
+
     elif rc == "STOCH_RSI":
         sr = df["stoch_rsi"].values
         long_m = (np.roll(sr, 1) <= 20.0) & (sr > 20.0) & bull_c
@@ -513,10 +522,10 @@ def compute_signal_array(df: pd.DataFrame, st: dict, funding_val: float = 0.0) -
         z20 = df["zscore20"].values
         long_m = (np.roll(z20, 1) <= -1.8) & (z20 > -1.8) & bull_c
         short_m = (np.roll(z20, 1) >= 1.8) & (z20 < 1.8) & bear_c
-    elif rc == "GRID_STEP":
-        bb_l, bb_u = df["bb_l20"].values, df["bb_u20"].values
-        long_m = (l <= bb_l) & (c > bb_l) & bull_c
-        short_m = (h >= bb_u) & (c < bb_u) & bear_c
+    elif rc == "KELTNER_MR":
+        kcl, kcu = df["kc_l"].values, df["kc_u"].values
+        long_m = (l < kcl) & (c > kcl) & bull_c
+        short_m = (h > kcu) & (c < kcu) & bear_c
 
     sig = np.zeros(n, dtype=np.int8)
     sig[long_m] = 1
@@ -525,9 +534,9 @@ def compute_signal_array(df: pd.DataFrame, st: dict, funding_val: float = 0.0) -
     return sig
 
 
-def fast_backtest_signals(df: pd.DataFrame, sig: np.ndarray, sl_m: float, tp_m: float, start_idx: int = 205) -> dict:
+def fast_backtest_signals(df: pd.DataFrame, sig: np.ndarray, sl_m: float, tp_m: float, start_idx: int = 205, end_idx: int | None = None, funding_rate_8h: float = 0.0001) -> dict:
     opens, highs, lows, atrs = df["open"].values, df["high"].values, df["low"].values, df["atr"].values
-    n = len(opens)
+    n = len(opens) if end_idx is None else min(len(opens), int(end_idx))
     wins = losses = 0
     g_win = g_loss = 0.0
     mfe_sum = mae_sum = 0.0
@@ -555,12 +564,13 @@ def fast_backtest_signals(df: pd.DataFrame, sig: np.ndarray, sl_m: float, tp_m: 
                         t_mae = cur_mae
                     if s == 1:
                         if lows[j] <= sl:
+                            hold_f = max(0.0, ((j - i) / 8.0) * max(0.0, funding_rate_8h))
                             if be_locked:
                                 wins += 1
-                                g_win += max(0.0, (0.5 * (tp1 - entry) / entry) - ROUND_TRIP_COST)
+                                g_win += max(0.0, (0.5 * (tp1 - entry) / entry) - ROUND_TRIP_COST - hold_f)
                             else:
                                 losses += 1
-                                g_loss += ((entry - sl) / entry) + ROUND_TRIP_COST
+                                g_loss += ((entry - sl) / entry) + ROUND_TRIP_COST + hold_f
                             mfe_sum += t_mfe
                             mae_sum += t_mae
                             i = j
@@ -569,20 +579,22 @@ def fast_backtest_signals(df: pd.DataFrame, sig: np.ndarray, sl_m: float, tp_m: 
                             be_locked = True
                             sl = entry
                         elif highs[j] >= tp:
+                            hold_f = max(0.0, ((j - i) / 8.0) * max(0.0, funding_rate_8h))
                             wins += 1
-                            g_win += max(0.0, ((tp - entry) / entry) - ROUND_TRIP_COST)
+                            g_win += max(0.0, ((tp - entry) / entry) - ROUND_TRIP_COST - hold_f)
                             mfe_sum += t_mfe
                             mae_sum += t_mae
                             i = j
                             break
                     else:
                         if highs[j] >= sl:
+                            hold_f = max(0.0, ((j - i) / 8.0) * max(0.0, -funding_rate_8h))
                             if be_locked:
                                 wins += 1
-                                g_win += max(0.0, (0.5 * (entry - tp1) / entry) - ROUND_TRIP_COST)
+                                g_win += max(0.0, (0.5 * (entry - tp1) / entry) - ROUND_TRIP_COST - hold_f)
                             else:
                                 losses += 1
-                                g_loss += ((sl - entry) / entry) + ROUND_TRIP_COST
+                                g_loss += ((sl - entry) / entry) + ROUND_TRIP_COST + hold_f
                             mfe_sum += t_mfe
                             mae_sum += t_mae
                             i = j
@@ -591,8 +603,9 @@ def fast_backtest_signals(df: pd.DataFrame, sig: np.ndarray, sl_m: float, tp_m: 
                             be_locked = True
                             sl = entry
                         elif lows[j] <= tp:
+                            hold_f = max(0.0, ((j - i) / 8.0) * max(0.0, -funding_rate_8h))
                             wins += 1
-                            g_win += max(0.0, ((entry - tp) / entry) - ROUND_TRIP_COST)
+                            g_win += max(0.0, ((entry - tp) / entry) - ROUND_TRIP_COST - hold_f)
                             mfe_sum += t_mfe
                             mae_sum += t_mae
                             i = j
@@ -1003,7 +1016,8 @@ def main():
 
         recent_bars = extract_recent_bars(df, 120)
         coin_charts[sym] = recent_bars
-        oos_start = max(205, len(df) - OOS_HOURS)
+        oos_30_start = max(205, len(df) - OOS_HOURS)
+        oos_60_start = max(205, len(df) - OOS_TOTAL_HOURS)
         trend_4h = compute_4h_trend(df)
         regime_4h = compute_4h_regime(df)
         funding_val = safe_float(ticker_map[sym]["funding_rate"])
@@ -1011,19 +1025,38 @@ def main():
         qualified_strats = []
         for st in STRATEGY_POOL:
             sig_arr = compute_signal_array(df, st, funding_val=funding_val)
-            bt6 = fast_backtest_signals(df, sig_arr, st["sl_mult"], st["tp_mult"], start_idx=205)
-            bt30 = fast_backtest_signals(df, sig_arr, st["sl_mult"], st["tp_mult"], start_idx=oos_start)
+            bt_is = fast_backtest_signals(df, sig_arr, st["sl_mult"], st["tp_mult"], start_idx=205, end_idx=oos_60_start, funding_rate_8h=funding_val)
+            bt6 = fast_backtest_signals(df, sig_arr, st["sl_mult"], st["tp_mult"], start_idx=205, funding_rate_8h=funding_val)
+            bt60 = fast_backtest_signals(df, sig_arr, st["sl_mult"], st["tp_mult"], start_idx=oos_60_start, funding_rate_8h=funding_val)
+            bt30 = fast_backtest_signals(df, sig_arr, st["sl_mult"], st["tp_mult"], start_idx=oos_30_start, funding_rate_8h=funding_val)
 
-            # Enforce:
-            # 1) Full-period profitable (PF >= 1.20, net > 0, trades >= 60)
-            # 2) Recent 30-day minimum 15+ trades AND profitable in recent 30 days (net_30d > 0)
+            pf_is = round((bt_is["g_win"] / bt_is["g_loss"]), 2) if bt_is["g_loss"] > 0 else (2.5 if bt_is["g_win"] > 0 else 0.0)
+            pf_60d = round((bt60["g_win"] / bt60["g_loss"]), 2) if bt60["g_loss"] > 0 else (2.5 if bt60["g_win"] > 0 else 0.0)
             pf_30d = round((bt30["g_win"] / bt30["g_loss"]), 2) if bt30["g_loss"] > 0 else (2.5 if bt30["g_win"] > 0 else 0.0)
+
+            is_bars = max(1, oos_60_start - 205)
+            oos_bars = max(1, len(df) - oos_60_start)
+            ann_is = (bt_is["net"] / is_bars) * 8760.0
+            ann_oos = (bt60["net"] / oos_bars) * 8760.0
+            wfe = round(ann_oos / max(1e-6, ann_is), 2) if ann_is > 0 else 0.0
+
+            # Multi-Fold Walk-Forward Gate:
+            # 1) Profitable in historical In-Sample window (PF_IS >= 1.15, net > 0)
+            # 2) Profitable across unseen 60-day OOS folds (trades >= 20, PF_60d >= 1.15, net > 0)
+            # 3) Walk-Forward Efficiency WFE >= 0.45 (no curve-fitted collapse)
+            # 4) Active & profitable in most recent 30 days (trades >= 10, PF_30d >= 1.10, net > 0)
             if (
                 bt6["trades"] < MIN_TRADES_6M
                 or bt6["pf"] < MIN_PF_WINNER
                 or bt6["net"] <= 0
+                or bt_is["net"] <= 0
+                or pf_is < MIN_PF_IS
+                or bt60["trades"] < MIN_TRADES_OOS_60D
+                or bt60["net"] <= 0
+                or pf_60d < MIN_PF_OOS_60D
+                or wfe < MIN_WFE
                 or bt30["trades"] < MIN_TRADES_30D
-                or bt30["net"] < MIN_NET_30D_PCT
+                or bt30["net"] <= 0
                 or pf_30d < MIN_PF_30D
             ):
                 continue
@@ -1077,6 +1110,8 @@ def main():
                 "losses_30d_oos": bt30["losses"],
                 "wr_30d_oos": bt30["wr"],
                 "pf_30d_oos": pf_30d,
+                "pf_60d_oos": pf_60d,
+                "wfe": wfe,
                 "net_30d_oos": bt30["net"],
                 "avg_win_pct_6m": avg_win_pct_6m,
                 "avg_loss_pct_6m": avg_loss_pct_6m,
@@ -1231,8 +1266,10 @@ def main():
     final_trades = [
         c for c in watchlist
         if c["suggested_side"] in ("LONG", "SHORT")
+        and c["agree_count"] >= MIN_AGREEING_STRATEGIES
         and not news["high_risk"]
         and not circuit_breaker["tripped"]
+        and not c.get("oi_fakeout_risk", False)
         and (c["symbol"].startswith("BTC") or not ((c["suggested_side"] == "LONG" and btc_guard["block_alt_longs"]) or (c["suggested_side"] == "SHORT" and btc_guard["block_alt_shorts"])))
     ][:MAX_DAILY_FINAL_TRADES]
 
