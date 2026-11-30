@@ -16,7 +16,7 @@ DATA_DIR.mkdir(exist_ok=True)
 JOURNAL_FILE = DATA_DIR / "journal.json"
 DASHBOARD_FILE = DATA_DIR / "dashboard.json"
 
-TOP_N_COINS = 25
+TOP_N_COINS = 80
 LOOKBACK_HOURS = 10800             # ~450 days of 1H candles
 OOS_HOURS = 720                    # Recent 30-day window (30 * 24h)
 FEE_PER_SIDE = 0.00059             # 0.05% taker + 18% GST
@@ -28,6 +28,7 @@ MIN_PF_WINNER = 1.20               # Full-window Profit Factor >= 1.20
 MIN_TRADES_6M = 60                 # Minimum total backtested trades
 MIN_TRADES_30D = 15                # Minimum 15+ trades in recent 30 days
 MIN_PF_30D = 1.10                  # Recent 30-day Profit Factor >= 1.10 and net_30d > 0
+MIN_NET_30D_PCT = 50.0             # Minimum 50% overall profit growth in recent 30 days
 MIN_RR_RATIO = 1.8
 MAX_RR_RATIO = 8.0
 MAX_TOP_STRATEGIES_PER_COIN = 20
@@ -852,7 +853,7 @@ def build_full_plan_and_checklist(
     plan_notes = []
     if mae_dist > raw_sl_dist and atr_val > 0:
         sl_dist = min(mae_dist, atr_val * 2.6)
-        plan_notes.append("SL widened outside normal wick noise (MAE)")
+        plan_notes.append("SL adjusted to avg MAE wick depth (capped at 2.6x ATR)")
     else:
         sl_dist = max(atr_val * 0.8, raw_sl_dist)
 
@@ -868,13 +869,13 @@ def build_full_plan_and_checklist(
         if sl_dist > 0 and (front_tp - cur_px) / sl_dist >= MIN_RR_RATIO:
             tp_px = front_tp
             rr_target = round((tp_px - cur_px) / sl_dist, 2)
-            plan_notes.append("TP2 placed just inside Short Liquidation wall")
+            plan_notes.append("TP2 capped 0.35% below estimated short-liq cluster")
     elif side == "SHORT" and 0 < liq["long_liq_zone"] and liq["long_liq_zone"] > tp_px:
         front_tp = round(liq["long_liq_zone"] * 1.0035, 6)
         if sl_dist > 0 and (cur_px - front_tp) / sl_dist >= MIN_RR_RATIO:
             tp_px = front_tp
             rr_target = round((cur_px - tp_px) / sl_dist, 2)
-            plan_notes.append("TP2 placed just inside Long Liquidation wall")
+            plan_notes.append("TP2 capped 0.35% above estimated long-liq cluster")
 
     margin_label, lev_str = compute_margin_and_leverage(cur_px, sl_px)
     trend_ok = (side == "LONG" and trend_4h == "BULL") or (side == "SHORT" and trend_4h == "BEAR") or (trend_4h == "NEUTRAL")
@@ -886,38 +887,34 @@ def build_full_plan_and_checklist(
     trades_30d = wins_30d + losses_30d
 
     checklist = [
-        {"label": "Winning-Only Strategies (0 Losers)", "passed": bool(total_w >= 1 and avg_pf >= MIN_PF_WINNER), "detail": f"{total_w} winners • Avg PF {avg_pf} • Avg WR {avg_wr}%"},
-        {"label": "Recent 30d Active & Profitable (15+ Trades)", "passed": bool(trades_30d >= MIN_TRADES_30D and net_30d > 0), "detail": f"30d: {wins_30d}W / {losses_30d}L ({trades_30d} trades • {net_30d:+.2f}%)"},
+        {"label": "Full-Window Profitable (PF >= 1.20)", "passed": bool(total_w >= 1 and avg_pf >= MIN_PF_WINNER), "detail": f"{total_w} qualifying • Avg PF {avg_pf} • Full WR {avg_wr}%"},
+        {"label": "Last 30d: 15+ Trades & >= 50% Net", "passed": bool(trades_30d >= MIN_TRADES_30D and net_30d >= MIN_NET_30D_PCT), "detail": f"30d: {wins_30d}W / {losses_30d}L ({trades_30d} trades • {net_30d:+.2f}%)"},
         {"label": "Strategy Consensus Agreement", "passed": bool(agree_n >= max(1, int(total_w * 0.4))), "detail": f"{agree_n}/{total_w} ({cons_pct}%) agreeing on {side}"},
-        {"label": "True 4H Trend & Regime Alignment", "passed": bool(trend_ok), "detail": f"4H Trend: {trend_4h} • Regime: {regime_4h}"},
+        {"label": "4H Trend & Regime Alignment", "passed": bool(trend_ok), "detail": f"4H Trend: {trend_4h} • Regime: {regime_4h}"},
         {"label": "BTC Trend Guard", "passed": bool(btc_ok), "detail": btc_guard.get("label", "BTC Guard Clear")},
         {"label": "Open Interest (OI) Flow", "passed": bool(oi_ok), "detail": oi_info.get("oi_tag", "OI OK")},
-        {"label": "Volume & Funding Confirmation", "passed": bool(vol_ok and fund_ok), "detail": f"Vol {vol_ratio:.1f}x avg • Funding {funding_val*100:+.3f}%"},
-        {"label": "MAE Stop-Loss & Liq Magnet Target", "passed": bool(rr_target >= MIN_RR_RATIO), "detail": f"R:R 1:{rr_target} • " + (", ".join(plan_notes) or "ATR + Structure protected")},
-        {"label": "News & Session Liquidity Guard", "passed": bool(news_sess_ok), "detail": f"{session_info.get('session', 'Active')} • News Clear"},
-        {"label": "Isolated Margin & Safe Leverage", "passed": True, "detail": margin_label},
+        {"label": "Volume & Funding Rate", "passed": bool(vol_ok and fund_ok), "detail": f"Vol {vol_ratio:.1f}x avg • Funding {funding_val*100:+.4f}%"},
+        {"label": "Risk/Reward Ratio (>= 1:1.8)", "passed": bool(rr_target >= MIN_RR_RATIO), "detail": f"R:R 1:{rr_target} • " + (", ".join(plan_notes) or "ATR + RR based")},
+        {"label": "News & Session Liquidity", "passed": bool(news_sess_ok), "detail": f"{session_info.get('session', 'Active')} • News Clear"},
+        {"label": "Isolated Margin Leverage", "passed": True, "detail": margin_label},
     ]
     passed_count = sum(1 for item in checklist if item["passed"])
     total_checks = len(checklist)
-    checklist_pct = (passed_count / total_checks) * 100.0
-    prob_raw = (avg_wr * 0.42) + (avg_oos * 0.18) + (checklist_pct * 0.30) + min(8.0, max(0.0, (cons_pct - 25.0) * 0.15))
-    if avg_pf >= 1.5:
-        prob_raw += 3.0
-    if not oi_ok:
-        prob_raw -= 5.0
-    win_prob = round(max(50.0, min(94.0, prob_raw)), 1)
 
-    if passed_count >= 9 and win_prob >= 78:
-        grade, grade_label = "A+", "A+ Perfect Setup"
-    elif passed_count >= 7 and win_prob >= 68:
-        grade, grade_label = "A", "A Strong Setup"
+    # Pure measured backtest win rate (30d OOS win rate when 30d trades >= 15, else full-window WR)
+    measured_wr = round(avg_oos if trades_30d >= MIN_TRADES_30D else avg_wr, 1)
+
+    if trades_30d >= MIN_TRADES_30D and net_30d >= 100.0 and measured_wr >= 65.0:
+        grade, grade_label = "A+", f"A+ ({measured_wr}% 30d WR)"
+    elif trades_30d >= MIN_TRADES_30D and net_30d >= MIN_NET_30D_PCT and measured_wr >= 55.0:
+        grade, grade_label = "A", f"A ({measured_wr}% 30d WR)"
     else:
-        grade, grade_label = "B", "B Solid Setup"
+        grade, grade_label = "B", f"B ({measured_wr}% WR)"
 
     steps = [
         f"Enter {side} near {fmt_price(cur_px)} using Isolated Margin ({lev_str}).",
-        f"Set Stop-Loss at {fmt_price(sl_px)}. When TP1 ({fmt_price(tp1_px)}) hits, book 40% profit and move SL to Entry.",
-        f"Book 40% at TP2 ({fmt_price(tp_px)}) and trail the last 20% near {fmt_price(chandelier_px)}.",
+        f"Set Stop-Loss at {fmt_price(sl_px)}. If TP1 ({fmt_price(tp1_px)}) is reached, consider taking partial profit and moving SL to Entry.",
+        f"Target TP2 at {fmt_price(tp_px)} (R:R 1:{rr_target}).",
     ]
     top_strats_proof = [
         {
@@ -931,9 +928,9 @@ def build_full_plan_and_checklist(
         for s in agreeing[:4]
     ]
     why_highest = (
-        f"Passed {passed_count}/{total_checks} quality checks ({win_prob}% probability): "
-        f"{agree_n}/{total_w} strategies confirm {side} with 30d {wins_30d}W/{losses_30d}L ({net_30d:+.2f}%), "
-        f"6M WR {avg_wr}% (PF {avg_pf}), 4H {trend_4h} ({regime_4h}), and 1:{rr_target} R:R."
+        f"30d backtest WR is {avg_oos}% ({wins_30d}W/{losses_30d}L across {trades_30d} trades, net {net_30d:+.2f}%), "
+        f"full-window WR is {avg_wr}% (PF {avg_pf}), {agree_n}/{total_w} strategies vote {side}, "
+        f"4H trend is {trend_4h} ({regime_4h}), and R:R is 1:{rr_target}."
     )
     return {
         "sl_px": sl_px, "tp1_px": tp1_px, "tp_px": tp_px, "rr_ratio": rr_target,
@@ -942,7 +939,7 @@ def build_full_plan_and_checklist(
         "short_liq_str": liq["short_liq_str"], "long_liq_str": liq["long_liq_str"],
         "margin_info": margin_label, "leverage_str": lev_str,
         "grade": grade, "grade_label": grade_label, "plan_steps": steps, "plan_notes": plan_notes,
-        "win_prob": win_prob, "trade_checklist": checklist,
+        "win_prob": measured_wr, "trade_checklist": checklist,
         "checklist_score": f"{passed_count}/{total_checks}", "checklist_passed": passed_count,
         "top_strats_proof": top_strats_proof, "why_prob_high": why_highest,
     }
@@ -1021,7 +1018,7 @@ def main():
                 or bt6["pf"] < MIN_PF_WINNER
                 or bt6["net"] <= 0
                 or bt30["trades"] < MIN_TRADES_30D
-                or bt30["net"] <= 0
+                or bt30["net"] < MIN_NET_30D_PCT
                 or pf_30d < MIN_PF_30D
             ):
                 continue
@@ -1239,8 +1236,44 @@ def main():
 
     corr_guard = evaluate_correlation_guard(final_trades, coin_charts)
     market_status = build_unified_market_status(news, btc_guard, circuit_breaker, session_info, corr_guard)
+
+    # Record newly triggered final trades into journal so active trades remain tracked until TP1/TP2/SL finishes
+    open_syms = {t["symbol"] for t in journal.get("trades", []) if t.get("status") == "OPEN"}
+    for ft in final_trades:
+        sym = ft["symbol"]
+        if sym not in open_syms:
+            journal.setdefault("trades", []).append({
+                "symbol": sym,
+                "side": ft["suggested_side"],
+                "entry": ft["entry_px"],
+                "sl": ft["sl_px"],
+                "tp1": ft["tp1_px"],
+                "tp": ft["tp_px"],
+                "tp1_hit": False,
+                "win_prob": ft["win_prob"],
+                "top_family": ft["top_family"],
+                "opened_at": now_ist_str(),
+                "status": "OPEN",
+                "pnl_pct": 0.0,
+            })
+            open_syms.add(sym)
+
     journal["last_oi"] = new_oi_map
+    journal["trades"] = journal.get("trades", [])[-150:]
     save_journal(journal)
+
+    active_trades = []
+    for tr in journal.get("trades", []):
+        if tr.get("status") == "OPEN":
+            cur_m = safe_float(ticker_map.get(tr["symbol"], {}).get("mark_price"))
+            ent = safe_float(tr.get("entry"))
+            flt = round((((cur_m - ent) / ent) if tr["side"] == "LONG" else ((ent - cur_m) / ent)) * 100.0, 2) if (cur_m > 0 and ent > 0) else 0.0
+            active_trades.append({
+                **tr,
+                "mark_price": cur_m,
+                "mark_str": fmt_price(cur_m) if cur_m > 0 else "--",
+                "floating_pnl_pct": flt,
+            })
 
     closed = [t for t in journal.get("trades", []) if t.get("status") in ("WIN", "LOSS")]
     wins = sum(1 for t in closed if t["status"] == "WIN")
@@ -1256,6 +1289,7 @@ def main():
         "session_info": session_info,
         "circuit_breaker": circuit_breaker,
         "market_status": market_status,
+        "active_trades": active_trades,
         "coin_charts": coin_charts,
         "big_rally_radar": big_rallies[:5],
         "final_confirmed_trades": final_trades,
