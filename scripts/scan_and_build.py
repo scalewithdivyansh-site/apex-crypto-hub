@@ -1039,8 +1039,10 @@ def main():
             atr_init = safe_float(df.iloc[-2]["atr"])
             s_entry, s_sl, s_tp, s_rr = compute_strategy_exact_levels(df, st, live_vote, cur_px_init, atr_init)
 
-            avg_win_30d = round(bt30["net"] / max(1, bt30["wins"]), 2) if bt30["wins"] > 0 else 0.0
-            avg_loss_30d = round(st["sl_mult"] * 0.8 + ROUND_TRIP_COST * 100.0, 2)
+            avg_win_pct_6m = round((bt6["g_win"] * 100.0) / bt6["wins"], 2) if bt6["wins"] > 0 else 0.0
+            avg_loss_pct_6m = round((bt6["g_loss"] * 100.0) / bt6["losses"], 2) if bt6["losses"] > 0 else 0.0
+            avg_win_30d = round((bt30["g_win"] * 100.0) / bt30["wins"], 2) if bt30["wins"] > 0 else 0.0
+            avg_loss_30d = round((bt30["g_loss"] * 100.0) / bt30["losses"], 2) if bt30["losses"] > 0 else 0.0
 
             q_score = round((bt30["wr"] * 0.45) + (bt6["wr"] * 0.25) + min(20.0, pf_30d * 8.0) + min(15.0, bt30["net"] * 0.5) + (15.0 - st["category_priority"] * 3.0), 2)
             qualified_strats.append({
@@ -1074,11 +1076,14 @@ def main():
                 "wr_30d_oos": bt30["wr"],
                 "pf_30d_oos": pf_30d,
                 "net_30d_oos": bt30["net"],
+                "avg_win_pct_6m": avg_win_pct_6m,
+                "avg_loss_pct_6m": avg_loss_pct_6m,
                 "avg_win_30d": avg_win_30d,
                 "avg_loss_30d": avg_loss_30d,
                 "avg_mfe_pct": bt6["avg_mfe"],
                 "avg_mae_pct": bt6["avg_mae"],
                 "live_signal": live_vote,
+                "high_importance_30d": bool(bt30["trades"] >= 20 and bt30["net"] > 0 and pf_30d >= 1.2),
             })
 
         # Sort by required priority order first:
