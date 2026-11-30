@@ -16,7 +16,7 @@ DATA_DIR.mkdir(exist_ok=True)
 JOURNAL_FILE = DATA_DIR / "journal.json"
 DASHBOARD_FILE = DATA_DIR / "dashboard.json"
 
-TOP_N_COINS = 80
+TOP_N_COINS = 120
 LOOKBACK_HOURS = 10800             # ~450 days of 1H candles
 OOS_HOURS = 720                    # Recent 30-day window (30 * 24h)
 FEE_PER_SIDE = 0.00059             # 0.05% taker + 18% GST
@@ -927,9 +927,14 @@ def build_full_plan_and_checklist(
         }
         for s in agreeing[:4]
     ]
+    vote_note = (
+        f"{agree_n}/{total_w} strategies vote {side}"
+        if side in ("LONG", "SHORT")
+        else f"no majority LONG/SHORT vote ({agree_n}/{total_w} aligned, currently NEUTRAL)"
+    )
     why_highest = (
         f"30d backtest WR is {avg_oos}% ({wins_30d}W/{losses_30d}L across {trades_30d} trades, net {net_30d:+.2f}%), "
-        f"full-window WR is {avg_wr}% (PF {avg_pf}), {agree_n}/{total_w} strategies vote {side}, "
+        f"full-window WR is {avg_wr}% (PF {avg_pf}), {vote_note}, "
         f"4H trend is {trend_4h} ({regime_4h}), and R:R is 1:{rr_target}."
     )
     return {
