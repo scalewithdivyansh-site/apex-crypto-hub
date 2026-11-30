@@ -1691,6 +1691,8 @@ def main():
                 bt6["trades"] < MIN_TRADES_6M
                 or bt6["pf"] < MIN_PF_WINNER
                 or bt6["net"] <= 0
+                or bt6["expectancy_r"] <= 0
+                or bt6["compounded_pct"] <= 0
                 or bt_is["net"] <= 0
                 or pf_is < MIN_PF_IS
                 or bt60["trades"] < MIN_TRADES_OOS_60D
