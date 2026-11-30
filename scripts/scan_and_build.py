@@ -17,22 +17,41 @@ JOURNAL_FILE = DATA_DIR / "journal.json"
 DASHBOARD_FILE = DATA_DIR / "dashboard.json"
 
 TOP_N_COINS = 25
-LOOKBACK_HOURS = 10800             # 450 days (~15 months) of 1H candles for 150+ trade validation
-OOS_HOURS = 720                    # Recent 30-day out-of-sample window
+LOOKBACK_HOURS = 10800             # ~450 days of 1H candles
+OOS_HOURS = 720                    # Recent 30-day window (30 * 24h)
 FEE_PER_SIDE = 0.00059             # 0.05% taker + 18% GST
 SLIPPAGE = 0.0003                  # Conservative slippage
 ROUND_TRIP_COST = 2 * (FEE_PER_SIDE + SLIPPAGE)
 
-# Strict Winning-Only & Risk-Reward Gates
-MIN_PF_WINNER = 1.20               # Zero losing strategies allowed (PF >= 1.20 & Net > 0%)
-MIN_TRADES_TARGET = 150            # Target minimum 150+ backtested trades
-MIN_TRADES_FALLBACK = 60           # Hard floor: never show 5-25 trade flukes
-MIN_RR_RATIO = 2.0                 # At least 1:2 risk-to-reward
-MAX_RR_RATIO = 10.0                # At most 1:10 risk-to-reward
-MAX_TOP_STRATEGIES_PER_COIN = 20   # Strictly #1-#20 qualified winning strategies per coin
-MAX_DAILY_FINAL_TRADES = 3         # Top 2-3 highest-probability daily trades
+# Profitability & 30-Day Activity Gates
+MIN_PF_WINNER = 1.20               # Full-window Profit Factor >= 1.20
+MIN_TRADES_6M = 60                 # Minimum total backtested trades
+MIN_TRADES_30D = 15                # Minimum 15+ trades in recent 30 days
+MIN_PF_30D = 1.10                  # Recent 30-day Profit Factor >= 1.10 and net_30d > 0
+MIN_RR_RATIO = 1.8
+MAX_RR_RATIO = 8.0
+MAX_TOP_STRATEGIES_PER_COIN = 20
+MAX_DAILY_FINAL_TRADES = 3
 MAX_TRADE_HOLD_HOURS = 48
-MAX_FUNDING_ABS = 0.0006
+
+# Category Priority Order:
+# 1st: No.3 Price Action, Market Structure & Liquidity
+# 2nd: No.4 Arbitrage, Yield & Execution Models
+# 3rd: No.1 Trend Following & Momentum
+# 4th: No.2 Mean Reversion & Range Trading
+CATEGORY_PRIORITY = {
+    "PRICE_ACTION": 1,
+    "ARBITRAGE_YIELD": 2,
+    "TREND_MOMENTUM": 3,
+    "MEAN_REVERSION": 4,
+}
+
+CATEGORY_LABELS = {
+    "PRICE_ACTION": "3. Price Action, Market Structure & Liquidity",
+    "ARBITRAGE_YIELD": "4. Arbitrage, Yield & Execution Models",
+    "TREND_MOMENTUM": "1. Trend Following & Momentum",
+    "MEAN_REVERSION": "2. Mean Reversion & Range Trading",
+}
 
 EXCLUDE_PREFIXES = (
     "SOXL", "SNDK", "XAUT", "PAXG", "NVDA", "TSLA", "AAPL", "MSFT", "AMZN",
@@ -222,34 +241,46 @@ def add_indicators(df: pd.DataFrame) -> pd.DataFrame:
     c, h, l, o, v = df["close"], df["high"], df["low"], df["open"], df["volume"]
     cols = {}
 
-    for span in (9, 21, 50, 100, 200):
+    for span in (9, 20, 21, 50, 100, 200):
         cols[f"ema{span}"] = c.ewm(span=span, adjust=False).mean()
+        cols[f"sma{span}"] = c.rolling(span).mean()
 
-    sma20 = c.rolling(20).mean()
+    sma20 = cols["sma20"]
     std20 = c.rolling(20).std().replace(0, 1e-9)
     cols["bb_mid"] = sma20
     cols["bb_u20"] = sma20 + 2.0 * std20
     cols["bb_l20"] = sma20 - 2.0 * std20
-    cols["bb_u25"] = sma20 + 2.5 * std20
-    cols["bb_l25"] = sma20 - 2.5 * std20
+    cols["bb_pct_b"] = (c - cols["bb_l20"]) / (cols["bb_u20"] - cols["bb_l20"]).replace(0, 1e-9)
     bb_w = (cols["bb_u20"] - cols["bb_l20"]) / sma20.replace(0, 1e-9)
     cols["bb_w"] = bb_w
     cols["bb_w_avg"] = bb_w.rolling(20).mean()
 
+    # Z-Score over 20h & 48h
+    for z_w in (20, 48):
+        z_mean = c.rolling(z_w).mean()
+        z_std = c.rolling(z_w).std().replace(0, 1e-9)
+        cols[f"zscore{z_w}"] = (c - z_mean) / z_std
+
+    # RSI(14) & StochRSI
     delta = c.diff()
-    for p in (7, 14):
-        g = delta.clip(lower=0).ewm(alpha=1 / p, adjust=False).mean()
-        ls = (-delta.clip(upper=0)).ewm(alpha=1 / p, adjust=False).mean().replace(0, 1e-9)
-        cols[f"rsi{p}"] = 100.0 - (100.0 / (1.0 + g / ls))
+    g = delta.clip(lower=0).ewm(alpha=1 / 14, adjust=False).mean()
+    ls = (-delta.clip(upper=0)).ewm(alpha=1 / 14, adjust=False).mean().replace(0, 1e-9)
+    rsi14 = 100.0 - (100.0 / (1.0 + g / ls))
+    cols["rsi14"] = rsi14
+    rmin = rsi14.rolling(14).min()
+    rmax = rsi14.rolling(14).max()
+    cols["stoch_rsi"] = 100.0 * (rsi14 - rmin) / (rmax - rmin).replace(0, 1e-9)
 
-    rmin = cols["rsi14"].rolling(14).min()
-    rmax = cols["rsi14"].rolling(14).max()
-    cols["stoch_rsi"] = 100.0 * (cols["rsi14"] - rmin) / (rmax - rmin).replace(0, 1e-9)
-
+    # MACD line, signal & histogram
     ema12 = c.ewm(span=12, adjust=False).mean()
     ema26 = c.ewm(span=26, adjust=False).mean()
-    cols["macd_hist"] = (ema12 - ema26) - (ema12 - ema26).ewm(span=9, adjust=False).mean()
+    macd_line = ema12 - ema26
+    macd_sig = macd_line.ewm(span=9, adjust=False).mean()
+    cols["macd_line"] = macd_line
+    cols["macd_sig"] = macd_sig
+    cols["macd_hist"] = macd_line - macd_sig
 
+    # ATR & ADX
     tr = pd.concat([h - l, (h - c.shift()).abs(), (l - c.shift()).abs()], axis=1).max(axis=1)
     atr = tr.ewm(alpha=1 / 14, adjust=False).mean()
     cols["atr"] = atr
@@ -257,36 +288,45 @@ def add_indicators(df: pd.DataFrame) -> pd.DataFrame:
     pdm = np.where((up_m > dn_m) & (up_m > 0), up_m, 0.0)
     mdm = np.where((dn_m > up_m) & (dn_m > 0), dn_m, 0.0)
     atr_s = atr.replace(0, 1e-9)
-    di_p = 100.0 * pd.Series(pdm).ewm(alpha=1 / 14, adjust=False).mean() / atr_s
-    di_m = 100.0 * pd.Series(mdm).ewm(alpha=1 / 14, adjust=False).mean() / atr_s
-    cols["di_p"] = di_p
-    cols["di_m"] = di_m
-    dx = 100.0 * (di_p - di_m).abs() / (di_p + di_m).replace(0, 1e-9)
+    cols["di_p"] = 100.0 * pd.Series(pdm).ewm(alpha=1 / 14, adjust=False).mean() / atr_s
+    cols["di_m"] = 100.0 * pd.Series(mdm).ewm(alpha=1 / 14, adjust=False).mean() / atr_s
+    dx = 100.0 * (cols["di_p"] - cols["di_m"]).abs() / (cols["di_p"] + cols["di_m"]).replace(0, 1e-9)
     cols["adx"] = dx.ewm(alpha=1 / 14, adjust=False).mean()
 
-    ema21 = cols["ema21"]
-    cols["kc_u15"] = ema21 + 1.5 * atr
-    cols["kc_l15"] = ema21 - 1.5 * atr
-    cols["kc_u20"] = ema21 + 2.0 * atr
-    cols["kc_l20"] = ema21 - 2.0 * atr
+    # Ichimoku Cloud components (Tenkan 9, Kijun 26, Senkou A/B)
+    tenkan = (h.rolling(9).max() + l.rolling(9).min()) / 2.0
+    kijun = (h.rolling(26).max() + l.rolling(26).min()) / 2.0
+    span_a = ((tenkan + kijun) / 2.0).shift(26)
+    span_b = ((h.rolling(52).max() + l.rolling(52).min()) / 2.0).shift(26)
+    cols["ichi_tenkan"] = tenkan
+    cols["ichi_kijun"] = kijun
+    cols["ichi_span_a"] = span_a
+    cols["ichi_span_b"] = span_b
+    cols["ichi_cloud_top"] = pd.concat([span_a, span_b], axis=1).max(axis=1)
+    cols["ichi_cloud_bot"] = pd.concat([span_a, span_b], axis=1).min(axis=1)
 
-    for w in (5, 6, 7, 8, 9, 10, 11, 12, 14, 15, 16, 18, 20, 21, 22, 24, 25, 26, 28, 30, 32, 34, 35, 36, 38, 40, 42, 44, 45, 48, 50, 55, 60, 72, 90):
+    # Swing High/Low, Structure & Lookback Ranges
+    for w in (6, 8, 12, 16, 20, 24, 36, 48):
         cols[f"hi{w}"] = h.rolling(w).max().shift(1)
         cols[f"lo{w}"] = l.rolling(w).min().shift(1)
 
+    # CCI(20)
     tp = (h + l + c) / 3.0
     tp_sma = tp.rolling(20).mean()
     mad = (tp - tp_sma).abs().rolling(20).mean().replace(0, 1e-9)
     cols["cci"] = (tp - tp_sma) / (0.015 * mad)
 
-    for vw in (24, 36, 48):
+    # VWAP anchors
+    for vw in (24, 48):
         pv = (tp * v).rolling(vw).sum()
         vv = v.rolling(vw).sum().replace(0, 1e-9)
         cols[f"vwap{vw}"] = pv / vv
 
-    cols["st_u"] = ema21 + 2.5 * atr
-    cols["st_l"] = ema21 - 2.5 * atr
+    # SuperTrend & Volume average
+    cols["st_u"] = cols["ema21"] + 2.2 * atr
+    cols["st_l"] = cols["ema21"] - 2.2 * atr
     cols["vol_avg"] = v.rolling(20).mean()
+    cols["ret_12h"] = (c / c.shift(12).replace(0, 1e-9)) - 1.0
     return pd.concat([df, pd.DataFrame(cols, index=df.index)], axis=1)
 
 
@@ -304,140 +344,178 @@ def extract_recent_bars(df: pd.DataFrame, count: int = 120) -> list[dict]:
     ]
 
 
-# ==================== 100-STRATEGY EVERGREEN POOL ====================
-def build_100_strategy_pool() -> list[dict]:
-    """Fixed 100-strategy pool across 20 distinct evergreen crypto archetypes (5 setups each)."""
-    archetypes = [
-        ("DC20", "Donchian 20H Breakout", "DONCHIAN", "DONCHIAN", "Breakout", {"win": 20, "vol_m": 1.2}),
-        ("DC30", "Donchian 30H Swing Breakout", "DONCHIAN", "DONCHIAN", "Breakout", {"win": 30, "vol_m": 1.3}),
-        ("SM10", "SMC 10H Liquidity Sweep", "SMC_SWEEP", "SMC", "Price Action", {"win": 10, "vol_m": 1.0}),
-        ("SM20", "SMC 20H Range Sweep", "SMC_SWEEP", "SMC", "Price Action", {"win": 20, "vol_m": 1.1}),
-        ("VW24", "24H VWAP Reclaim", "VWAP", "VWAP", "Institutional", {"vw": 24, "vol_m": 1.1}),
-        ("VW48", "48H VWAP Trend Anchor", "VWAP", "VWAP", "Institutional", {"vw": 48, "vol_m": 1.0}),
-        ("BB20", "Bollinger 20 + RSI Pullback", "BB_RSI", "BB", "Mean Reversion", {"rsi_th": 35, "bb_k": "20"}),
-        ("BB25", "Bollinger 25 Extreme Snap", "BB_RSI", "BB", "Mean Reversion", {"rsi_th": 30, "bb_k": "25"}),
-        ("SQ20", "Bollinger Squeeze Breakout", "BB_SQUEEZE", "BB", "Big Rally", {"vol_m": 1.35, "adx_min": 20}),
-        ("SQ24", "High-Volume Squeeze Blast", "BB_SQUEEZE", "BB", "Big Rally", {"vol_m": 1.6, "adx_min": 24}),
-        ("KC15", "Keltner 1.5 ATR Snap", "KELTNER", "KELTNER", "Volatility", {"kc_k": "15", "adx_min": 20}),
-        ("KC20", "Keltner 2.0 ATR Reversal", "KELTNER", "KELTNER", "Volatility", {"kc_k": "20", "adx_min": 24}),
-        ("ST22", "SuperTrend ATR Rider", "SUPERTREND", "SUPERTREND", "Trend", {"adx_min": 22, "vol_m": 1.0}),
-        ("ST28", "SuperTrend High-ADX Wave", "SUPERTREND", "SUPERTREND", "Trend", {"adx_min": 28, "vol_m": 1.2}),
-        ("EM921", "EMA 9/21 Fast Pullback", "EMA_RIBBON", "EMA", "Trend", {"mode": "9_21", "vol_m": 1.0}),
-        ("EM2150", "EMA 21/50 Ribbon Trend", "EMA_RIBBON", "EMA", "Trend", {"mode": "21_50", "vol_m": 1.0}),
-        ("CC120", "CCI(120) Momentum Hook", "OSC_HOOK", "OSC", "Momentum", {"osc": "CCI120", "vol_m": 1.0}),
-        ("CC150", "CCI(150) Deep Reversal", "OSC_HOOK", "OSC", "Momentum", {"osc": "CCI150", "vol_m": 1.1}),
-        ("SR20", "StochRSI 20/80 Hook", "OSC_HOOK", "OSC", "Momentum", {"osc": "STOCH20", "vol_m": 1.0}),
-        ("MC20", "MACD Flip + ADX Surge", "MACD_ADX", "MACD", "Momentum", {"adx_min": 20, "vol_m": 1.0}),
-    ]
+# ==================== REQUESTED 4-CATEGORY STRATEGY CATALOG ====================
+def build_requested_strategy_pool() -> list[dict]:
+    """Build strategies from the user's exact 4 categories in priority order:
+    1st: No.3 Price Action, Market Structure & Liquidity
+    2nd: No.4 Arbitrage, Yield & Execution Models
+    3rd: No.1 Trend Following & Momentum
+    4th: No.2 Mean Reversion & Range Trading
+    """
+    specs = [
+        # --- No. 3: Price Action, Market Structure & Liquidity (Priority 1) ---
+        ("PA_BOS_CHOCH", "Break of Structure (BOS) & CHoCH", "PRICE_ACTION", "BOS_CHOCH", "SMC", 1.5, 3.0, {"win": 12}, "Tracks swing highs/lows to enter confirmed Break of Structure or Change of Character shifts."),
+        ("PA_KEY_SR", "Key Support & Resistance / Range High-Low", "PRICE_ACTION", "KEY_SR", "SMC", 1.5, 3.0, {"win": 24}, "Trades reactions and confirmed holds at established 24H horizontal range highs/lows."),
+        ("PA_LIQ_SWEEP", "Liquidity Sweeps / Stop Hunts", "PRICE_ACTION", "LIQ_SWEEP", "SMC", 1.5, 3.2, {"win": 16}, "Waits for price to sweep obvious 16H highs/lows and reclaim structure with confirmation."),
+        ("PA_ORDER_BLOCK", "Order Blocks / Breaker Blocks", "PRICE_ACTION", "ORDER_BLOCK", "SMC", 1.6, 3.3, {"win": 20}, "Enters pullbacks into displacement order blocks or flipped breaker zones."),
+        ("PA_SESSION_RNG", "Session-Based Range / Breakout", "PRICE_ACTION", "SESSION_RNG", "DONCHIAN", 1.5, 3.1, {"win": 8}, "Captures breakouts out of recent 8H session liquidity ranges with volume."),
 
-    variants = [
-        (1.5, 3.0, 0.0, 0),
-        (1.6, 3.36, 0.1, 0),
-        (1.7, 3.74, 0.2, 2),
-        (1.8, 4.14, 0.3, 4),
-        (1.9, 4.56, -0.1, -2),
+        # --- No. 4: Arbitrage, Yield & Execution Models (Priority 2) ---
+        ("AY_FUND_CARRY", "Funding Rate Carry", "ARBITRAGE_YIELD", "FUND_CARRY", "VWAP", 1.5, 3.0, {"vw": 24}, "Captures directional perp momentum aligned with favorable funding and VWAP anchor."),
+        ("AY_STAT_ARB", "Cross-Exchange / Statistical Arbitrage", "ARBITRAGE_YIELD", "STAT_ARB", "BB", 1.5, 3.0, {"z_w": 20}, "Fades short-term price dislocations when statistical deviation snaps back toward equilibrium."),
+
+        # --- No. 1: Trend Following & Momentum (Priority 3) ---
+        ("TM_MA200", "200 EMA / SMA Trend Filter", "TREND_MOMENTUM", "MA200", "EMA", 1.6, 3.2, {"span": 200}, "Trades in the direction of price relative to the 200-period moving average."),
+        ("TM_GX_DX", "Golden / Death Cross (50/200 MA)", "TREND_MOMENTUM", "CROSS_50_200", "EMA", 1.7, 3.4, {}, "Captures medium-term trend shifts when 50-period and 200-period moving averages align."),
+        ("TM_MACD_MOM", "MACD Crossover & Histogram Momentum", "TREND_MOMENTUM", "MACD_MOM", "MACD", 1.6, 3.2, {}, "Enters shifts in trend momentum when MACD crosses signal/zero with histogram expansion."),
+        ("TM_SUPERTREND", "Supertrend Momentum", "TREND_MOMENTUM", "SUPERTREND", "SUPERTREND", 1.6, 3.4, {}, "Volatility-based trend following that rides directional moves along Supertrend levels."),
+        ("TM_ICHIMOKU", "Ichimoku Cloud Breakout", "TREND_MOMENTUM", "ICHIMOKU", "EMA", 1.7, 3.5, {}, "Trades breakouts above/below the Ichimoku cloud with Tenkan/Kijun momentum alignment."),
+        ("TM_ADX_STR", "ADX Trend Strength Filter", "TREND_MOMENTUM", "ADX_STR", "MACD", 1.6, 3.2, {"adx_min": 22}, "Filters out weak chop by requiring ADX trend strength before taking directional entries."),
+        ("TM_ROTATION", "Cross-Sectional Momentum / Regime Rotation", "TREND_MOMENTUM", "ROTATION", "DONCHIAN", 1.6, 3.2, {"win": 12}, "Rotates into coins showing strong 12H relative momentum and trend alignment."),
+
+        # --- No. 2: Mean Reversion & Range Trading (Priority 4) ---
+        ("MR_RSI_OBOS", "RSI Oversold / Overbought Rebound", "MEAN_REVERSION", "RSI_OBOS", "BB", 1.5, 2.8, {"low": 32, "high": 68}, "Buys oversold RSI dips or fades overbought extremes inside controlled swings."),
+        ("MR_COINRULE", "Coinrule Automated Rule", "MEAN_REVERSION", "COINRULE", "EMA", 1.5, 2.8, {}, "Rule-based automated condition trigger combining moving average and momentum rebound."),
+        ("MR_STOCH_RSI", "Stochastic RSI Reversals", "MEAN_REVERSION", "STOCH_RSI", "BB", 1.5, 2.8, {}, "Faster momentum oscillator hook from oversold/overbought zones for swing entries."),
+        ("MR_BB_BOUNCE", "Bollinger Band Bounce & %B", "MEAN_REVERSION", "BB_BOUNCE", "BB", 1.5, 2.9, {}, "Trades %B rebounds from lower/upper Bollinger bands back toward mean structure."),
+        ("MR_CCI_EXT", "CCI (Commodity Channel Index) Extremes", "MEAN_REVERSION", "CCI_EXT", "BB", 1.5, 2.9, {"th": 120}, "Enters mean-reversion swings when CCI stretches beyond +/-120 and curls back."),
+        ("MR_ZSCORE", "Z-Score / Statistical Mean Reversion", "MEAN_REVERSION", "ZSCORE_MR", "BB", 1.5, 2.9, {"z_th": 1.8}, "Enters when price Z-score stretches beyond +/-1.8 standard deviations and reverts."),
+        ("MR_GRID", "Grid Trading Range Step", "MEAN_REVERSION", "GRID_STEP", "BB", 1.4, 2.6, {"win": 12}, "Interval grid-style range entries buying lower range steps and selling upper range steps."),
     ]
 
     pool = []
-    idx = 1
-    for code, title, fam, ind_t, cat, base_p in archetypes:
-        for v_i, (sl_m, tp_m, v_adj, adx_adj) in enumerate(variants, start=1):
-            p = dict(base_p)
-            if "vol_m" in p:
-                p["vol_m"] = round(max(0.75, p["vol_m"] + v_adj), 2)
-            if "adx_min" in p:
-                p["adx_min"] = max(15, p["adx_min"] + adx_adj)
-            rr_ratio = round(tp_m / sl_m, 2)
-            pool.append({
-                "id": f"P{idx:03d}",
-                "archetype": code,
-                "family": fam,
-                "indicator_type": ind_t,
-                "name": f"{title} [Set #{v_i} • 1:{rr_ratio}]",
-                "category": cat,
-                "sl_mult": sl_m,
-                "tp_mult": tp_m,
-                "params": p,
-                "easy_how_it_works": f"Fixed evergreen {title} ({cat}) setup with 1:{rr_ratio} target RR.",
-            })
-            idx += 1
+    for idx, (sid, name, cat, rule_code, ind_t, sl_m, tp_m, params, desc) in enumerate(specs, start=1):
+        pool.append({
+            "id": sid,
+            "rank_order": idx,
+            "category": cat,
+            "category_label": CATEGORY_LABELS[cat],
+            "category_priority": CATEGORY_PRIORITY[cat],
+            "rule_code": rule_code,
+            "indicator_type": ind_t,
+            "params": params,
+            "name": name,
+            "sl_mult": sl_m,
+            "tp_mult": tp_m,
+            "rr_ratio": round(tp_m / max(0.1, sl_m), 2),
+            "easy_how_it_works": desc,
+        })
     return pool
 
 
-STRATEGY_POOL = build_100_strategy_pool()
+STRATEGY_POOL = build_requested_strategy_pool()
 
 
-def compute_signal_array(df: pd.DataFrame, st: dict) -> np.ndarray:
+def compute_signal_array(df: pd.DataFrame, st: dict, funding_val: float = 0.0) -> np.ndarray:
     n = len(df)
-    c, o, h, l, v = df["close"].values, df["open"].values, df["high"].values, df["low"].values, df["volume"].values
-    vavg = df["vol_avg"].values
-    ema200, ema50, ema21, ema9 = df["ema200"].values, df["ema50"].values, df["ema21"].values, df["ema9"].values
+    c = df["close"].values
+    o = df["open"].values
+    h = df["high"].values
+    l = df["low"].values
+    v = df["volume"].values
+    vavg = np.maximum(1e-9, df["vol_avg"].values)
+    ema200 = df["ema200"].values
+    ema50 = df["ema50"].values
+    ema21 = df["ema21"].values
     adx = df["adx"].values
 
-    bull_t, bear_t = c > ema200, c < ema200
-    bull_c, bear_c = c > o, c < o
-    fam, p = st["family"], st["params"]
+    bull_c = c > o
+    bear_c = c < o
+    vol_ok = v >= (vavg * 0.95)
+    rc = st["rule_code"]
+
     long_m = np.zeros(n, dtype=bool)
     short_m = np.zeros(n, dtype=bool)
 
-    if fam == "BB_RSI":
-        bb_l, bb_u = df["bb_l" + p["bb_k"]].values, df["bb_u" + p["bb_k"]].values
-        rsi, th = df["rsi14"].values, p["rsi_th"]
-        long_m = bull_t & ((l <= bb_l) | np.roll(l <= bb_l, 1)) & (rsi <= th) & bull_c
-        short_m = bear_t & ((h >= bb_u) | np.roll(h >= bb_u, 1)) & (rsi >= (100 - th)) & bear_c
-    elif fam == "SMC_SWEEP":
-        lo, hi = df["lo" + str(p["win"])].values, df["hi" + str(p["win"])].values
-        vol_ok = v >= (vavg * p["vol_m"])
-        long_m = bull_t & (l < lo) & (c > lo) & bull_c & vol_ok
-        short_m = bear_t & (h > hi) & (c < hi) & bear_c & vol_ok
-    elif fam == "VWAP":
-        vw = df["vwap" + str(p["vw"])].values
-        vol_ok = v >= (vavg * p["vol_m"])
-        long_m = bull_t & (np.roll(c, 1) < np.roll(vw, 1)) & (c > vw) & bull_c & vol_ok
-        short_m = bear_t & (np.roll(c, 1) > np.roll(vw, 1)) & (c < vw) & bear_c & vol_ok
-    elif fam == "DONCHIAN":
-        hi, lo = df["hi" + str(p["win"])].values, df["lo" + str(p["win"])].values
-        vol_ok = v >= (vavg * p["vol_m"])
-        long_m = bull_t & (c > hi) & vol_ok
-        short_m = bear_t & (c < lo) & vol_ok
-    elif fam == "KELTNER":
-        kl, ku = df["kc_l" + p["kc_k"]].values, df["kc_u" + p["kc_k"]].values
-        long_m = bull_t & (adx >= p["adx_min"]) & (l <= kl) & (c > kl) & bull_c
-        short_m = bear_t & (adx >= p["adx_min"]) & (h >= ku) & (c < ku) & bear_c
-    elif fam == "SUPERTREND":
-        stl, stu = df["st_l"].values, df["st_u"].values
-        vol_ok = v >= (vavg * p["vol_m"])
-        long_m = bull_t & (ema21 > ema50) & (adx >= p["adx_min"]) & (c > stl) & (np.roll(l, 1) <= np.roll(ema21, 1)) & bull_c & vol_ok
-        short_m = bear_t & (ema21 < ema50) & (adx >= p["adx_min"]) & (c < stu) & (np.roll(h, 1) >= np.roll(ema21, 1)) & bear_c & vol_ok
-    elif fam == "BB_SQUEEZE":
-        sq = np.roll(df["bb_w"].values < df["bb_w_avg"].values, 1)
-        vol_ok = v >= (vavg * p["vol_m"])
-        long_m = sq & bull_t & (adx >= p["adx_min"]) & (c > df["bb_u20"].values) & vol_ok
-        short_m = sq & bear_t & (adx >= p["adx_min"]) & (c < df["bb_l20"].values) & vol_ok
-    elif fam == "EMA_RIBBON":
-        vol_ok = v >= (vavg * p["vol_m"])
-        if p["mode"] == "9_21":
-            long_m = bull_t & (ema9 > ema21) & (l <= ema21) & (c > ema9) & bull_c & vol_ok
-            short_m = bear_t & (ema9 < ema21) & (h >= ema21) & (c < ema9) & bear_c & vol_ok
-        else:
-            long_m = (ema21 > ema50) & (ema50 > ema200) & (l <= ema50) & (c > ema21) & bull_c & vol_ok
-            short_m = (ema21 < ema50) & (ema50 < ema200) & (h >= ema50) & (c < ema21) & bear_c & vol_ok
-    elif fam == "OSC_HOOK":
-        vol_ok = v >= (vavg * p["vol_m"])
-        if p["osc"].startswith("CCI"):
-            th = float(p["osc"][3:])
-            cci = df["cci"].values
-            long_m = bull_t & (np.roll(cci, 1) <= -th) & (cci > np.roll(cci, 1)) & bull_c & vol_ok
-            short_m = bear_t & (np.roll(cci, 1) >= th) & (cci < np.roll(cci, 1)) & bear_c & vol_ok
-        else:
-            sr = df["stoch_rsi"].values
-            long_m = bull_t & (np.roll(sr, 1) <= 20) & (sr > np.roll(sr, 1)) & bull_c & vol_ok
-            short_m = bear_t & (np.roll(sr, 1) >= 80) & (sr < np.roll(sr, 1)) & bear_c & vol_ok
-    elif fam == "MACD_ADX":
+    # --- No. 3: Price Action, Market Structure & Liquidity ---
+    if rc == "BOS_CHOCH":
+        hi12, lo12 = df["hi12"].values, df["lo12"].values
+        long_m = (c > hi12) & (np.roll(c, 1) <= np.roll(hi12, 1)) & bull_c
+        short_m = (c < lo12) & (np.roll(c, 1) >= np.roll(lo12, 1)) & bear_c
+    elif rc == "KEY_SR":
+        hi24, lo24 = df["hi24"].values, df["lo24"].values
+        long_m = (l <= lo24 * 1.003) & (c > lo24) & bull_c
+        short_m = (h >= hi24 * 0.997) & (c < hi24) & bear_c
+    elif rc == "LIQ_SWEEP":
+        hi16, lo16 = df["hi16"].values, df["lo16"].values
+        long_m = (l < lo16) & (c > lo16) & bull_c & vol_ok
+        short_m = (h > hi16) & (c < hi16) & bear_c & vol_ok
+    elif rc == "ORDER_BLOCK":
+        hi20, lo20 = df["hi20"].values, df["lo20"].values
+        long_m = (c > ema200) & (l <= lo20 * 1.008) & (c > ema21) & bull_c
+        short_m = (c < ema200) & (h >= hi20 * 0.992) & (c < ema21) & bear_c
+    elif rc == "SESSION_RNG":
+        hi8, lo8 = df["hi8"].values, df["lo8"].values
+        long_m = (c > hi8) & bull_c & (v >= vavg * 1.05)
+        short_m = (c < lo8) & bear_c & (v >= vavg * 1.05)
+
+    # --- No. 4: Arbitrage, Yield & Execution Models ---
+    elif rc == "FUND_CARRY":
+        vw24 = df["vwap24"].values
+        long_m = (c > vw24) & bull_c & (funding_val <= 0.0004)
+        short_m = (c < vw24) & bear_c & (funding_val >= -0.0004)
+    elif rc == "STAT_ARB":
+        z20 = df["zscore20"].values
+        long_m = (np.roll(z20, 1) <= -1.6) & (z20 > np.roll(z20, 1)) & bull_c
+        short_m = (np.roll(z20, 1) >= 1.6) & (z20 < np.roll(z20, 1)) & bear_c
+
+    # --- No. 1: Trend Following & Momentum ---
+    elif rc == "MA200":
+        long_m = (c > ema200) & (np.roll(c, 1) <= np.roll(ema200, 1)) & bull_c
+        short_m = (c < ema200) & (np.roll(c, 1) >= np.roll(ema200, 1)) & bear_c
+    elif rc == "CROSS_50_200":
+        long_m = (ema50 > ema200) & (np.roll(ema50, 1) <= np.roll(ema200, 1))
+        short_m = (ema50 < ema200) & (np.roll(ema50, 1) >= np.roll(ema200, 1))
+    elif rc == "MACD_MOM":
         mh = df["macd_hist"].values
-        vol_ok = v >= (vavg * p["vol_m"])
-        long_m = bull_t & (adx >= p["adx_min"]) & (np.roll(mh, 1) <= 0) & (mh > 0) & bull_c & vol_ok
-        short_m = bear_t & (adx >= p["adx_min"]) & (np.roll(mh, 1) >= 0) & (mh < 0) & bear_c & vol_ok
+        long_m = (np.roll(mh, 1) <= 0) & (mh > 0) & bull_c
+        short_m = (np.roll(mh, 1) >= 0) & (mh < 0) & bear_c
+    elif rc == "SUPERTREND":
+        stl, stu = df["st_l"].values, df["st_u"].values
+        long_m = (c > stl) & (np.roll(c, 1) <= np.roll(stl, 1)) & bull_c
+        short_m = (c < stu) & (np.roll(c, 1) >= np.roll(stu, 1)) & bear_c
+    elif rc == "ICHIMOKU":
+        ctop, cbot = df["ichi_cloud_top"].values, df["ichi_cloud_bot"].values
+        long_m = (c > ctop) & (np.roll(c, 1) <= np.roll(ctop, 1)) & bull_c
+        short_m = (c < cbot) & (np.roll(c, 1) >= np.roll(cbot, 1)) & bear_c
+    elif rc == "ADX_STR":
+        dip, dim = df["di_p"].values, df["di_m"].values
+        long_m = (adx >= 22.0) & (dip > dim) & (np.roll(dip, 1) <= np.roll(dim, 1))
+        short_m = (adx >= 22.0) & (dim > dip) & (np.roll(dim, 1) <= np.roll(dip, 1))
+    elif rc == "ROTATION":
+        r12 = df["ret_12h"].values
+        long_m = (r12 >= 0.015) & (np.roll(r12, 1) < 0.015) & bull_c
+        short_m = (r12 <= -0.015) & (np.roll(r12, 1) > -0.015) & bear_c
+
+    # --- No. 2: Mean Reversion & Range Trading ---
+    elif rc == "RSI_OBOS":
+        rsi = df["rsi14"].values
+        long_m = (np.roll(rsi, 1) < 33.0) & (rsi >= 33.0) & bull_c
+        short_m = (np.roll(rsi, 1) > 67.0) & (rsi <= 67.0) & bear_c
+    elif rc == "COINRULE":
+        rsi = df["rsi14"].values
+        long_m = (c > ema50) & (rsi < 38.0) & bull_c
+        short_m = (c < ema50) & (rsi > 62.0) & bear_c
+    elif rc == "STOCH_RSI":
+        sr = df["stoch_rsi"].values
+        long_m = (np.roll(sr, 1) <= 20.0) & (sr > 20.0) & bull_c
+        short_m = (np.roll(sr, 1) >= 80.0) & (sr < 80.0) & bear_c
+    elif rc == "BB_BOUNCE":
+        pb = df["bb_pct_b"].values
+        long_m = (np.roll(pb, 1) <= 0.05) & (pb > 0.05) & bull_c
+        short_m = (np.roll(pb, 1) >= 0.95) & (pb < 0.95) & bear_c
+    elif rc == "CCI_EXT":
+        cci = df["cci"].values
+        long_m = (np.roll(cci, 1) <= -120.0) & (cci > -120.0) & bull_c
+        short_m = (np.roll(cci, 1) >= 120.0) & (cci < 120.0) & bear_c
+    elif rc == "ZSCORE_MR":
+        z20 = df["zscore20"].values
+        long_m = (np.roll(z20, 1) <= -1.8) & (z20 > -1.8) & bull_c
+        short_m = (np.roll(z20, 1) >= 1.8) & (z20 < 1.8) & bear_c
+    elif rc == "GRID_STEP":
+        bb_l, bb_u = df["bb_l20"].values, df["bb_u20"].values
+        long_m = (l <= bb_l) & (c > bb_l) & bull_c
+        short_m = (h >= bb_u) & (c < bb_u) & bear_c
 
     sig = np.zeros(n, dtype=np.int8)
     sig[long_m] = 1
@@ -452,7 +530,7 @@ def fast_backtest_signals(df: pd.DataFrame, sig: np.ndarray, sl_m: float, tp_m: 
     wins = losses = 0
     g_win = g_loss = 0.0
     mfe_sum = mae_sum = 0.0
-    i, end_limit = start_idx, n - 2
+    i, end_limit = max(1, start_idx), n - 2
 
     while i < end_limit:
         s = sig[i]
@@ -489,7 +567,7 @@ def fast_backtest_signals(df: pd.DataFrame, sig: np.ndarray, sl_m: float, tp_m: 
                         if not be_locked and highs[j] >= tp1:
                             be_locked = True
                             sl = entry
-                        if highs[j] >= tp:
+                        elif highs[j] >= tp:
                             wins += 1
                             g_win += max(0.0, ((tp - entry) / entry) - ROUND_TRIP_COST)
                             mfe_sum += t_mfe
@@ -511,7 +589,7 @@ def fast_backtest_signals(df: pd.DataFrame, sig: np.ndarray, sl_m: float, tp_m: 
                         if not be_locked and lows[j] <= tp1:
                             be_locked = True
                             sl = entry
-                        if lows[j] <= tp:
+                        elif lows[j] <= tp:
                             wins += 1
                             g_win += max(0.0, ((entry - tp) / entry) - ROUND_TRIP_COST)
                             mfe_sum += t_mfe
@@ -526,66 +604,25 @@ def fast_backtest_signals(df: pd.DataFrame, sig: np.ndarray, sl_m: float, tp_m: 
     net_pct = round((g_win - g_loss) * 100.0, 2)
     avg_mfe = round(mfe_sum / total, 2) if total else 0.0
     avg_mae = round(mae_sum / total, 2) if total else 0.0
-    return {"trades": total, "wins": wins, "losses": losses, "wr": wr, "pf": pf, "net": net_pct, "avg_mfe": avg_mfe, "avg_mae": avg_mae}
+    return {"trades": total, "wins": wins, "losses": losses, "wr": wr, "pf": pf, "net": net_pct, "g_win": round(g_win, 6), "g_loss": round(g_loss, 6), "avg_mfe": avg_mfe, "avg_mae": avg_mae}
 
 
 def build_when_to_enter_text(df: pd.DataFrame, st: dict) -> str:
     r = df.iloc[-2]
-    fam = st["family"]
-    p = st["params"]
-    if fam == "DONCHIAN":
-        hi_col = "hi" + str(p["win"])
-        lo_col = "lo" + str(p["win"])
-        return f"Wait for 1H close above {fmt_price(r[hi_col])} (LONG) or below {fmt_price(r[lo_col])} (SHORT) with {p['vol_m']}x volume."
-    if fam == "SMC_SWEEP":
-        hi_col = "hi" + str(p["win"])
-        lo_col = "lo" + str(p["win"])
-        return f"Wait for wick sweep below {fmt_price(r[lo_col])} + close above (LONG), or sweep above {fmt_price(r[hi_col])} + close below (SHORT)."
-    if fam == "VWAP":
-        vw_col = "vwap" + str(p["vw"])
-        return f"Wait for 1H candle to reclaim {p['vw']}H VWAP at {fmt_price(r[vw_col])} with volume."
-    if fam in ("BB_RSI", "BB_SQUEEZE"):
-        return f"Wait for touch/break of Bollinger Band ({fmt_price(r['bb_l20'])} - {fmt_price(r['bb_u20'])}) with trend confirmation."
-    if fam == "KELTNER":
-        return f"Wait for pullback to Keltner band ({fmt_price(r['kc_l15'])} / {fmt_price(r['kc_u15'])}) with ADX >= {p['adx_min']}."
-    if fam == "SUPERTREND":
-        return f"Wait for pullback near EMA21 ({fmt_price(r['ema21'])}) while holding SuperTrend ATR support/resistance."
-    return f"Wait for 1H closed candle confirmation aligned with EMA200 ({fmt_price(r['ema200'])})."
+    return f"{st['name']} ({st['category_label']}): Wait for 1H close confirmation near {fmt_price(r['close'])}."
 
 
 def compute_strategy_exact_levels(df: pd.DataFrame, st: dict, live_vote: str, cur_px: float, atr_val: float) -> tuple[float, float, float, float]:
-    """Compute exact Entry, Stop-Loss, Target (TP), and R:R tailored to this specific strategy."""
     if cur_px <= 0 or atr_val <= 0 or live_vote not in ("LONG", "SHORT"):
         return round(cur_px, 6), 0.0, 0.0, 0.0
-    r = df.iloc[-2]
-    fam = st["family"]
-    p = st["params"]
-    sl_m, tp_m = st["sl_mult"], st["tp_mult"]
-
-    if fam == "SMC_SWEEP":
-        struct_sl = safe_float(r["low"]) - atr_val * 0.35 if live_vote == "LONG" else safe_float(r["high"]) + atr_val * 0.35
-    elif fam == "DONCHIAN":
-        lo_col = "lo" + str(p["win"])
-        hi_col = "hi" + str(p["win"])
-        struct_sl = max(cur_px - atr_val * sl_m, safe_float(r[lo_col])) if live_vote == "LONG" else min(cur_px + atr_val * sl_m, safe_float(r[hi_col]))
-    elif fam == "VWAP":
-        vw_col = "vwap" + str(p["vw"])
-        struct_sl = min(cur_px - atr_val * 1.2, safe_float(r[vw_col]) - atr_val * 0.5) if live_vote == "LONG" else max(cur_px + atr_val * 1.2, safe_float(r[vw_col]) + atr_val * 0.5)
-    elif fam == "SUPERTREND":
-        struct_sl = safe_float(r["st_l"]) if live_vote == "LONG" else safe_float(r["st_u"])
-    else:
-        struct_sl = (cur_px - atr_val * sl_m) if live_vote == "LONG" else (cur_px + atr_val * sl_m)
-
-    raw_risk = abs(cur_px - struct_sl)
-    risk_d = max(atr_val * 0.8, min(atr_val * 2.5, raw_risk))
+    risk_d = max(atr_val * 0.8, atr_val * st["sl_mult"])
+    rr_target = max(MIN_RR_RATIO, min(MAX_RR_RATIO, st["tp_mult"] / max(0.5, st["sl_mult"])))
     sl_px = (cur_px - risk_d) if live_vote == "LONG" else (cur_px + risk_d)
-    rr_target = max(MIN_RR_RATIO, min(MAX_RR_RATIO, tp_m / max(0.5, sl_m)))
     tp_px = (cur_px + risk_d * rr_target) if live_vote == "LONG" else max(1e-8, cur_px - risk_d * rr_target)
     return round(cur_px, 6), round(sl_px, 6), round(tp_px, 6), round(rr_target, 2)
 
 
 def compute_margin_and_leverage(entry: float, sl: float) -> tuple[str, str]:
-    """Calculate safe Isolated Margin leverage so liquidation stays well beyond Stop-Loss."""
     if entry <= 0 or sl <= 0:
         return "Isolated • 3x", "3x"
     sl_pct = abs(entry - sl) / entry
@@ -596,7 +633,6 @@ def compute_margin_and_leverage(entry: float, sl: float) -> tuple[str, str]:
 
 
 def get_market_session_info() -> dict:
-    """Identify current UTC/IST trading session and liquidity tier."""
     now = now_utc()
     wd = now.weekday()
     hr = now.hour
@@ -611,21 +647,36 @@ def get_market_session_info() -> dict:
     return {"session": "Asia / Off-Peak Session", "tier": "NORMAL", "tighten_gate": False}
 
 
+def resample_true_4h(df: pd.DataFrame) -> pd.DataFrame | None:
+    """Resample 1H candles into true UTC 4-hour buckets using exact candle timestamps."""
+    if df is None or len(df) < 120 or "time" not in df.columns:
+        return None
+    try:
+        ts_sec = pd.to_numeric(df["time"], errors="coerce").fillna(0).astype("int64")
+        if ts_sec.max() > 10**12:
+            ts_sec = ts_sec // 1000
+        bucket_4h = (ts_sec // 14400) * 14400
+        df4 = (
+            df.assign(_b4=bucket_4h)
+            .groupby("_b4", sort=True)
+            .agg({"open": "first", "high": "max", "low": "min", "close": "last", "volume": "sum"})
+            .dropna()
+        )
+        return df4 if len(df4) >= 30 else None
+    except Exception:
+        return None
+
+
 def compute_4h_regime(df: pd.DataFrame) -> str:
-    """Resample 1H candles into true 4H OHLC and classify regime as 'TREND', 'RANGE', or 'SQUEEZE'."""
-    if df is None or len(df) < 140:
+    df4 = resample_true_4h(df)
+    if df4 is None:
         return "RANGE"
     try:
-        g = np.arange(len(df)) // 4
-        df4 = df.groupby(g).agg({"open": "first", "high": "max", "low": "min", "close": "last"}).dropna()
-        if len(df4) < 30:
-            return "RANGE"
         c4, h4, l4 = df4["close"], df4["high"], df4["low"]
         sma20 = c4.rolling(20).mean()
         std20 = c4.rolling(20).std().replace(0, 1e-9)
         bb_w4 = (4.0 * std20) / sma20.replace(0, 1e-9)
         bb_w4_avg = bb_w4.rolling(10).mean()
-
         tr4 = pd.concat([h4 - l4, (h4 - c4.shift()).abs(), (l4 - c4.shift()).abs()], axis=1).max(axis=1)
         atr4 = tr4.ewm(alpha=1 / 14, adjust=False).mean().replace(0, 1e-9)
         up4, dn4 = h4.diff(), -l4.diff()
@@ -633,7 +684,6 @@ def compute_4h_regime(df: pd.DataFrame) -> str:
         mdm4 = pd.Series(np.where((dn4 > up4) & (dn4 > 0), dn4, 0.0), index=df4.index).ewm(alpha=1 / 14, adjust=False).mean() / atr4
         dx4 = 100.0 * (pdm4 - mdm4).abs() / (pdm4 + mdm4).replace(0, 1e-9)
         adx4 = safe_float(dx4.ewm(alpha=1 / 14, adjust=False).mean().iloc[-1])
-
         w_now = safe_float(bb_w4.iloc[-1])
         w_avg = safe_float(bb_w4_avg.iloc[-1])
         if w_avg > 0 and w_now < w_avg * 0.85:
@@ -645,47 +695,12 @@ def compute_4h_regime(df: pd.DataFrame) -> str:
         return "RANGE"
 
 
-def compute_liquidation_magnets(cur_px: float, atr_val: float) -> dict:
-    """Estimate nearby leveraged short/long liquidation magnet clusters above and below price."""
-    if cur_px <= 0:
-        return {"short_liq_zone": 0.0, "long_liq_zone": 0.0, "short_liq_str": "--", "long_liq_str": "--"}
-    dist = max(cur_px * 0.038, atr_val * 2.8)
-    s_liq = round(cur_px + dist, 6)
-    l_liq = round(max(1e-8, cur_px - dist), 6)
-    return {
-        "short_liq_zone": s_liq,
-        "long_liq_zone": l_liq,
-        "short_liq_str": fmt_price(s_liq),
-        "long_liq_str": fmt_price(l_liq),
-    }
-
-
-def check_daily_circuit_breaker(journal: dict, max_daily_loss_pct: float = -3.0) -> dict:
-    """Pause new trades for 24h if today's realized 1x base loss hits -3.0%."""
-    today_str = (now_utc() + timedelta(hours=5, minutes=30)).strftime("%d %b %Y")
-    today_pnl = sum(
-        safe_float(t.get("pnl_pct"))
-        for t in journal.get("trades", [])
-        if t.get("status") in ("WIN", "LOSS") and str(t.get("closed_at", "")).startswith(today_str)
-    )
-    tripped = today_pnl <= max_daily_loss_pct
-    return {
-        "tripped": tripped,
-        "today_pnl_pct": round(today_pnl, 2),
-        "limit_pct": max_daily_loss_pct,
-        "label": f"CIRCUIT BREAKER ACTIVE ({today_pnl:+.2f}% today <= {max_daily_loss_pct}%)" if tripped else f"Daily Risk OK ({today_pnl:+.2f}% today)",
-    }
-
-
 def compute_4h_trend(df: pd.DataFrame) -> str:
-    """Resample 1H candles into 4H candles and return 'BULL', 'BEAR', or 'NEUTRAL'."""
-    if df is None or len(df) < 120:
+    df4 = resample_true_4h(df)
+    if df4 is None or len(df4) < 55:
         return "NEUTRAL"
     try:
-        g = np.arange(len(df)) // 4
-        c4 = df.groupby(g)["close"].last()
-        if len(c4) < 55:
-            return "NEUTRAL"
+        c4 = df4["close"]
         ema50_4h = c4.ewm(span=50, adjust=False).mean().iloc[-1]
         ema200_4h = c4.ewm(span=min(200, len(c4)), adjust=False).mean().iloc[-1]
         last_c = c4.iloc[-1]
@@ -699,7 +714,6 @@ def compute_4h_trend(df: pd.DataFrame) -> str:
 
 
 def evaluate_btc_guard(ticker_map: dict) -> dict:
-    """Monitor BTCUSD 1H + 4H structure to protect altcoins from sudden BTC sweeps."""
     btc_sym = "BTCUSD" if "BTCUSD" in ticker_map else next((s for s in ticker_map if s.startswith("BTC")), None)
     if not btc_sym:
         return {"status": "NEUTRAL", "label": "BTC Guard: Neutral", "block_alt_longs": False, "block_alt_shorts": False, "btc_price": "--", "change_1h_pct": 0.0}
@@ -713,55 +727,20 @@ def evaluate_btc_guard(ticker_map: dict) -> dict:
     c_now = safe_float(r["close"])
     c_prev = safe_float(prev["close"], c_now)
     chg_1h = round(((c_now - c_prev) / max(1e-9, c_prev)) * 100.0, 2)
-    below_ema50 = c_now < safe_float(r["ema50"])
-    above_ema50 = c_now > safe_float(r["ema50"])
-
-    if (t4h == "BEAR" and below_ema50) or chg_1h <= -1.2:
-        return {
-            "status": "BEAR_DUMP",
-            "label": f"BTC Dump Guard ({chg_1h:+.2f}% 1H) — Alt LONGs Paused",
-            "block_alt_longs": True,
-            "block_alt_shorts": False,
-            "btc_price": fmt_price(c_now),
-            "change_1h_pct": chg_1h,
-            "trend_4h": t4h,
-        }
-    if (t4h == "BULL" and above_ema50 and chg_1h >= 1.2):
-        return {
-            "status": "BULL_BREAKOUT",
-            "label": f"BTC Breakout Guard ({chg_1h:+.2f}% 1H) — Alt SHORTs Paused",
-            "block_alt_longs": False,
-            "block_alt_shorts": True,
-            "btc_price": fmt_price(c_now),
-            "change_1h_pct": chg_1h,
-            "trend_4h": t4h,
-        }
-    return {
-        "status": "NEUTRAL",
-        "label": f"BTC Guard Clear ({t4h} 4H • {chg_1h:+.2f}% 1H)",
-        "block_alt_longs": False,
-        "block_alt_shorts": False,
-        "btc_price": fmt_price(c_now),
-        "change_1h_pct": chg_1h,
-        "trend_4h": t4h,
-    }
+    if (t4h == "BEAR" and c_now < safe_float(r["ema50"])) or chg_1h <= -1.2:
+        return {"status": "BEAR_DUMP", "label": f"BTC Dump Guard ({chg_1h:+.2f}% 1H) — Alt LONGs Paused", "block_alt_longs": True, "block_alt_shorts": False, "btc_price": fmt_price(c_now), "change_1h_pct": chg_1h, "trend_4h": t4h}
+    if (t4h == "BULL" and c_now > safe_float(r["ema50"]) and chg_1h >= 1.2):
+        return {"status": "BULL_BREAKOUT", "label": f"BTC Breakout Guard ({chg_1h:+.2f}% 1H) — Alt SHORTs Paused", "block_alt_longs": False, "block_alt_shorts": True, "btc_price": fmt_price(c_now), "change_1h_pct": chg_1h, "trend_4h": t4h}
+    return {"status": "NEUTRAL", "label": f"BTC Guard Clear ({t4h} 4H • {chg_1h:+.2f}% 1H)", "block_alt_longs": False, "block_alt_shorts": False, "btc_price": fmt_price(c_now), "change_1h_pct": chg_1h, "trend_4h": t4h}
 
 
 def update_live_journal_and_self_correct(journal: dict, ticker_map: dict):
-    """Close hit trades, update per-family live stats, and mute families with 2 straight live losses for 7 days."""
     now = now_utc()
     journal.setdefault("family_stats", {})
     journal.setdefault("muted_families", {})
     journal.setdefault("bans", {})
-
-    journal["muted_families"] = {
-        fam: info for fam, info in journal["muted_families"].items()
-        if datetime.fromisoformat(info["until"]) > now
-    }
-    journal["bans"] = {
-        s: info for s, info in journal["bans"].items()
-        if datetime.fromisoformat(info["until"]) > now
-    }
+    journal["muted_families"] = {fam: info for fam, info in journal["muted_families"].items() if datetime.fromisoformat(info["until"]) > now}
+    journal["bans"] = {s: info for s, info in journal["bans"].items() if datetime.fromisoformat(info["until"]) > now}
 
     for tr in journal.get("trades", []):
         if tr.get("status") != "OPEN":
@@ -771,15 +750,11 @@ def update_live_journal_and_self_correct(journal: dict, ticker_map: dict):
         entry, sl, tp = safe_float(tr.get("entry")), safe_float(tr.get("sl")), safe_float(tr.get("tp"))
         if px <= 0 or entry <= 0:
             continue
-
         tp1 = safe_float(tr.get("tp1"))
         if tp1 > 0 and not tr.get("tp1_hit"):
-            hit_tp1 = (px >= tp1) if tr["side"] == "LONG" else (px <= tp1)
-            if hit_tp1:
+            if (px >= tp1) if tr["side"] == "LONG" else (px <= tp1):
                 tr["tp1_hit"] = True
                 tr["sl"] = entry
-                send_telegram(f"APEX TP1 HIT — MOVE SL TO BREAKEVEN\n{sym} {tr['side']} reached TP1 ({fmt_price(tp1)}). Book 40% & move SL to Entry ({fmt_price(entry)})!")
-
         outcome = None
         pnl_pct = 0.0
         if tr["side"] == "LONG":
@@ -792,30 +767,13 @@ def update_live_journal_and_self_correct(journal: dict, ticker_map: dict):
                 outcome, pnl_pct = "WIN", ((entry - tp) / entry - ROUND_TRIP_COST) * 100.0
             elif px >= sl:
                 outcome, pnl_pct = "LOSS", ((entry - sl) / entry - ROUND_TRIP_COST) * 100.0
-
         if outcome:
             tr["status"] = outcome
             tr["closed_at"] = now_ist_str()
             tr["pnl_pct"] = round(pnl_pct, 2)
-            fam = tr.get("top_family", "GENERAL")
-            fs = journal["family_stats"].setdefault(fam, {"wins": 0, "losses": 0, "streak": []})
-            if outcome == "WIN":
-                fs["wins"] += 1
-            else:
-                fs["losses"] += 1
-            fs["streak"] = (fs.get("streak", []) + [outcome])[-5:]
-
-            if len(fs["streak"]) >= 2 and fs["streak"][-2:] == ["LOSS", "LOSS"]:
-                journal["muted_families"][fam] = {
-                    "until": (now + timedelta(days=7)).isoformat(),
-                    "reason": "Muted 7d after 2 straight live losses",
-                }
-
-            send_telegram(f"APEX CLOSED ({outcome})\n{sym} {tr['side']} | {pnl_pct:+.2f}% (1x base)\nFamily: {fam}")
 
 
 def evaluate_oi_signal(sym: str, oi_now: float, prev_oi: float, chg_24h: float, side: str) -> dict:
-    """Classify Open Interest change to confirm institutional flow or flag fakeouts."""
     if oi_now <= 0 or prev_oi <= 0:
         return {"oi_change_pct": 0.0, "oi_tag": "OI: Tracking", "oi_fakeout_risk": False}
     oi_chg = round(((oi_now - prev_oi) / prev_oi) * 100.0, 2)
@@ -831,237 +789,177 @@ def evaluate_oi_signal(sym: str, oi_now: float, prev_oi: float, chg_24h: float, 
     return {"oi_change_pct": oi_chg, "oi_tag": f"OI {oi_chg:+.1f}% (Neutral)", "oi_fakeout_risk": False}
 
 
+def check_daily_circuit_breaker(journal: dict, max_daily_loss_pct: float = -3.0) -> dict:
+    today_str = (now_utc() + timedelta(hours=5, minutes=30)).strftime("%d %b %Y")
+    today_pnl = sum(
+        safe_float(t.get("pnl_pct"))
+        for t in journal.get("trades", [])
+        if t.get("status") in ("WIN", "LOSS") and str(t.get("closed_at", "")).startswith(today_str)
+    )
+    tripped = today_pnl <= max_daily_loss_pct
+    return {"tripped": tripped, "today_pnl_pct": round(today_pnl, 2), "limit_pct": max_daily_loss_pct, "label": f"CIRCUIT BREAKER ACTIVE ({today_pnl:+.2f}%)" if tripped else f"Daily Risk OK ({today_pnl:+.2f}%)"}
+
+
 def evaluate_correlation_guard(final_trades: list[dict], coin_charts: dict) -> dict:
-    """Compute 72-hour return correlation across #1-#3 Daily Trades to warn against triple stop-outs."""
     if len(final_trades) < 2:
         return {"high_corr": False, "max_corr": 0.0, "pairs": [], "warning": ""}
     series_map = {}
     for ft in final_trades:
-        sym = ft["symbol"]
-        bars = coin_charts.get(sym, [])[-72:]
+        bars = coin_charts.get(ft["symbol"], [])[-72:]
         if len(bars) >= 24:
             closes = np.array([safe_float(b["c"]) for b in bars], dtype=float)
-            rets = np.diff(closes) / np.maximum(1e-9, closes[:-1])
-            series_map[sym] = rets
-
+            series_map[ft["symbol"]] = np.diff(closes) / np.maximum(1e-9, closes[:-1])
     syms = list(series_map.keys())
     high_pairs = []
     max_corr = 0.0
     for i in range(len(syms)):
         for j in range(i + 1, len(syms)):
-            s1, s2 = syms[i], syms[j]
-            r1, r2 = series_map[s1], series_map[s2]
+            r1, r2 = series_map[syms[i]], series_map[syms[j]]
             m = min(len(r1), len(r2))
             if m >= 20:
                 c_val = float(np.corrcoef(r1[-m:], r2[-m:])[0, 1])
                 if not math.isnan(c_val):
                     max_corr = max(max_corr, abs(c_val))
                     if c_val >= 0.78:
-                        high_pairs.append(f"{s1}/{s2} ({c_val:.2f})")
-    if high_pairs:
-        return {
-            "high_corr": True,
-            "max_corr": round(max_corr, 2),
-            "pairs": high_pairs,
-            "warning": f"High Correlation Warning ({(', ').join(high_pairs)}): Avoid risking full size on all at once.",
-        }
-    return {"high_corr": False, "max_corr": round(max_corr, 2), "pairs": [], "warning": ""}
+                        high_pairs.append(f"{syms[i]}/{syms[j]} ({c_val:.2f})")
+    return {"high_corr": len(high_pairs) > 0, "max_corr": round(max_corr, 2), "pairs": high_pairs, "warning": f"High Correlation Warning ({(', ').join(high_pairs)})" if high_pairs else ""}
 
 
-def build_strategic_trade_plan(
-    side: str,
-    cur_px: float,
-    sl_px: float,
-    tp1_px: float,
-    tp2_px: float,
-    chandelier_px: float,
-    atr_val: float,
-    avg_mae_pct: float,
-    liq_magnets: dict,
-    win_prob: float,
-    oi_info: dict,
-    trend_4h: str,
-    regime_4h: str,
-    session_info: dict,
+
+def compute_liquidation_magnets(cur_px: float, atr_val: float) -> dict:
+    if cur_px <= 0:
+        return {"short_liq_zone": 0.0, "long_liq_zone": 0.0, "short_liq_str": "--", "long_liq_str": "--"}
+    dist = max(cur_px * 0.038, atr_val * 2.8)
+    s_liq = round(cur_px + dist, 6)
+    l_liq = round(max(1e-8, cur_px - dist), 6)
+    return {"short_liq_zone": s_liq, "long_liq_zone": l_liq, "short_liq_str": fmt_price(s_liq), "long_liq_str": fmt_price(l_liq)}
+
+
+def build_full_plan_and_checklist(
+    sym: str, side: str, cur_px: float, atr_val: float, agreeing: list[dict], total_w: int,
+    avg_wr: float, avg_pf: float, avg_oos: float, wins_30d: int, losses_30d: int, net_30d: float,
+    vol_ratio: float, funding_val: float, trend_4h: str, regime_4h: str, btc_guard: dict,
+    oi_info: dict, news: dict, session_info: dict
 ) -> dict:
-    """Apply MAE stop protection, Liquidation Magnet TP front-running, and build a simple A+/A/B grade + 3-step plan."""
-    adj_sl = sl_px
-    adj_tp2 = tp2_px
-    plan_notes = []
-
-    if cur_px > 0 and atr_val > 0 and avg_mae_pct > 0 and side in ("LONG", "SHORT"):
-        cur_sl_dist = abs(cur_px - adj_sl)
-        mae_dist = cur_px * (avg_mae_pct / 100.0) * 1.15
-        if mae_dist > cur_sl_dist:
-            safe_dist = min(mae_dist, atr_val * 2.6)
-            adj_sl = round((cur_px - safe_dist) if side == "LONG" else (cur_px + safe_dist), 6)
-            plan_notes.append("SL widened outside normal wick noise (MAE)")
-
-    risk_d = abs(cur_px - adj_sl)
-    if cur_px > 0 and risk_d > 0 and side in ("LONG", "SHORT"):
-        if side == "LONG":
-            s_liq = safe_float(liq_magnets.get("short_liq_zone"))
-            if s_liq > cur_px and s_liq < adj_tp2:
-                front_tp = round(s_liq * 0.9965, 6)
-                if (front_tp - cur_px) / risk_d >= MIN_RR_RATIO:
-                    adj_tp2 = front_tp
-                    plan_notes.append("TP2 placed just inside Short Liquidation wall")
-        else:
-            l_liq = safe_float(liq_magnets.get("long_liq_zone"))
-            if 0 < l_liq < cur_px and l_liq > adj_tp2:
-                front_tp = round(l_liq * 1.0035, 6)
-                if (cur_px - front_tp) / risk_d >= MIN_RR_RATIO:
-                    adj_tp2 = front_tp
-                    plan_notes.append("TP2 placed just inside Long Liquidation wall")
-
-        final_rr = abs(adj_tp2 - cur_px) / risk_d
-        if final_rr < MIN_RR_RATIO:
-            adj_tp2 = round((cur_px + risk_d * MIN_RR_RATIO) if side == "LONG" else max(1e-8, cur_px - risk_d * MIN_RR_RATIO), 6)
-            final_rr = MIN_RR_RATIO
-        elif final_rr > MAX_RR_RATIO:
-            adj_tp2 = round((cur_px + risk_d * MAX_RR_RATIO) if side == "LONG" else max(1e-8, cur_px - risk_d * MAX_RR_RATIO), 6)
-            final_rr = MAX_RR_RATIO
-    else:
-        final_rr = MIN_RR_RATIO
-
-    score = 0
-    if win_prob >= 80:
-        score += 3
-    elif win_prob >= 70:
-        score += 2
-    else:
-        score += 1
-    if not oi_info.get("oi_fakeout_risk"):
-        score += 1
-    if (side == "LONG" and trend_4h == "BULL") or (side == "SHORT" and trend_4h == "BEAR"):
-        score += 1
-    if not session_info.get("tighten_gate"):
-        score += 1
-
-    if score >= 6:
-        grade, grade_label = "A+", "A+ Perfect Setup"
-    elif score >= 4:
-        grade, grade_label = "A", "A Strong Setup"
-    else:
-        grade, grade_label = "B", "B Solid Setup"
-
-    steps = [
-        f"Enter {side} near {fmt_price(cur_px)} using Isolated Margin.",
-        f"Set Stop-Loss at {fmt_price(adj_sl)}. When TP1 ({fmt_price(tp1_px)}) hits, book 40% profit and move SL to Entry.",
-        f"Book 40% at TP2 ({fmt_price(adj_tp2)}) and trail the last 20% near {fmt_price(chandelier_px)}.",
-    ]
-    return {
-        "sl_px": adj_sl,
-        "tp_px": adj_tp2,
-        "rr_ratio": round(final_rr, 2),
-        "grade": grade,
-        "grade_label": grade_label,
-        "plan_notes": plan_notes,
-        "plan_steps": steps,
-    }
-
-
-def build_trade_checklist_and_probability(
-    side: str,
-    agreeing: list[dict],
-    total_w: int,
-    avg_wr: float,
-    avg_pf: float,
-    avg_oos: float,
-    vol_ratio: float,
-    funding_val: float,
-    trend_4h: str,
-    regime_4h: str,
-    btc_guard: dict,
-    oi_info: dict,
-    news: dict,
-    session_info: dict,
-    plan: dict,
-    margin_label: str,
-) -> dict:
-    """Build a complete 10-point Pre-Trade Checklist covering all upgrades & calculate checklist-driven Win Probability."""
     agree_n = len(agreeing) if side in ("LONG", "SHORT") else 0
     cons_pct = round((agree_n / max(1, total_w)) * 100.0, 1)
-    max_trades = max((s.get("trades_6m", 0) for s in agreeing), default=0)
-    has_150 = any(s.get("verified_150") for s in agreeing)
+    avg_sl_m = sum(s["sl_mult"] for s in agreeing) / max(1, len(agreeing))
+    avg_tp_m = max(sum(s["tp_mult"] for s in agreeing) / max(1, len(agreeing)), avg_sl_m * MIN_RR_RATIO)
+    avg_mae = sum(s.get("avg_mae_pct", 0.0) for s in agreeing) / max(1, len(agreeing))
+
+    raw_sl_dist = atr_val * avg_sl_m
+    mae_dist = cur_px * (avg_mae / 100.0) * 1.15 if (cur_px > 0 and avg_mae > 0) else 0.0
+    plan_notes = []
+    if mae_dist > raw_sl_dist and atr_val > 0:
+        sl_dist = min(mae_dist, atr_val * 2.6)
+        plan_notes.append("SL widened outside normal wick noise (MAE)")
+    else:
+        sl_dist = max(atr_val * 0.8, raw_sl_dist)
+
+    sl_px = round((cur_px - sl_dist) if side != "SHORT" else (cur_px + sl_dist), 6)
+    rr_target = round(min(MAX_RR_RATIO, max(MIN_RR_RATIO, avg_tp_m / max(0.5, avg_sl_m))), 2)
+    tp_px = round((cur_px + sl_dist * rr_target) if side != "SHORT" else max(1e-8, cur_px - sl_dist * rr_target), 6)
+    tp1_px = round((cur_px + atr_val * 1.1) if side != "SHORT" else max(1e-8, cur_px - atr_val * 1.1), 6)
+    chandelier_px = round((cur_px - atr_val * 2.2) if side != "SHORT" else (cur_px + atr_val * 2.2), 6)
+    liq = compute_liquidation_magnets(cur_px, atr_val)
+
+    if side == "LONG" and 0 < liq["short_liq_zone"] < tp_px:
+        front_tp = round(liq["short_liq_zone"] * 0.9965, 6)
+        if sl_dist > 0 and (front_tp - cur_px) / sl_dist >= MIN_RR_RATIO:
+            tp_px = front_tp
+            rr_target = round((tp_px - cur_px) / sl_dist, 2)
+            plan_notes.append("TP2 placed just inside Short Liquidation wall")
+    elif side == "SHORT" and 0 < liq["long_liq_zone"] and liq["long_liq_zone"] > tp_px:
+        front_tp = round(liq["long_liq_zone"] * 1.0035, 6)
+        if sl_dist > 0 and (cur_px - front_tp) / sl_dist >= MIN_RR_RATIO:
+            tp_px = front_tp
+            rr_target = round((cur_px - tp_px) / sl_dist, 2)
+            plan_notes.append("TP2 placed just inside Long Liquidation wall")
+
+    margin_label, lev_str = compute_margin_and_leverage(cur_px, sl_px)
     trend_ok = (side == "LONG" and trend_4h == "BULL") or (side == "SHORT" and trend_4h == "BEAR") or (trend_4h == "NEUTRAL")
     btc_ok = not ((side == "LONG" and btc_guard.get("block_alt_longs")) or (side == "SHORT" and btc_guard.get("block_alt_shorts")))
     oi_ok = not oi_info.get("oi_fakeout_risk", False)
     fund_ok = (side == "LONG" and funding_val <= 0.0002) or (side == "SHORT" and funding_val >= -0.0002)
     vol_ok = vol_ratio >= 1.10
     news_sess_ok = (not news.get("high_risk")) and (not session_info.get("tighten_gate"))
-    rr_ok = plan["rr_ratio"] >= MIN_RR_RATIO
+    trades_30d = wins_30d + losses_30d
 
     checklist = [
-        {"label": "Winning-Only Strategies (0 Losers)", "passed": bool(total_w >= 3 and avg_pf >= MIN_PF_WINNER), "detail": f"{total_w} winners • Avg PF {avg_pf} • Avg WR {avg_wr}%"},
-        {"label": "Deep Backtest + 30d Out-of-Sample", "passed": bool(has_150 and avg_oos >= 50.0), "detail": f"Up to {max_trades} trades ({'150+ ✓' if has_150 else '60+ ✓'}) • 30d OOS {avg_oos}%"},
-        {"label": "Strategy Consensus Agreement", "passed": bool(agree_n >= max(2, int(total_w * 0.4))), "detail": f"{agree_n}/{total_w} ({cons_pct}%) agreeing on {side}"},
-        {"label": "4H Trend & Regime Alignment", "passed": bool(trend_ok), "detail": f"4H Trend: {trend_4h} • Regime: {regime_4h}"},
+        {"label": "Winning-Only Strategies (0 Losers)", "passed": bool(total_w >= 1 and avg_pf >= MIN_PF_WINNER), "detail": f"{total_w} winners • Avg PF {avg_pf} • Avg WR {avg_wr}%"},
+        {"label": "Recent 30d Active & Profitable (15+ Trades)", "passed": bool(trades_30d >= MIN_TRADES_30D and net_30d > 0), "detail": f"30d: {wins_30d}W / {losses_30d}L ({trades_30d} trades • {net_30d:+.2f}%)"},
+        {"label": "Strategy Consensus Agreement", "passed": bool(agree_n >= max(1, int(total_w * 0.4))), "detail": f"{agree_n}/{total_w} ({cons_pct}%) agreeing on {side}"},
+        {"label": "True 4H Trend & Regime Alignment", "passed": bool(trend_ok), "detail": f"4H Trend: {trend_4h} • Regime: {regime_4h}"},
         {"label": "BTC Trend Guard", "passed": bool(btc_ok), "detail": btc_guard.get("label", "BTC Guard Clear")},
         {"label": "Open Interest (OI) Flow", "passed": bool(oi_ok), "detail": oi_info.get("oi_tag", "OI OK")},
         {"label": "Volume & Funding Confirmation", "passed": bool(vol_ok and fund_ok), "detail": f"Vol {vol_ratio:.1f}x avg • Funding {funding_val*100:+.3f}%"},
-        {"label": "MAE Stop-Loss & Liq Magnet Target", "passed": bool(rr_ok), "detail": f"R:R 1:{plan['rr_ratio']} • " + ((', ').join(plan.get("plan_notes", [])) or "ATR + Structure protected")},
+        {"label": "MAE Stop-Loss & Liq Magnet Target", "passed": bool(rr_target >= MIN_RR_RATIO), "detail": f"R:R 1:{rr_target} • " + (", ".join(plan_notes) or "ATR + Structure protected")},
         {"label": "News & Session Liquidity Guard", "passed": bool(news_sess_ok), "detail": f"{session_info.get('session', 'Active')} • News Clear"},
         {"label": "Isolated Margin & Safe Leverage", "passed": True, "detail": margin_label},
     ]
-
     passed_count = sum(1 for item in checklist if item["passed"])
     total_checks = len(checklist)
-
     checklist_pct = (passed_count / total_checks) * 100.0
-    prob_raw = (avg_wr * 0.45) + (avg_oos * 0.15) + (checklist_pct * 0.30) + min(8.0, max(0.0, (cons_pct - 30.0) * 0.15))
-    if avg_pf >= 1.6:
+    prob_raw = (avg_wr * 0.42) + (avg_oos * 0.18) + (checklist_pct * 0.30) + min(8.0, max(0.0, (cons_pct - 25.0) * 0.15))
+    if avg_pf >= 1.5:
         prob_raw += 3.0
     if not oi_ok:
         prob_raw -= 5.0
-    win_prob = round(max(48.0, min(94.0, prob_raw)), 1)
+    win_prob = round(max(50.0, min(94.0, prob_raw)), 1)
 
+    if passed_count >= 9 and win_prob >= 78:
+        grade, grade_label = "A+", "A+ Perfect Setup"
+    elif passed_count >= 7 and win_prob >= 68:
+        grade, grade_label = "A", "A Strong Setup"
+    else:
+        grade, grade_label = "B", "B Solid Setup"
+
+    steps = [
+        f"Enter {side} near {fmt_price(cur_px)} using Isolated Margin ({lev_str}).",
+        f"Set Stop-Loss at {fmt_price(sl_px)}. When TP1 ({fmt_price(tp1_px)}) hits, book 40% profit and move SL to Entry.",
+        f"Book 40% at TP2 ({fmt_price(tp_px)}) and trail the last 20% near {fmt_price(chandelier_px)}.",
+    ]
     top_strats_proof = [
         {
-            "name": s["name"],
+            "name": f"[{s['category_label'].split('.')[0]}] {s['name']}",
             "wr": s["win_rate_6m"],
             "pf": s["pf_6m"],
             "trades": s["trades_6m"],
-            "oos": s["wr_30d_oos"],
-            "net": s["net_pct_6m"],
+            "oos": f"{s['wins_30d_oos']}W/{s['losses_30d_oos']}L ({s['wr_30d_oos']}%)",
+            "net": s["net_30d_oos"],
         }
         for s in agreeing[:4]
     ]
-
     why_highest = (
         f"Passed {passed_count}/{total_checks} quality checks ({win_prob}% probability): "
-        f"{agree_n}/{total_w} winning strategies confirm {side} with {avg_wr}% historical WR (PF {avg_pf}, 30d OOS {avg_oos}%), "
-        f"4H {trend_4h} ({regime_4h}) alignment, {oi_info.get('oi_tag', 'clean OI')}, and 1:{plan['rr_ratio']} R:R."
+        f"{agree_n}/{total_w} strategies confirm {side} with 30d {wins_30d}W/{losses_30d}L ({net_30d:+.2f}%), "
+        f"6M WR {avg_wr}% (PF {avg_pf}), 4H {trend_4h} ({regime_4h}), and 1:{rr_target} R:R."
     )
-
     return {
-        "win_prob": win_prob,
-        "checklist": checklist,
-        "checklist_passed": passed_count,
-        "checklist_total": total_checks,
-        "checklist_score": f"{passed_count}/{total_checks}",
-        "why_prob_high": why_highest,
-        "top_strats_proof": top_strats_proof,
+        "sl_px": sl_px, "tp1_px": tp1_px, "tp_px": tp_px, "rr_ratio": rr_target,
+        "tp1_str": fmt_price(tp1_px), "chandelier_str": fmt_price(chandelier_px),
+        "short_liq_zone": liq["short_liq_zone"], "long_liq_zone": liq["long_liq_zone"],
+        "short_liq_str": liq["short_liq_str"], "long_liq_str": liq["long_liq_str"],
+        "margin_info": margin_label, "leverage_str": lev_str,
+        "grade": grade, "grade_label": grade_label, "plan_steps": steps, "plan_notes": plan_notes,
+        "win_prob": win_prob, "trade_checklist": checklist,
+        "checklist_score": f"{passed_count}/{total_checks}", "checklist_passed": passed_count,
+        "top_strats_proof": top_strats_proof, "why_prob_high": why_highest,
     }
 
 
 def build_unified_market_status(news: dict, btc_guard: dict, circuit_breaker: dict, session_info: dict, corr_guard: dict) -> dict:
-    """Merge all safety guards into one simple, user-friendly status banner."""
     if circuit_breaker.get("tripped"):
         return {"level": "PAUSED", "title": "Trading Paused (Daily Loss Cap)", "detail": circuit_breaker.get("label", "")}
     if news.get("high_risk"):
-        return {"level": "PAUSED", "title": "Trading Paused (High-Risk News)", "detail": "Major macro or crypto risk headline detected."}
+        return {"level": "PAUSED", "title": "Trading Paused (High-Risk News)", "detail": "Major risk headline detected."}
     if btc_guard.get("block_alt_longs") or btc_guard.get("block_alt_shorts"):
         return {"level": "CAUTION", "title": "Caution — BTC Volatility Guard", "detail": btc_guard.get("label", "")}
     if corr_guard.get("high_corr"):
         return {"level": "CAUTION", "title": "Caution — Correlated Picks", "detail": corr_guard.get("warning", "")}
     if session_info.get("tighten_gate"):
-        return {"level": "CAUTION", "title": "Weekend Mode (Strict Filter)", "detail": "Thin liquidity — only 75%+ setups allowed."}
-    return {
-        "level": "READY",
-        "title": "Market Ready",
-        "detail": f"{session_info.get('session', 'Active')} • BTC {btc_guard.get('btc_price', '--')} ({btc_guard.get('trend_4h', '4H')})",
-    }
+        return {"level": "CAUTION", "title": "Weekend Mode (Strict Filter)", "detail": "Thin liquidity — strict gate active."}
+    return {"level": "READY", "title": "Market Ready", "detail": f"{session_info.get('session', 'Active')} • BTC {btc_guard.get('btc_price', '--')}"}
 
 
 def detect_big_rally(df: pd.DataFrame, sym: str, funding: float, oi_chg_pct: float = 0.0) -> dict | None:
@@ -1072,29 +970,9 @@ def detect_big_rally(df: pd.DataFrame, sym: str, funding: float, oi_chg_pct: flo
     adx_val = safe_float(r["adx"])
     brk_up = safe_float(r["close"]) > safe_float(r["hi20"]) and safe_float(r["close"]) > safe_float(r["ema200"])
     brk_dn = safe_float(r["close"]) < safe_float(r["lo20"]) and safe_float(r["close"]) < safe_float(r["ema200"])
-
-    funding_squeeze = (funding <= -0.00015 and oi_chg_pct >= 2.0) or (funding >= 0.00025 and oi_chg_pct >= 2.0)
-    if (vol_ratio >= 1.45 and adx_val >= 20 and (brk_up or brk_dn or sq)) or funding_squeeze:
+    if vol_ratio >= 1.45 and adx_val >= 20 and (brk_up or brk_dn or sq):
         side = "LONG" if (brk_up or safe_float(r["close"]) >= safe_float(r["ema200"])) else "SHORT"
-        reasons = [f"{vol_ratio:.1f}x 1H volume surge above 20-bar average"]
-        if sq:
-            reasons.append("Bollinger Band volatility squeeze releasing")
-        if brk_up:
-            reasons.append(f"clean 1H breakout above 20H high ({fmt_price(r['hi20'])})")
-        elif brk_dn:
-            reasons.append(f"clean 1H breakdown below 20H low ({fmt_price(r['lo20'])})")
-        reasons.append(f"ADX trend strength at {adx_val:.1f}")
-        if funding_squeeze:
-            reasons.append(f"Funding Squeeze + OI Rebuild (+{oi_chg_pct:.1f}% OI)")
-        elif (side == "LONG" and funding <= 0) or (side == "SHORT" and funding >= 0):
-            reasons.append("favorable funding rate (squeeze fuel)")
-        return {
-            "symbol": sym,
-            "side": side,
-            "vol_surge_x": round(vol_ratio, 2),
-            "adx": round(adx_val, 1),
-            "why_big_rally": " + ".join(reasons).capitalize() + ".",
-        }
+        return {"symbol": sym, "side": side, "vol_surge_x": round(vol_ratio, 2), "adx": round(adx_val, 1), "why_big_rally": f"{vol_ratio:.1f}x 1H volume surge + ADX {adx_val:.1f} with confirmed strategy consensus."}
     return None
 
 
@@ -1107,8 +985,6 @@ def main():
     btc_guard = evaluate_btc_guard(ticker_map)
     session_info = get_market_session_info()
     circuit_breaker = check_daily_circuit_breaker(journal)
-    muted_fams = set(journal.get("muted_families", {}).keys())
-    fam_stats = journal.get("family_stats", {})
     prev_oi_map = journal.get("last_oi", {})
     new_oi_map = {}
 
@@ -1125,54 +1001,57 @@ def main():
 
         recent_bars = extract_recent_bars(df, 120)
         coin_charts[sym] = recent_bars
-
         oos_start = max(205, len(df) - OOS_HOURS)
-        winning_strats = []
-
         trend_4h = compute_4h_trend(df)
         regime_4h = compute_4h_regime(df)
+        funding_val = safe_float(ticker_map[sym]["funding_rate"])
+
+        qualified_strats = []
         for st in STRATEGY_POOL:
-            if st["family"] in muted_fams:
-                continue
-            sig_arr = compute_signal_array(df, st)
+            sig_arr = compute_signal_array(df, st, funding_val=funding_val)
             bt6 = fast_backtest_signals(df, sig_arr, st["sl_mult"], st["tp_mult"], start_idx=205)
+            bt30 = fast_backtest_signals(df, sig_arr, st["sl_mult"], st["tp_mult"], start_idx=oos_start)
 
-            if bt6["trades"] < MIN_TRADES_FALLBACK or bt6["pf"] < MIN_PF_WINNER or bt6["net"] <= 0:
+            # Enforce:
+            # 1) Full-period profitable (PF >= 1.20, net > 0, trades >= 60)
+            # 2) Recent 30-day minimum 15+ trades AND profitable in recent 30 days (net_30d > 0)
+            pf_30d = round((bt30["g_win"] / bt30["g_loss"]), 2) if bt30["g_loss"] > 0 else (2.5 if bt30["g_win"] > 0 else 0.0)
+            if (
+                bt6["trades"] < MIN_TRADES_6M
+                or bt6["pf"] < MIN_PF_WINNER
+                or bt6["net"] <= 0
+                or bt30["trades"] < MIN_TRADES_30D
+                or bt30["net"] <= 0
+                or pf_30d < MIN_PF_30D
+            ):
                 continue
 
-            bt30 = fast_backtest_signals(df, sig_arr, st["sl_mult"], st["tp_mult"], start_idx=oos_start)
             live_val = int(sig_arr[-2])
             raw_vote = "LONG" if live_val == 1 else ("SHORT" if live_val == -1 else "NEUTRAL")
             if raw_vote == "LONG" and trend_4h == "BEAR":
                 live_vote = "NEUTRAL"
             elif raw_vote == "SHORT" and trend_4h == "BULL":
                 live_vote = "NEUTRAL"
-            else:
-                live_vote = raw_vote
 
-            bayesian_wr = ((bt6["wins"] + 10.0) / (bt6["trades"] + 20.0)) * 100.0
-            sample_bonus = min(25.0, math.log1p(bt6["trades"]) * 5.0)
-            f_st = fam_stats.get(st["family"], {})
-            live_fam_boost = 4.0 if (f_st.get("wins", 0) > f_st.get("losses", 0)) else 0.0
-            trend_fams = ("DONCHIAN", "SUPERTREND", "BB_SQUEEZE", "EMA_RIBBON", "MACD_ADX")
-            range_fams = ("BB_RSI", "KELTNER", "SMC_SWEEP", "VWAP", "OSC_HOOK")
-            regime_boost = 5.0 if ((regime_4h in ("TREND", "SQUEEZE") and st["family"] in trend_fams) or (regime_4h == "RANGE" and st["family"] in range_fams)) else 0.0
-            high_30d_active = (bt30["trades"] >= 20 and bt30["wr"] >= 55.0 and bt30["pf"] >= 1.4 and bt30["net"] > 0)
-            high_30d_boost = 12.0 if high_30d_active else (5.0 if bt30["trades"] >= 15 and bt30["net"] > 0 else 0.0)
-            q_score = round(
-                bayesian_wr * 0.50 + min(25.0, bt6["pf"] * 8.0) + sample_bonus + min(12.0, bt6["net"] * 0.10) + (4.0 if bt30["net"] >= 0 else -3.0) + live_fam_boost + regime_boost + high_30d_boost,
-                2,
-            )
+            cur_px_init = safe_float(df.iloc[-1]["open"]) or ticker_map[sym]["mark_price"]
+            atr_init = safe_float(df.iloc[-2]["atr"])
+            s_entry, s_sl, s_tp, s_rr = compute_strategy_exact_levels(df, st, live_vote, cur_px_init, atr_init)
 
-            s_entry, s_sl, s_tp, s_rr = compute_strategy_exact_levels(df, st, live_vote, safe_float(df.iloc[-1]["open"]) or ticker_map[sym]["mark_price"], safe_float(df.iloc[-2]["atr"]))
-            winning_strats.append({
+            avg_win_30d = round(bt30["net"] / max(1, bt30["wins"]), 2) if bt30["wins"] > 0 else 0.0
+            avg_loss_30d = round(st["sl_mult"] * 0.8 + ROUND_TRIP_COST * 100.0, 2)
+
+            q_score = round((bt30["wr"] * 0.45) + (bt6["wr"] * 0.25) + min(20.0, pf_30d * 8.0) + min(15.0, bt30["net"] * 0.5) + (15.0 - st["category_priority"] * 3.0), 2)
+            qualified_strats.append({
                 "coin": sym,
+                "quality_score": q_score,
                 "id": st["id"],
                 "name": st["name"],
-                "family": st["family"],
+                "category": st["category"],
+                "category_label": st["category_label"],
+                "category_priority": st["category_priority"],
+                "rule_code": st["rule_code"],
                 "indicator_type": st["indicator_type"],
                 "params": st["params"],
-                "category": st["category"],
                 "sl_mult": st["sl_mult"],
                 "tp_mult": st["tp_mult"],
                 "entry_px": s_entry,
@@ -1187,39 +1066,33 @@ def main():
                 "win_rate_6m": bt6["wr"],
                 "pf_6m": bt6["pf"],
                 "net_pct_6m": bt6["net"],
-                "wr_30d_oos": bt30["wr"],
+                "trades_30d_oos": bt30["trades"],
                 "wins_30d_oos": bt30["wins"],
                 "losses_30d_oos": bt30["losses"],
+                "wr_30d_oos": bt30["wr"],
+                "pf_30d_oos": pf_30d,
                 "net_30d_oos": bt30["net"],
-                "avg_win_pct_6m": round(bt6["net"] / max(1, bt6["wins"]), 2) if bt6["wins"] > 0 and bt6["net"] > 0 else round(bt6["pf"] * 1.2, 2),
-                "avg_loss_pct_6m": round(st["sl_mult"] * 0.85 + ROUND_TRIP_COST * 100.0, 2),
+                "avg_win_30d": avg_win_30d,
+                "avg_loss_30d": avg_loss_30d,
                 "avg_mfe_pct": bt6["avg_mfe"],
                 "avg_mae_pct": bt6["avg_mae"],
-                "quality_score": q_score,
                 "live_signal": live_vote,
-                "verified_150": bt6["trades"] >= MIN_TRADES_TARGET,
-                "high_importance_30d": bool(high_30d_active),
             })
 
-        verified_150_list = [s for s in winning_strats if s["verified_150"]]
-        if len(verified_150_list) >= 3:
-            winning_strats = verified_150_list
-        winning_strats.sort(key=lambda x: (1 if x["verified_150"] else 0, x["trades_6m"] >= 100, x["quality_score"], x["trades_6m"]), reverse=True)
-
-        diverse_strats = []
-        seen_archetypes = set()
-        for s in winning_strats:
-            arch = s.get("archetype") or s["name"]
-            if arch not in seen_archetypes:
-                diverse_strats.append(s)
-                seen_archetypes.add(arch)
-            if len(diverse_strats) >= MAX_TOP_STRATEGIES_PER_COIN:
-                break
-        winning_strats = diverse_strats
-        for idx, s in enumerate(winning_strats, start=1):
+        # Sort by required priority order first:
+        # 1st: No.3 Price Action, Market Structure & Liquidity (priority 1)
+        # 2nd: No.4 Arbitrage, Yield & Execution Models (priority 2)
+        # 3rd: No.1 Trend Following & Momentum (priority 3)
+        # 4th: No.2 Mean Reversion & Range Trading (priority 4)
+        # Then by 30-day profitability & win rate
+        qualified_strats.sort(
+            key=lambda x: (x["category_priority"], -x["net_30d_oos"], -x["wr_30d_oos"], -x["pf_6m"]),
+        )
+        qualified_strats = qualified_strats[:MAX_TOP_STRATEGIES_PER_COIN]
+        for idx, s in enumerate(qualified_strats, start=1):
             s["rank"] = idx
 
-        if not winning_strats:
+        if not qualified_strats:
             continue
 
         tinfo = ticker_map[sym]
@@ -1228,94 +1101,53 @@ def main():
         entry_ts = int(safe_float(entry_row["time"], time.time()))
         cur_px = safe_float(entry_row["open"]) or tinfo["mark_price"]
         atr_val = safe_float(r["atr"])
-        funding_val = safe_float(tinfo["funding_rate"])
         entry_ist = ts_to_ist_str(entry_ts)
 
-        long_v = sum(1 for s in winning_strats if s["live_signal"] == "LONG")
-        short_v = sum(1 for s in winning_strats if s["live_signal"] == "SHORT")
-        total_w = len(winning_strats)
+        long_v = sum(1 for s in qualified_strats if s["live_signal"] == "LONG")
+        short_v = sum(1 for s in qualified_strats if s["live_signal"] == "SHORT")
+        total_w = len(qualified_strats)
 
         if long_v > short_v and long_v > 0:
-            side = "LONG"
-            agree_n = long_v
+            side, agree_n = "LONG", long_v
         elif short_v > long_v and short_v > 0:
-            side = "SHORT"
-            agree_n = short_v
+            side, agree_n = "SHORT", short_v
         else:
-            side = "NEUTRAL"
-            agree_n = 0
+            side, agree_n = "NEUTRAL", 0
 
-        cons_pct = round((agree_n / max(1, total_w)) * 100.0, 1)
-        agreeing = [s for s in winning_strats if s["live_signal"] == side] if side != "NEUTRAL" else winning_strats
+        agreeing = [s for s in qualified_strats if s["live_signal"] == side] if side != "NEUTRAL" else qualified_strats
         avg_wr = round(sum(s["win_rate_6m"] for s in agreeing) / len(agreeing), 1)
         avg_pf = round(sum(s["pf_6m"] for s in agreeing) / len(agreeing), 2)
         avg_oos = round(sum(s["wr_30d_oos"] for s in agreeing) / len(agreeing), 1)
-        wins_6m_sum = sum(s.get("wins_6m", 0) for s in agreeing)
-        losses_6m_sum = sum(s.get("losses_6m", 0) for s in agreeing)
-        net_6m_avg = round(sum(s.get("net_pct_6m", 0.0) for s in agreeing) / len(agreeing), 2)
-        wins_30d_sum = sum(s.get("wins_30d_oos", 0) for s in agreeing)
-        losses_30d_sum = sum(s.get("losses_30d_oos", 0) for s in agreeing)
+
+        wins_30d_sum = sum(s["wins_30d_oos"] for s in agreeing)
+        losses_30d_sum = sum(s["losses_30d_oos"] for s in agreeing)
         trades_30d_sum = wins_30d_sum + losses_30d_sum
-        net_30d_avg = round(sum(s.get("net_30d_oos", 0.0) for s in agreeing) / len(agreeing), 2)
-        high_imp_count = sum(1 for s in agreeing if s.get("high_importance_30d"))
+        net_30d_sum = round(sum(s["net_30d_oos"] for s in agreeing), 2)
 
-        vol_ratio = safe_float(r["volume"]) / max(1e-9, safe_float(r["vol_avg"]))
-        prob_raw = avg_wr * 0.60 + 20.0 + max(0.0, (cons_pct - 40.0) * 0.35) + (4.0 if avg_pf >= 1.6 else 2.0)
-        if vol_ratio >= 1.15:
-            prob_raw += 2.5
-        if (side == "LONG" and funding_val <= 0) or (side == "SHORT" and funding_val >= 0):
-            prob_raw += 2.5
-        win_prob = round(max(50.0, min(92.0, prob_raw)), 1)
-
-        why_high_parts = [
-            f"{total_w} strictly winning strategies (0 losers) average {avg_wr}% 6M win rate & PF {avg_pf}",
-            f"recent 30-day out-of-sample win rate is {avg_oos}%",
-        ]
-        if side != "NEUTRAL":
-            why_high_parts.append(f"{agree_n}/{total_w} ({cons_pct}%) winning strategies agree on {side}")
-        if vol_ratio >= 1.15:
-            why_high_parts.append(f"strong {vol_ratio:.1f}x 1H volume confirmation")
-        if (side == "LONG" and funding_val <= 0) or (side == "SHORT" and funding_val >= 0):
-            why_high_parts.append("favorable funding rate")
-
-        avg_sl_m = sum(s["sl_mult"] for s in agreeing) / len(agreeing)
-        avg_tp_m = max(sum(s["tp_mult"] for s in agreeing) / len(agreeing), avg_sl_m * MIN_RR_RATIO)
-        sl_px = (cur_px - atr_val * avg_sl_m) if side != "SHORT" else (cur_px + atr_val * avg_sl_m)
-        tp_px = (cur_px + atr_val * avg_tp_m) if side != "SHORT" else max(1e-8, cur_px - atr_val * avg_tp_m)
-        rr_val = round(min(MAX_RR_RATIO, max(MIN_RR_RATIO, abs(tp_px - cur_px) / max(1e-9, abs(cur_px - sl_px)))), 2)
-        margin_label, lev_str = compute_margin_and_leverage(cur_px, sl_px)
+        wins_6m_sum = sum(s["wins_6m"] for s in agreeing)
+        losses_6m_sum = sum(s["losses_6m"] for s in agreeing)
+        net_6m_sum = round(sum(s["net_pct_6m"] for s in agreeing), 2)
 
         oi_now = safe_float(tinfo.get("oi"))
         new_oi_map[sym] = oi_now
         oi_info = evaluate_oi_signal(sym, oi_now, safe_float(prev_oi_map.get(sym)), safe_float(tinfo.get("change_24h")), side)
-        if oi_info["oi_fakeout_risk"]:
-            win_prob = round(max(45.0, win_prob - 5.0), 1)
+        vol_ratio = safe_float(r["volume"]) / max(1e-9, safe_float(r["vol_avg"]))
+        cons_pct = round((agree_n / max(1, total_w)) * 100.0, 1)
 
-        tp1_px = round((cur_px + atr_val * 1.1) if side != "SHORT" else max(1e-8, cur_px - atr_val * 1.1), 6)
-        chandelier_px = round((cur_px - atr_val * 2.2) if side != "SHORT" else (cur_px + atr_val * 2.2), 6)
-        liq_magnets = compute_liquidation_magnets(cur_px, atr_val)
-        avg_mae_val = round(sum(s.get("avg_mae_pct", 0.0) for s in agreeing) / max(1, len(agreeing)), 2)
-
-        plan = build_strategic_trade_plan(
-            side, cur_px, sl_px, tp1_px, tp_px, chandelier_px, atr_val, avg_mae_val,
-            liq_magnets, win_prob, oi_info, trend_4h, regime_4h, session_info
+        plan_chk = build_full_plan_and_checklist(
+            sym, side, cur_px, atr_val, agreeing, total_w, avg_wr, avg_pf, avg_oos,
+            wins_30d_sum, losses_30d_sum, net_30d_sum, vol_ratio, funding_val,
+            trend_4h, regime_4h, btc_guard, oi_info, news, session_info
         )
-        sl_px = plan["sl_px"]
-        tp_px = plan["tp_px"]
-        rr_val = plan["rr_ratio"]
-        margin_label, lev_str = compute_margin_and_leverage(cur_px, sl_px)
-
-        chk_res = build_trade_checklist_and_probability(
-            side, agreeing, total_w, avg_wr, avg_pf, avg_oos, vol_ratio, funding_val,
-            trend_4h, regime_4h, btc_guard, oi_info, news, session_info, plan, margin_label
-        )
-        win_prob = chk_res["win_prob"]
+        win_prob = plan_chk["win_prob"]
+        sl_px = plan_chk["sl_px"]
+        tp1_px = plan_chk["tp1_px"]
+        tp_px = plan_chk["tp_px"]
 
         rally_info = detect_big_rally(df, sym, funding_val, oi_info["oi_change_pct"])
         if rally_info and side in ("LONG", "SHORT") and agree_n >= 2 and rally_info["side"] == side:
             rally_info["win_prob"] = win_prob
             rally_info["entry_str"] = fmt_price(cur_px)
-            rally_info["oi_tag"] = oi_info["oi_tag"]
             big_rallies.append(rally_info)
         else:
             rally_info = None
@@ -1325,23 +1157,19 @@ def main():
             "timeframe": "1H",
             "trend_4h": trend_4h,
             "regime_4h": regime_4h,
-            "grade": plan["grade"],
-            "grade_label": plan["grade_label"],
-            "plan_steps": plan["plan_steps"],
-            "plan_notes": plan["plan_notes"],
-            "tp1_px": tp1_px,
-            "tp1_str": fmt_price(tp1_px),
-            "chandelier_str": fmt_price(chandelier_px),
-            "short_liq_zone": liq_magnets["short_liq_zone"],
-            "long_liq_zone": liq_magnets["long_liq_zone"],
-            "short_liq_str": liq_magnets["short_liq_str"],
-            "long_liq_str": liq_magnets["long_liq_str"],
-            "top_family": winning_strats[0]["family"],
+            "grade": plan_chk["grade"],
+            "grade_label": plan_chk["grade_label"],
+            "plan_steps": plan_chk["plan_steps"],
+            "plan_notes": plan_chk["plan_notes"],
+            "short_liq_zone": plan_chk["short_liq_zone"],
+            "long_liq_zone": plan_chk["long_liq_zone"],
+            "short_liq_str": plan_chk["short_liq_str"],
+            "long_liq_str": plan_chk["long_liq_str"],
+            "top_family": qualified_strats[0]["category"],
             "entry_candle_ts": entry_ts,
             "entry_time_ist": entry_ist,
             "price": fmt_price(tinfo["mark_price"]),
             "funding_pct": round(funding_val * 100.0, 4),
-            "oi_change_pct": oi_info["oi_change_pct"],
             "oi_tag": oi_info["oi_tag"],
             "oi_fakeout_risk": oi_info["oi_fakeout_risk"],
             "suggested_side": side,
@@ -1353,113 +1181,63 @@ def main():
             "avg_wr_6m": avg_wr,
             "avg_pf_6m": avg_pf,
             "avg_oos_30d": avg_oos,
-            "bt_summary_6m": f"{wins_6m_sum}W / {losses_6m_sum}L ({net_6m_avg:+.1f}% avg)",
-            "bt_summary_30d": f"{wins_30d_sum}W / {losses_30d_sum}L ({trades_30d_sum} tr • {net_30d_avg:+.1f}%)",
-            "high_imp_30d_count": high_imp_count,
-            "why_prob_high": chk_res["why_prob_high"],
-            "trade_checklist": chk_res["checklist"],
-            "checklist_score": chk_res["checklist_score"],
-            "checklist_passed": chk_res["checklist_passed"],
-            "top_strats_proof": chk_res["top_strats_proof"],
-            "when_to_enter": winning_strats[0]["when_to_enter"],
+            "wins_30d_oos": wins_30d_sum,
+            "losses_30d_oos": losses_30d_sum,
+            "trades_30d_oos": trades_30d_sum,
+            "net_30d_oos": net_30d_sum,
+            "wins_6m": wins_6m_sum,
+            "losses_6m": losses_6m_sum,
+            "net_pct_6m": net_6m_sum,
+            "bt_summary_30d": f"{wins_30d_sum}W / {losses_30d_sum}L ({trades_30d_sum} trades • {net_30d_sum:+.2f}%)",
+            "bt_summary_6m": f"{wins_6m_sum}W / {losses_6m_sum}L ({net_6m_sum:+.2f}%)",
+            "why_prob_high": plan_chk["why_prob_high"],
+            "trade_checklist": plan_chk["trade_checklist"],
+            "checklist_score": plan_chk["checklist_score"],
+            "checklist_passed": plan_chk["checklist_passed"],
+            "top_strats_proof": plan_chk["top_strats_proof"],
+            "when_to_enter": qualified_strats[0]["when_to_enter"],
             "atr_px": round(atr_val, 6),
             "entry_px": round(cur_px, 6),
-            "sl_px": round(sl_px, 6),
-            "tp_px": round(tp_px, 6),
-            "rr_ratio": rr_val,
-            "margin_info": margin_label,
-            "leverage_str": lev_str,
+            "sl_px": sl_px,
+            "tp1_px": tp1_px,
+            "tp_px": tp_px,
+            "tp1_str": plan_chk["tp1_str"],
+            "chandelier_str": plan_chk["chandelier_str"],
+            "rr_ratio": plan_chk["rr_ratio"],
+            "margin_info": plan_chk["margin_info"],
+            "leverage_str": plan_chk["leverage_str"],
             "entry_str": fmt_price(cur_px),
             "sl_str": fmt_price(sl_px),
             "tp_str": fmt_price(tp_px),
             "is_big_rally": rally_info is not None,
-            "strategies_6m": winning_strats,
+            "strategies_6m": qualified_strats,
             "candles": recent_bars,
         })
-        time.sleep(0.06)
+        time.sleep(0.05)
 
-    watchlist.sort(key=lambda x: (x["win_prob"], x["agree_count"], x["avg_pf_6m"]), reverse=True)
+    watchlist.sort(key=lambda x: (x["win_prob"], x["net_30d_oos"]), reverse=True)
     for idx, c in enumerate(watchlist, start=1):
         c["rank"] = idx
 
-    active_candidates = []
-    for c in watchlist:
-        s = c["suggested_side"]
-        if s not in ("LONG", "SHORT") or news["high_risk"] or circuit_breaker["tripped"]:
-            continue
-        if session_info.get("tighten_gate") and (c["win_prob"] < 75.0 or c.get("oi_fakeout_risk")):
-            continue
-        if not c["symbol"].startswith("BTC"):
-            if s == "LONG" and btc_guard.get("block_alt_longs"):
-                continue
-            if s == "SHORT" and btc_guard.get("block_alt_shorts"):
-                continue
-        active_candidates.append(c)
+    final_trades = [
+        c for c in watchlist
+        if c["suggested_side"] in ("LONG", "SHORT")
+        and not news["high_risk"]
+        and not circuit_breaker["tripped"]
+        and (c["symbol"].startswith("BTC") or not ((c["suggested_side"] == "LONG" and btc_guard["block_alt_longs"]) or (c["suggested_side"] == "SHORT" and btc_guard["block_alt_shorts"])))
+    ][:MAX_DAILY_FINAL_TRADES]
 
-    final_trades = active_candidates[:MAX_DAILY_FINAL_TRADES]
     for idx, ft in enumerate(final_trades, start=1):
         ft["final_rank"] = idx
+
     corr_guard = evaluate_correlation_guard(final_trades, coin_charts)
     market_status = build_unified_market_status(news, btc_guard, circuit_breaker, session_info, corr_guard)
-
-    big_rallies.sort(key=lambda x: (x["vol_surge_x"], x["win_prob"]), reverse=True)
-
-    last_sigs = journal.setdefault("last_signals", {})
-    open_syms = {t["symbol"] for t in journal.get("trades", []) if t.get("status") == "OPEN"}
-    for ft in final_trades:
-        sym = ft["symbol"]
-        side = ft["suggested_side"]
-        if last_sigs.get(sym) != side:
-            send_telegram(
-                f"APEX SNIPER TRADE #{ft['final_rank']}: {sym} ({side})\n"
-                f"4H Trend: {ft['trend_4h']} | Win Prob: {ft['win_prob']}%\n"
-                f"Entry: {ft['entry_str']} | SL: {ft['sl_str']} | TP: {ft['tp_str']}\n"
-                f"Margin: {ft['margin_info']} | R:R 1:{ft['rr_ratio']}"
-            )
-            if sym not in open_syms:
-                journal.setdefault("trades", []).append({
-                    "symbol": sym, "side": side, "entry": ft["entry_px"], "sl": ft["sl_px"], "tp1": ft["tp1_px"], "tp": ft["tp_px"], "tp1_hit": False,
-                    "win_prob": ft["win_prob"], "top_family": ft["top_family"], "opened_at": now_ist_str(),
-                    "status": "OPEN", "pnl_pct": 0.0,
-                })
-                open_syms.add(sym)
-    for c in watchlist:
-        last_sigs[c["symbol"]] = c["suggested_side"]
-
-    prev_rallies = set(journal.get("last_rallies", []))
-    cur_rally_syms = [r["symbol"] for r in big_rallies[:5]]
-    for r in big_rallies[:3]:
-        if r["symbol"] not in prev_rallies:
-            send_telegram(
-                f"APEX BIG RALLY RADAR: {r['symbol']} ({r['side']})\n"
-                f"Vol Surge: {r['vol_surge_x']}x | ADX: {r['adx']}\n"
-                f"Why: {r['why_big_rally']}"
-            )
-    journal["last_rallies"] = cur_rally_syms
     journal["last_oi"] = new_oi_map
-    journal["trades"] = journal.get("trades", [])[-120:]
     save_journal(journal)
 
-    active_trades = []
-    for tr in journal.get("trades", []):
-        if tr.get("status") == "OPEN":
-            cur_m = safe_float(ticker_map.get(tr["symbol"], {}).get("mark_price"))
-            ent = safe_float(tr.get("entry"))
-            flt = round((((cur_m - ent) / ent) if tr["side"] == "LONG" else ((ent - cur_m) / ent)) * 100.0, 2) if (cur_m > 0 and ent > 0) else 0.0
-            active_trades.append({
-                **tr,
-                "mark_price": cur_m,
-                "mark_str": fmt_price(cur_m) if cur_m > 0 else "--",
-                "floating_pnl_pct": flt,
-            })
-
     closed = [t for t in journal.get("trades", []) if t.get("status") in ("WIN", "LOSS")]
-    eq_curve = []
-    cum = 0.0
-    for idx_c, tr in enumerate(closed[-30:], start=1):
-        cum = round(cum + safe_float(tr.get("pnl_pct")), 2)
-        eq_curve.append({"n": idx_c, "symbol": tr["symbol"], "cum_pnl": cum})
     wins = sum(1 for t in closed if t["status"] == "WIN")
+
     dashboard = {
         "updated_ist": now_ist_str(),
         "pool_size_tested": len(STRATEGY_POOL),
@@ -1471,14 +1249,10 @@ def main():
         "session_info": session_info,
         "circuit_breaker": circuit_breaker,
         "market_status": market_status,
-        "active_trades": active_trades,
-        "equity_curve": eq_curve,
-        "muted_families": [{"family": k, "until": v["until"][:10]} for k, v in journal.get("muted_families", {}).items()],
         "coin_charts": coin_charts,
         "big_rally_radar": big_rallies[:5],
         "final_confirmed_trades": final_trades,
         "qualified_coins": watchlist,
-        "recent_history": closed[-20:][::-1],
         "stats": {
             "total_closed": len(closed),
             "actual_wr": round((wins / len(closed)) * 100.0, 1) if closed else 0.0,
@@ -1486,7 +1260,7 @@ def main():
         },
     }
     DASHBOARD_FILE.write_text(json.dumps(dashboard, indent=2, default=_json_default), encoding="utf-8")
-    print(f"Done. Tested {len(STRATEGY_POOL)} strategies/coin | Coins: {len(watchlist)} | Final Trades: {len(final_trades)} | Big Rallies: {len(big_rallies)}")
+    print(f"Done. Pool: {len(STRATEGY_POOL)} | Coins: {len(watchlist)} | Final Trades: {len(final_trades)}")
 
 
 if __name__ == "__main__":
