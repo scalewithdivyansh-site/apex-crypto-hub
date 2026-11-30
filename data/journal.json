@@ -44,10 +44,10 @@
       "symbol": "AAVEUSD",
       "side": "SHORT",
       "entry": 93.29,
-      "sl": 95.39751,
+      "sl": 93.29,
       "tp1": 92.069863,
       "tp": 88.231976,
-      "tp1_hit": false,
+      "tp1_hit": true,
       "win_prob": 65.8,
       "top_family": "OSC_HOOK",
       "opened_at": "30 Nov 2026, 11:14 AM IST",
@@ -65,6 +65,20 @@
       "win_prob": 70.0,
       "top_family": "ARBITRAGE_YIELD",
       "opened_at": "30 Nov 2026, 01:26 PM IST",
+      "status": "OPEN",
+      "pnl_pct": 0.0
+    },
+    {
+      "symbol": "ZECUSD",
+      "side": "SHORT",
+      "entry": 750.82,
+      "sl": 774.314542,
+      "tp1": 734.667503,
+      "tp": 703.830917,
+      "tp1_hit": false,
+      "win_prob": 70.3,
+      "top_family": "TREND_MOMENTUM",
+      "opened_at": "30 Nov 2026, 03:28 PM IST",
       "status": "OPEN",
       "pnl_pct": 0.0
     }
@@ -389,14 +403,14 @@
   },
   "last_rallies": [],
   "last_oi": {
-    "EVAAUSD": 120015.0,
-    "ZECUSD": 1434.6,
-    "AKEUSD": 636910000.0,
-    "INITUSD": 927600.0,
-    "BTWUSD": 60460.0,
-    "BLURUSD": 4702680.0,
-    "HUSD": 17287600.0,
-    "BEATUSD": 3790690.0,
-    "ESPORTSUSD": 6648700.0
+    "EVAAUSD": 101695.0,
+    "ZECUSD": 1355.8,
+    "AKEUSD": 646040000.0,
+    "INITUSD": 862200.0,
+    "BTWUSD": 68740.0,
+    "BLURUSD": 4705130.0,
+    "HUSD": 17198500.0,
+    "BEATUSD": 3792550.0,
+    "ESPORTSUSD": 6945600.0
   }
 }
