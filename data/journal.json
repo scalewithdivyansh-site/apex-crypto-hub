@@ -421,24 +421,9 @@
   },
   "last_rallies": [],
   "last_oi": {
-    "LABUSD": 4549870.0,
-    "HYPEUSD": 3709.0,
-    "VVVUSD": 3206.0,
-    "COAIUSD": 327960.0,
-    "AVAAIUSD": 2820100.0,
-    "ADAUSD": 2240258.0,
-    "LITEBUSD": 215.57,
-    "SOLVUSD": 4085100.0,
-    "DOTUSD": 219485.0,
-    "SKYAIUSD": 2641700.0,
-    "TRUMPUSD": 91394.7,
-    "RAVEUSD": 743558.0,
-    "BILLUSD": 15118400.0,
-    "TAOUSD": 629.1,
-    "SUIUSD": 403640.0,
-    "MUBARAKUSD": 1036160.0,
-    "BUSD": 302700.0,
-    "ETHFIUSD": 81650.0,
-    "CHIPUSD": 1193800.0
-  }
+    "ETHUSD": 20108.61,
+    "AKEUSD": 598400000.0,
+    "VANAUSD": 158335.0
+  },
+  "strategy_live_trades": []
 }
