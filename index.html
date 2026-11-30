@@ -491,7 +491,7 @@
   <section id="tab-strategies" class="tab-panel">
     <div class="ios-sec-header">
       <span>Winning Strategies Only — <span id="stratCoinHeader">--</span></span>
-      <span>PF &ge; 1.20 • 6M + 30d</span>
+      <span>PF &ge; 1.15 • Exp &gt; 0R</span>
     </div>
     <div id="stratListCard" class="ios-card"></div>
   </section>
@@ -1433,7 +1433,7 @@ function renderStrategyTab(item) {
     return `
       <div class="ios-row-item">
         <div class="row-top">
-          <div style="font-weight:700;font-size:14.5px;">#${s.rank} ${s.name} ${newBadge} ${s.high_importance_30d ? `<span class="hi30-badge">★ 20+ 30D HIGH-PROFIT</span>` : ""}</div>
+          <div style="font-weight:700;font-size:14.5px;">#${s.rank} ${s.name} ${newBadge} ${s.high_importance_30d ? `<span class="hi30-badge">★ 30D HIGH-PROFIT</span>` : ""}</div>
           <span class="side-pill ${cls}">${item.symbol}: ${sig}</span>
         </div>
         <div class="row-desc">${s.easy_how_it_works || ""}</div>
