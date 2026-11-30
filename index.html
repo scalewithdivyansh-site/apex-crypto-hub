@@ -67,7 +67,7 @@
   .container { max-width: 980px; margin: 0 auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 16px; }
 
   .ios-segmented {
-    display: grid; grid-template-columns: repeat(4, 1fr); background: var(--ios-fill);
+    display: grid; grid-template-columns: repeat(5, 1fr); background: var(--ios-fill);
     padding: 3px; border-radius: 10px; gap: 2px;
   }
   .seg-btn {
@@ -182,7 +182,7 @@
   .sheet-item:last-child { border-bottom: none; }
   .sheet-item input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--ios-blue); }
 
-  .ios-tabbar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 90; background: var(--ios-glass); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); border-top: 0.5px solid var(--ios-sep); display: grid; grid-template-columns: repeat(4, 1fr); padding: 6px 8px calc(8px + env(safe-area-inset-bottom)); }
+  .ios-tabbar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 90; background: var(--ios-glass); backdrop-filter: saturate(180%) blur(20px); -webkit-backdrop-filter: saturate(180%) blur(20px); border-top: 0.5px solid var(--ios-sep); display: grid; grid-template-columns: repeat(5, 1fr); padding: 6px 6px calc(8px + env(safe-area-inset-bottom)); }
   .tabbar-item { border: none; background: transparent; color: var(--ios-sec); font-size: 11px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 3px; cursor: pointer; }
   .tabbar-item.active { color: var(--ios-blue); }
   .tab-icon { font-size: 18px; line-height: 1; }
@@ -375,10 +375,11 @@
 
 <main class="container">
   <div class="ios-segmented">
-    <button class="seg-btn active" onclick="switchTab('trades', this)">Daily Trades</button>
-    <button class="seg-btn" onclick="switchTab('chart', this)">Live Chart</button>
+    <button class="seg-btn active" onclick="switchTab('trades', this)">Trades</button>
+    <button class="seg-btn" onclick="switchTab('chart', this)">Chart</button>
     <button class="seg-btn" onclick="switchTab('strategies', this)">Winners</button>
-    <button class="seg-btn" onclick="switchTab('coins', this)">All Coins</button>
+    <button class="seg-btn" onclick="switchTab('accuracy', this)">Accuracy</button>
+    <button class="seg-btn" onclick="switchTab('coins', this)">Coins</button>
   </div>
 
   <!-- TAB 1: CLEAN, USER-FRIENDLY DAILY TRADES -->
@@ -412,7 +413,7 @@
     </div>
 
     <div id="activeTradesSec" style="display:none;flex-direction:column;gap:8px;">
-      <div class="ios-sec-header"><span>Active Trades (Move SL to BE at TP1)</span><span>Live</span></div>
+      <div class="ios-sec-header"><span>Live Trades (Stays Till End)</span><span id="liveTradesCountTag">Live</span></div>
       <div id="activeTradesList" style="display:flex;flex-direction:column;gap:8px;"></div>
     </div>
 
@@ -465,13 +466,23 @@
         <strong>NEUTRAL — Wait to Enter:</strong> <span id="neutralTriggerText">--</span>
       </div>
 
-      <!-- ACTIVE Mode: Entry / SL / TP Bar (hidden when NEUTRAL) -->
-      <div id="activeLevelsBar" class="chart-levels-bar" style="grid-template-columns:repeat(5,1fr);">
+      <!-- Exact Strategy Level Basis Strip + Apply Button -->
+      <div id="stratLevelBasisWrap" style="display:none;padding:8px 12px;background:#F4F7FF;border-top:0.5px solid var(--ios-sep);justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div id="stratLevelBasis" style="font-size:11.5px;font-weight:600;color:#1C1C1E;flex:1;min-width:180px;"></div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button id="exitAppliedViewBtn" class="ios-btn-sm" style="display:none;" onclick="exitAppliedTradeView()">Back to Scanner</button>
+          <button id="chartApplyBtn" class="ios-btn-sm primary" onclick="applyCurrentChartTrade()">Apply to Live Trades</button>
+        </div>
+      </div>
+
+      <!-- ACTIVE Mode: Exact Strategy Entry / SL / TP1 / TP2 Bar -->
+      <div id="activeLevelsBar" class="chart-levels-bar" style="grid-template-columns:repeat(6,1fr);">
         <div class="lvl-box"><span>Direction</span><strong id="cDir">--</strong></div>
         <div class="lvl-box"><span>Margin</span><strong id="cMargin" style="color:var(--ios-blue);">--</strong></div>
         <div class="lvl-box"><span>Entry</span><strong id="cEntry">--</strong></div>
         <div class="lvl-box"><span>Stop-Loss</span><strong class="r" id="cSl">--</strong></div>
-        <div class="lvl-box"><span>Target (TP)</span><strong class="g" id="cTp">--</strong></div>
+        <div class="lvl-box"><span>TP1 (BE)</span><strong style="color:var(--ios-orange);" id="cTp1">--</strong></div>
+        <div class="lvl-box"><span>TP2 Target</span><strong class="g" id="cTp">--</strong></div>
       </div>
     </div>
   </section>
@@ -485,7 +496,37 @@
     <div id="stratListCard" class="ios-card"></div>
   </section>
 
-  <!-- TAB 4: ALL COINS RANKED BY WINNING PROBABILITY -->
+  <!-- TAB 4: STRATEGY ACCURACY (DAILY LIVE FORWARD-TEST TRACKER) -->
+  <section id="tab-accuracy" class="tab-panel">
+    <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr);">
+      <div class="kpi-tile"><div class="kpi-lbl">Live Setups</div><div class="kpi-val" id="accTotalSetups">0</div></div>
+      <div class="kpi-tile"><div class="kpi-lbl">Live Win Rate</div><div class="kpi-val" id="accLiveWr">0%</div></div>
+      <div class="kpi-tile"><div class="kpi-lbl">Live Net PnL</div><div class="kpi-val" id="accLivePnl">0%</div></div>
+      <div class="kpi-tile"><div class="kpi-lbl">Today Setups</div><div class="kpi-val" id="accTodaySetups">0</div></div>
+    </div>
+
+    <div class="ios-sec-header">
+      <span>All 7 Strategies — Live vs. Backtest Accuracy</span>
+      <span id="accTodayDate">Daily Live</span>
+    </div>
+    <div id="accStrategiesCard" class="ios-card"></div>
+
+    <div class="ios-sec-header">
+      <span>Daily Live Performance Log</span>
+      <span>Date-by-Date</span>
+    </div>
+    <div id="accDailyLogCard" class="ios-card"></div>
+
+    <div class="ios-sec-header">
+      <span>Recorded Live Trade Setups</span>
+      <select id="accStratFilter" class="ios-select" style="padding:4px 8px;font-size:11.5px;" onchange="renderAccuracySetupsLog()">
+        <option value="ALL">All 7 Strategies</option>
+      </select>
+    </div>
+    <div id="accSetupsCard" class="ios-card"></div>
+  </section>
+
+  <!-- TAB 5: ALL COINS RANKED BY WINNING PROBABILITY -->
   <section id="tab-coins" class="tab-panel">
     <div class="ios-sec-header"><span>Performance &amp; Equity Curve</span><span id="perfWrTag">Live Journal</span></div>
     <div class="ios-card ios-card-pad" id="perfCard">
@@ -502,7 +543,8 @@
   <button class="tabbar-item active" onclick="switchTab('trades', null, 0)"><span class="tab-icon">★</span><span>Trades</span></button>
   <button class="tabbar-item" onclick="switchTab('chart', null, 1)"><span class="tab-icon">📈</span><span>Chart</span></button>
   <button class="tabbar-item" onclick="switchTab('strategies', null, 2)"><span class="tab-icon">⚡</span><span>Winners</span></button>
-  <button class="tabbar-item" onclick="switchTab('coins', null, 3)"><span class="tab-icon">📋</span><span>Coins</span></button>
+  <button class="tabbar-item" onclick="switchTab('accuracy', null, 3)"><span class="tab-icon">🎯</span><span>Accuracy</span></button>
+  <button class="tabbar-item" onclick="switchTab('coins', null, 4)"><span class="tab-icon">📋</span><span>Coins</span></button>
 </nav>
 
 <div id="strategySheet" class="sheet-backdrop" onclick="if(event.target===this)closeStrategySheet()">
@@ -525,6 +567,7 @@
 
 <script>
 let WATCHLIST = [];
+let STRATEGY_ACCURACY = null;
 let FINAL_TRADES = [];
 let BIG_RALLIES = [];
 let COIN_CHARTS = {};
@@ -540,6 +583,173 @@ let liveWs = null;
 let liveRestTimer = null;
 let liveLastBar = null;
 let liveLastPrice = NaN;
+let currentActiveChartTrade = null;
+let BACKEND_ACTIVE_TRADES = [];
+let VIEWING_APPLIED_TRADE_ID = null;
+
+function loadAppliedTrades() {
+  try {
+    const raw = localStorage.getItem("apex_applied_live_trades");
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr : [];
+  } catch (e) { return []; }
+}
+
+function saveAppliedTrades(arr) {
+  try { localStorage.setItem("apex_applied_live_trades", JSON.stringify(arr.slice(-50))); } catch (e) {}
+}
+
+function getAllLiveTrades() {
+  const local = loadAppliedTrades();
+  const map = new Map();
+  (BACKEND_ACTIVE_TRADES || []).forEach(tr => {
+    const id = tr.id || ("bk_" + tr.symbol + "_" + tr.side);
+    map.set(tr.symbol, { ...tr, id, source: "auto" });
+  });
+  local.forEach(tr => {
+    map.set(tr.symbol, { ...tr, source: "applied" });
+  });
+  return Array.from(map.values());
+}
+
+function isTradeApplied(symbol) {
+  return loadAppliedTrades().some(t => t.symbol === symbol && t.status === "OPEN");
+}
+
+function applyTradeObject(obj) {
+  if (!obj || !obj.symbol || !obj.side || obj.side === "NEUTRAL") return false;
+  const list = loadAppliedTrades();
+  const existingIdx = list.findIndex(t => t.symbol === obj.symbol && t.status === "OPEN");
+  const rec = {
+    id: "live_" + obj.symbol + "_" + Date.now(),
+    symbol: obj.symbol,
+    side: obj.side,
+    entry: Number(obj.entry),
+    sl: Number(obj.sl),
+    tp1: Number(obj.tp1 || 0),
+    tp: Number(obj.tp),
+    tp1_hit: false,
+    status: "OPEN",
+    floating_pnl_pct: 0.0,
+    leverage_str: obj.leverage_str || "3x",
+    level_reason: obj.level_reason || `${obj.symbol} ${obj.side} Applied Live Trade`,
+    applied_at: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    entry_candle_ts: obj.entry_candle_ts || Math.floor(Date.now() / 1000),
+  };
+  if (existingIdx >= 0) list[existingIdx] = rec;
+  else list.unshift(rec);
+  saveAppliedTrades(list);
+  renderLiveTradesSection();
+  renderFinalTradesCards();
+  return true;
+}
+
+function applyDailyTrade(idx, btnEl) {
+  const t = FINAL_TRADES[idx];
+  if (!t) return;
+  const ok = applyTradeObject({
+    symbol: t.symbol,
+    side: t.suggested_side,
+    entry: parseNum(t.entry_px ?? t.entry_str),
+    sl: parseNum(t.sl_px ?? t.sl_str),
+    tp1: parseNum(t.tp1_px ?? t.tp1_str),
+    tp: parseNum(t.tp_px ?? t.tp_str),
+    leverage_str: t.leverage_str,
+    level_reason: (t.plan_notes && t.plan_notes[0]) || t.grade_label || "Daily Trade Setup",
+    entry_candle_ts: t.entry_candle_ts,
+  });
+  if (ok && btnEl) {
+    btnEl.textContent = "Applied ✓";
+  }
+}
+
+function applyCurrentChartTrade() {
+  const item = WATCHLIST[SELECTED_IDX];
+  if (!item || !currentActiveChartTrade || currentActiveChartTrade.side === "NEUTRAL") return;
+  const ok = applyTradeObject({
+    symbol: item.symbol,
+    side: currentActiveChartTrade.side,
+    entry: currentActiveChartTrade.entry,
+    sl: currentActiveChartTrade.sl,
+    tp1: currentActiveChartTrade.tp1,
+    tp: currentActiveChartTrade.tp,
+    leverage_str: item.leverage_str,
+    level_reason: currentActiveChartTrade.levelReason || "Chart Strategy Setup",
+    entry_candle_ts: item.entry_candle_ts,
+  });
+  const btn = document.getElementById("chartApplyBtn");
+  if (ok && btn) {
+    btn.textContent = "Applied ✓";
+    btn.style.background = "var(--ios-green)";
+  }
+}
+
+function closeAppliedLiveTrade(tradeId) {
+  const list = loadAppliedTrades().filter(t => t.id !== tradeId);
+  saveAppliedTrades(list);
+  if (VIEWING_APPLIED_TRADE_ID === tradeId) VIEWING_APPLIED_TRADE_ID = null;
+  renderLiveTradesSection();
+  renderFinalTradesCards();
+}
+
+function openAppliedTradeOnChart(tradeId) {
+  const all = getAllLiveTrades();
+  const tr = all.find(t => t.id === tradeId);
+  if (!tr) return;
+  VIEWING_APPLIED_TRADE_ID = tr.id;
+  const idx = WATCHLIST.findIndex(c => c.symbol === tr.symbol);
+  if (idx >= 0) {
+    SELECTED_IDX = idx;
+    const sel = document.getElementById("coinSelect");
+    if (sel) sel.value = String(SELECTED_IDX);
+  }
+  switchTab("chart");
+}
+
+function exitAppliedTradeView() {
+  VIEWING_APPLIED_TRADE_ID = null;
+  renderCurrentCoinChart();
+}
+
+function renderLiveTradesSection() {
+  const actList = getAllLiveTrades();
+  const actSec = document.getElementById("activeTradesSec");
+  const countTag = document.getElementById("liveTradesCountTag");
+  if (!actSec) return;
+  if (actList.length) {
+    actSec.style.display = "flex";
+    if (countTag) countTag.textContent = `${actList.length} Live`;
+    document.getElementById("activeTradesList").innerHTML = actList.map(tr => {
+      const pnl = Number(tr.floating_pnl_pct || 0);
+      const isClosed = tr.status === "WIN" || tr.status === "LOSS";
+      const pctProg = tr.status === "WIN" ? 100 : (tr.status === "LOSS" ? 5 : (tr.tp1_hit ? 72 : Math.max(10, Math.min(55, 30 + pnl * 6))));
+      const statusTag = tr.status === "WIN" ? "• TP2 HIT (WIN)" : (tr.status === "LOSS" ? "• SL HIT (CLOSED)" : (tr.tp1_hit ? "• TP1 HIT (BE)" : "• LIVE"));
+      return `
+        <div class="active-trade-card" style="${tr.status === "WIN" ? "border-left-color:var(--ios-green);" : (tr.status === "LOSS" ? "border-left-color:var(--ios-red);" : "")}">
+          <div class="trade-top">
+            <div>
+              <strong>${tr.symbol} (${tr.side})</strong>
+              <span style="font-size:11.5px;font-weight:700;color:${tr.status === "LOSS" ? "var(--ios-red)" : "var(--ios-blue)"};">${statusTag}</span>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span id="liveTrPnl_${tr.id}" class="${pnl >= 0 ? "g" : "r"}" style="font-weight:700;">${pnl >= 0 ? "+" : ""}${pnl.toFixed(2)}%</span>
+              <button class="ios-btn-sm primary" onclick="openAppliedTradeOnChart('${tr.id}')">Open</button>
+              ${tr.source === "applied" ? `<button class="ios-btn-sm" onclick="closeAppliedLiveTrade('${tr.id}')" title="Remove">✕</button>` : ""}
+            </div>
+          </div>
+          <div class="stage-track"><div class="stage-fill" style="width:${pctProg}%;"></div></div>
+          <div class="stage-labels">
+            <span>SL ${fmtPx(tr.sl)}</span>
+            <span>Entry ${fmtPx(tr.entry)}</span>
+            <span>TP1 ${fmtPx(tr.tp1)}</span>
+            <span>TP2 ${fmtPx(tr.tp)}</span>
+          </div>
+        </div>`;
+    }).join("");
+  } else {
+    actSec.style.display = "none";
+  }
+}
 let activeStreamSymbol = "";
 let ACTIVE_TF = "1h";
 let USE_KELLY = true;
@@ -582,7 +792,7 @@ function normalizeUnixSec(ts) {
 function switchTab(tabName, btnEl, navIdx) {
   document.querySelectorAll(".tab-panel").forEach(p => p.classList.remove("active"));
   document.getElementById("tab-" + tabName).classList.add("active");
-  const tabOrder = ["trades", "chart", "strategies", "coins"];
+  const tabOrder = ["trades", "chart", "strategies", "accuracy", "coins"];
   const idx = navIdx != null ? navIdx : tabOrder.indexOf(tabName);
   document.querySelectorAll(".seg-btn").forEach((b, i) => b.classList.toggle("active", i === idx));
   document.querySelectorAll(".tabbar-item").forEach((b, i) => b.classList.toggle("active", i === idx));
@@ -694,102 +904,54 @@ function inferIndicatorType(s) {
   return "EMA";
 }
 
-function plotDynamicStrategyIndicators(tvBars, selectedStrats) {
+function plotDynamicStrategyIndicators(tvBars, selectedStrats, item) {
   clearDynamicSeries();
   if (!SHOW_INDICATORS || tvBars.length < 25 || !selectedStrats.length) {
     document.getElementById("activePlotLabel").textContent = "Plot: Candlesticks Only";
     return;
   }
 
-  const types = new Set(selectedStrats.map(s => inferIndicatorType(s)));
+  const types = new Set(selectedStrats.map(s => (s && s.indicator_type) || "MASTER_CONFLUENCE"));
   const labels = [];
-  const atrs = calcATR(tvBars, 14);
-  const ema21 = calcEMA(tvBars, 21);
 
-  const findParam = (typeKey, paramKey, defVal) => {
-    const match = selectedStrats.find(s => inferIndicatorType(s) === typeKey && s.params && s.params[paramKey] != null);
-    return match ? match.params[paramKey] : defVal;
-  };
-
-  if (types.has("SMC")) {
-    const win = Number(findParam("SMC", "win", 10));
-    const dW = calcDonchian(tvBars, win);
-    const sHi = tvChart.addLineSeries({ color: "#FF3B30", lineWidth: 1.5, lineStyle: 2, title: `SMC ${win}H Hi`, priceLineVisible: false });
-    const sLo = tvChart.addLineSeries({ color: "#34C759", lineWidth: 1.5, lineStyle: 2, title: `SMC ${win}H Lo`, priceLineVisible: false });
-    sHi.setData(dW.hi); sLo.setData(dW.lo);
-    dynamicSeries.push(sHi, sLo);
-    labels.push(`SMC ${win}H`);
+  if (types.has("MACD_VWAP_EMA8") || types.has("MASTER_CONFLUENCE")) {
+    const sEma8 = tvChart.addLineSeries({ color: "#007AFF", lineWidth: 2, title: "8 EMA", priceLineVisible: false });
+    const sVw = tvChart.addLineSeries({ color: "#AF52DE", lineWidth: 2, title: "24H VWAP", priceLineVisible: false });
+    sEma8.setData(calcEMA(tvBars, 8));
+    sVw.setData(calcVWAP(tvBars, 24));
+    dynamicSeries.push(sEma8, sVw);
+    labels.push("8 EMA + 24H VWAP");
   }
-  if (types.has("VWAP")) {
-    const vwWin = Number(findParam("VWAP", "vw", 24));
-    const vw = calcVWAP(tvBars, vwWin);
-    const sVw = tvChart.addLineSeries({ color: "#AF52DE", lineWidth: 2, title: `${vwWin}H VWAP`, priceLineVisible: false });
-    sVw.setData(vw);
-    dynamicSeries.push(sVw);
-    labels.push(`${vwWin}H VWAP`);
-  }
-  if (types.has("DONCHIAN")) {
-    const dWin = Number(findParam("DONCHIAN", "win", 20));
-    const dW = calcDonchian(tvBars, dWin);
-    const sHi = tvChart.addLineSeries({ color: "#007AFF", lineWidth: 1.5, title: `Donchian ${dWin}H Hi`, priceLineVisible: false });
-    const sLo = tvChart.addLineSeries({ color: "#FF9500", lineWidth: 1.5, title: `Donchian ${dWin}H Lo`, priceLineVisible: false });
-    sHi.setData(dW.hi); sLo.setData(dW.lo);
-    dynamicSeries.push(sHi, sLo);
-    labels.push(`Donchian ${dWin}H`);
-  }
-  if (types.has("KELTNER")) {
-    const kcMult = Number(findParam("KELTNER", "kc_k", "15")) / 10.0;
-    const ku = ema21.map((e, i) => ({ time: e.time, value: e.value + kcMult * atrs[i] }));
-    const kl = ema21.map((e, i) => ({ time: e.time, value: e.value - kcMult * atrs[i] }));
-    const sKu = tvChart.addLineSeries({ color: "#5856D6", lineWidth: 1.5, lineStyle: 2, title: `Keltner(${kcMult}) Hi`, priceLineVisible: false });
-    const sKl = tvChart.addLineSeries({ color: "#5856D6", lineWidth: 1.5, lineStyle: 2, title: `Keltner(${kcMult}) Lo`, priceLineVisible: false });
-    sKu.setData(ku); sKl.setData(kl);
-    dynamicSeries.push(sKu, sKl);
-    labels.push(`Keltner(${kcMult})`);
-  }
-  if (types.has("SUPERTREND")) {
-    const stu = ema21.map((e, i) => ({ time: e.time, value: e.value + 2.5 * atrs[i] }));
-    const stl = ema21.map((e, i) => ({ time: e.time, value: e.value - 2.5 * atrs[i] }));
-    const sSu = tvChart.addLineSeries({ color: "#FF2D55", lineWidth: 1.5, title: "SuperTrend Res", priceLineVisible: false });
-    const sSl = tvChart.addLineSeries({ color: "#089981", lineWidth: 1.5, title: "SuperTrend Sup", priceLineVisible: false });
-    sSu.setData(stu); sSl.setData(stl);
-    dynamicSeries.push(sSu, sSl);
-    labels.push("SuperTrend");
-  }
-  if (types.has("BB")) {
-    const bb = calcBB(tvBars, 20, 2);
-    const sBu = tvChart.addLineSeries({ color: "rgba(0, 122, 255, 0.75)", lineWidth: 1.5, lineStyle: 2, title: "BB Upper", priceLineVisible: false });
-    const sBl = tvChart.addLineSeries({ color: "rgba(0, 122, 255, 0.75)", lineWidth: 1.5, lineStyle: 2, title: "BB Lower", priceLineVisible: false });
-    sBu.setData(bb.upper); sBl.setData(bb.lower);
-    dynamicSeries.push(sBu, sBl);
-    labels.push("Bollinger");
-  }
-  if (types.has("MACD")) {
-    const s12 = tvChart.addLineSeries({ color: "#00C7BE", lineWidth: 1.5, title: "MACD EMA 12", priceLineVisible: false });
-    const s26 = tvChart.addLineSeries({ color: "#FF9500", lineWidth: 1.5, title: "MACD EMA 26", priceLineVisible: false });
-    s12.setData(calcEMA(tvBars, 12)); s26.setData(calcEMA(tvBars, 26));
-    dynamicSeries.push(s12, s26);
-    labels.push("MACD (12/26)");
-  }
-  if (types.has("OSC")) {
-    const s200 = tvChart.addLineSeries({ color: "#AF52DE", lineWidth: 2, title: "Trend EMA 200", priceLineVisible: false });
-    const bbOsc = calcBB(tvBars, 20, 2);
-    const sTop = tvChart.addLineSeries({ color: "rgba(255, 59, 48, 0.55)", lineWidth: 1, lineStyle: 2, title: "OB Zone", priceLineVisible: false });
-    const sBot = tvChart.addLineSeries({ color: "rgba(52, 199, 89, 0.65)", lineWidth: 1, lineStyle: 2, title: "OS Zone", priceLineVisible: false });
+  if (types.has("PURE_PA_SR") || types.has("MASTER_CONFLUENCE")) {
+    const s200 = tvChart.addLineSeries({ color: "#FF9500", lineWidth: 1.5, lineStyle: 2, title: "EMA 200", priceLineVisible: false });
     s200.setData(calcEMA(tvBars, Math.min(200, tvBars.length)));
-    sTop.setData(bbOsc.upper); sBot.setData(bbOsc.lower);
-    dynamicSeries.push(s200, sTop, sBot);
-    labels.push("Oscillator OB/OS + EMA200");
+    dynamicSeries.push(s200);
+    labels.push("S/R + EMA 200");
   }
-  if (types.has("EMA")) {
-    const s21 = tvChart.addLineSeries({ color: "#007AFF", lineWidth: 1.5, title: "EMA 21", priceLineVisible: false });
-    const s50 = tvChart.addLineSeries({ color: "#FF9500", lineWidth: 1.5, title: "EMA 50", priceLineVisible: false });
-    s21.setData(ema21); s50.setData(calcEMA(tvBars, 50));
-    dynamicSeries.push(s21, s50);
-    labels.push("EMA Ribbon");
+  if (types.has("MTF_ZONES") || types.has("MASTER_CONFLUENCE")) {
+    labels.push("MTF 1D>4H>1H Zones");
+  }
+  if (types.has("SL_HUNT") || types.has("MASTER_CONFLUENCE")) {
+    labels.push("SL Sweep Liquidity");
+  }
+  if (types.has("BIG_MONEY_NEWS")) {
+    const sVw6 = tvChart.addLineSeries({ color: "#AF52DE", lineWidth: 2, title: "24H VWAP (Big Money)", priceLineVisible: false });
+    const sE21 = tvChart.addLineSeries({ color: "#007AFF", lineWidth: 1.5, title: "EMA 21", priceLineVisible: false });
+    sVw6.setData(calcVWAP(tvBars, 24));
+    sE21.setData(calcEMA(tvBars, 21));
+    dynamicSeries.push(sVw6, sE21);
+    labels.push("Big Money VWAP + EMA21");
+  }
+  if (types.has("CONFIRMED_BIG_RALLY")) {
+    const d20 = calcDonchian(tvBars, 20);
+    const sHi = tvChart.addLineSeries({ color: "#34C759", lineWidth: 1.5, title: "20H Rally Hi", priceLineVisible: false });
+    const sLo = tvChart.addLineSeries({ color: "#FF3B30", lineWidth: 1.5, title: "20H Rally Lo", priceLineVisible: false });
+    sHi.setData(d20.hi); sLo.setData(d20.lo);
+    dynamicSeries.push(sHi, sLo);
+    labels.push("20H Rally Breakout");
   }
 
-  document.getElementById("activePlotLabel").textContent = "Plot: " + (labels.join(" + ") || "Custom");
+  document.getElementById("activePlotLabel").textContent = "Plot: " + (labels.join(" • ") || "Custom");
 }
 
 function initOrResizeChart() {
@@ -924,6 +1086,22 @@ function applyLivePriceTick(px, candleObj) {
   if (liveLastBar && ohlcEl) {
     ohlcEl.textContent = `O: ${fmtPx(liveLastBar.open)} H: ${fmtPx(liveLastBar.high)} L: ${fmtPx(liveLastBar.low)} C: ${fmtPx(liveLastBar.close)}`;
   }
+  if (Number.isFinite(displayPx) && currentActiveChartTrade && currentActiveChartTrade.side !== "NEUTRAL") {
+    const sl = currentActiveChartTrade.sl;
+    const hitSl = Number.isFinite(sl) && sl > 0 && (
+      (currentActiveChartTrade.side === "LONG" && displayPx <= sl) ||
+      (currentActiveChartTrade.side === "SHORT" && displayPx >= sl)
+    );
+    const neutralBox = document.getElementById("neutralTriggerBox");
+    const activeBar = document.getElementById("activeLevelsBar");
+    if (hitSl && neutralBox && activeBar) {
+      neutralBox.style.display = "block";
+      neutralBox.style.background = "#FFF1F2";
+      neutralBox.style.borderColor = "rgba(255, 59, 48, 0.45)";
+      neutralBox.innerHTML = `<strong style="color:var(--ios-red);">STOPPED OUT LIVE — DO NOT ENTER:</strong> Live price (${fmtPx(displayPx)}) crossed Stop-Loss (${fmtPx(sl)}) after last scan. Wait for the next confirmed setup.`;
+      activeBar.style.display = "none";
+    }
+  }
 }
 
 function startLiveStream(symbol) {
@@ -1010,7 +1188,6 @@ async function fetchLiveCandles(symbol) {
 
 function computeSelectedState(item) {
   const all = Array.isArray(item.strategies_6m) ? item.strategies_6m : [];
-  // Prioritize No.3 Price Action / Market Structure first on chart, then Priority 2 (No.4 Arbitrage/Yield), then No.1, then No.2
   const sortedByPri = [...all].sort((a, b) => (a.category_priority || 9) - (b.category_priority || 9));
   const picked = PICKED_STRAT_IDS.size ? all.filter(s => PICKED_STRAT_IDS.has(s.id)) : sortedByPri.slice(0, 1);
   let longList = [], shortList = [];
@@ -1029,41 +1206,24 @@ function computeSelectedState(item) {
     agreeing = shortList;
   }
 
-  let entry = NaN, sl = NaN, tp = NaN;
+  let entry = NaN, sl = NaN, tp1 = NaN, tp = NaN, levelReason = "";
   if (side !== "NEUTRAL" && agreeing.length > 0) {
-    // Use each agreeing strategy's own exact Entry, SL, TP weighted by its quality_score
-    let wSum = 0, eSum = 0, slSum = 0, tpSum = 0;
-    agreeing.forEach(st => {
-      const w = Math.max(1, Number(st.quality_score || 50));
-      const se = parseNum(st.entry_px);
-      const ssl = parseNum(st.sl_px);
-      const stp = parseNum(st.tp_px);
-      if (Number.isFinite(se) && se > 0 && Number.isFinite(ssl) && ssl > 0 && Number.isFinite(stp) && stp > 0) {
-        wSum += w;
-        eSum += se * w;
-        slSum += ssl * w;
-        tpSum += stp * w;
-      }
-    });
-    if (wSum > 0) {
-      entry = eSum / wSum;
-      sl = slSum / wSum;
-      tp = tpSum / wSum;
-    } else {
-      // Fallback using only agreeing strategies' ATR multipliers
-      entry = parseNum(item.entry_px ?? item.entry_str ?? item.price);
-      const atr = parseNum(item.atr_px);
-      const aSl = agreeing.reduce((acc, s) => acc + Number(s.sl_mult || 1.7), 0) / agreeing.length;
-      const aTp = Math.max(agreeing.reduce((acc, s) => acc + Number(s.tp_mult || 3.6), 0) / agreeing.length, aSl * 2.0);
-      if (Number.isFinite(entry) && Number.isFinite(atr) && atr > 0) {
-        sl = side === "LONG" ? entry - atr * aSl : entry + atr * aSl;
-        tp = side === "LONG" ? entry + atr * aTp : Math.max(1e-8, entry - atr * aTp);
-      }
-    }
+    // Use the highest-priority agreeing strategy's exact structural Entry, SL, TP1, TP2 (never an indicator average!)
+    const sortedAgree = [...agreeing].sort((a, b) => (a.category_priority || 9) - (b.category_priority || 9));
+    const lead = sortedAgree[0];
+    entry = parseNum(lead.entry_px);
+    sl = parseNum(lead.sl_px);
+    tp1 = parseNum(lead.tp1_px);
+    tp = parseNum(lead.tp_px);
+    levelReason = lead.level_reason || `${lead.name}: exact structural levels`;
+    if (!Number.isFinite(entry) || entry <= 0) entry = parseNum(item.entry_px ?? item.entry_str ?? item.price);
+    if (!Number.isFinite(sl) || sl <= 0) sl = parseNum(item.sl_px ?? item.sl_str);
+    if (!Number.isFinite(tp1) || tp1 <= 0) tp1 = parseNum(item.tp1_px ?? item.tp1_str);
+    if (!Number.isFinite(tp) || tp <= 0) tp = parseNum(item.tp_px ?? item.tp_str);
   }
 
-  const triggerText = (picked[0] && picked[0].when_to_enter) || item.when_to_enter || "Wait for confirmed 1H breakout/pullback candle.";
-  return { side, entry, sl, tp, picked, triggerText };
+  const triggerText = (picked[0] && picked[0].when_to_enter) || item.when_to_enter || "Wait for confirmed 1H strategy trigger.";
+  return { side, entry, sl, tp1, tp, picked, triggerText, levelReason };
 }
 
 async function renderCurrentCoinChart() {
@@ -1098,8 +1258,34 @@ async function renderCurrentCoinChart() {
   applyLivePriceTick(liveLastBar.close, null);
   startLiveStream(item.symbol);
 
-  const st = computeSelectedState(item);
-  plotDynamicStrategyIndicators(tvBars, st.picked);
+  let st = computeSelectedState(item);
+  const appliedView = VIEWING_APPLIED_TRADE_ID ? getAllLiveTrades().find(t => t.id === VIEWING_APPLIED_TRADE_ID) : null;
+  const exitBtn = document.getElementById("exitAppliedViewBtn");
+  const applyBtn = document.getElementById("chartApplyBtn");
+  if (appliedView && appliedView.symbol === item.symbol) {
+    st = {
+      ...st,
+      side: appliedView.side,
+      entry: parseNum(appliedView.entry),
+      sl: parseNum(appliedView.sl),
+      tp1: parseNum(appliedView.tp1),
+      tp: parseNum(appliedView.tp),
+      levelReason: `APPLIED LIVE TRADE (${appliedView.status}) • ${appliedView.level_reason || ""}`,
+    };
+    if (exitBtn) exitBtn.style.display = "inline-block";
+    if (applyBtn) applyBtn.style.display = "none";
+  } else {
+    VIEWING_APPLIED_TRADE_ID = null;
+    if (exitBtn) exitBtn.style.display = "none";
+    if (applyBtn) {
+      applyBtn.style.display = "inline-block";
+      const already = isTradeApplied(item.symbol);
+      applyBtn.textContent = already ? "Applied ✓" : "Apply to Live Trades";
+      applyBtn.style.background = already ? "var(--ios-green)" : "var(--ios-blue)";
+    }
+  }
+  plotDynamicStrategyIndicators(tvBars, st.picked, item);
+  currentActiveChartTrade = { side: st.side, entry: st.entry, sl: st.sl, tp1: st.tp1, tp: st.tp, levelReason: st.levelReason };
 
   // Clear old Entry/SL/TP lines
   activePriceLines.forEach(pl => candleSeries.removePriceLine(pl));
@@ -1108,35 +1294,57 @@ async function renderCurrentCoinChart() {
   const neutralBox = document.getElementById("neutralTriggerBox");
   const activeBar = document.getElementById("activeLevelsBar");
 
-  // Plot Liquidation Magnet Zones if enabled
+  // Plot MTF 1D > 4H > 1H Supply/Demand/OB/FVG Zones + Sweep Liquidity Levels
   if (SHOW_LIQ_ZONES) {
-    const sLiq = parseNum(item.short_liq_zone);
-    const lLiq = parseNum(item.long_liq_zone);
-    if (Number.isFinite(sLiq) && sLiq > 0) activePriceLines.push(candleSeries.createPriceLine({ price: sLiq, color: "rgba(255, 45, 85, 0.55)", lineWidth: 1, lineStyle: 1, axisLabelVisible: true, title: "SHORT LIQ MAGNET" }));
-    if (Number.isFinite(lLiq) && lLiq > 0) activePriceLines.push(candleSeries.createPriceLine({ price: lLiq, color: "rgba(88, 86, 214, 0.55)", lineWidth: 1, lineStyle: 1, axisLabelVisible: true, title: "LONG LIQ MAGNET" }));
+    const zones = Array.isArray(item.mtf_zones) ? item.mtf_zones : [];
+    zones.slice(0, 4).forEach(z => {
+      const zp = z.side === "LONG" ? parseNum(z.high) : parseNum(z.low);
+      if (Number.isFinite(zp) && zp > 0) {
+        activePriceLines.push(candleSeries.createPriceLine({
+          price: zp,
+          color: z.side === "LONG" ? "rgba(21, 128, 61, 0.65)" : "rgba(255, 59, 48, 0.65)",
+          lineWidth: z.priority === 1 ? 2 : 1,
+          lineStyle: 1,
+          axisLabelVisible: true,
+          title: z.label || (z.tf + " ZONE"),
+        }));
+      }
+    });
+    const swHi = parseNum(item.sweep_high);
+    const swLo = parseNum(item.sweep_low);
+    if (Number.isFinite(swHi) && swHi > 0) activePriceLines.push(candleSeries.createPriceLine({ price: swHi, color: "rgba(255, 45, 85, 0.45)", lineWidth: 1, lineStyle: 3, axisLabelVisible: true, title: "SWEEP HIGH" }));
+    if (Number.isFinite(swLo) && swLo > 0) activePriceLines.push(candleSeries.createPriceLine({ price: swLo, color: "rgba(88, 86, 214, 0.45)", lineWidth: 1, lineStyle: 3, axisLabelVisible: true, title: "SWEEP LOW" }));
   }
 
   // NEUTRAL MODE: Hide Entry/SL/TP & markers, show exact "When to Enter" trigger
+  neutralBox.style.background = "#FFF9EB";
+  neutralBox.style.borderColor = "rgba(255, 149, 0, 0.35)";
+  const basisEl = document.getElementById("stratLevelBasis");
+  const basisWrap = document.getElementById("stratLevelBasisWrap");
   if (st.side === "NEUTRAL") {
     neutralBox.style.display = "block";
+    neutralBox.innerHTML = `<strong>NEUTRAL — Wait to Enter:</strong> <span id="neutralTriggerText">${st.triggerText}</span>`;
     activeBar.style.display = "none";
-    document.getElementById("neutralTriggerText").textContent = st.triggerText;
+    if (basisWrap) basisWrap.style.display = "none";
     candleSeries.setMarkers([]);
   } else {
     neutralBox.style.display = "none";
     activeBar.style.display = "grid";
+    if (basisWrap) basisWrap.style.display = "flex";
+    if (basisEl) basisEl.textContent = "Exact Strategy Levels: " + (st.levelReason || st.side);
     document.getElementById("cDir").textContent = st.side;
     document.getElementById("cMargin").textContent = item.leverage_str ? ("Iso " + item.leverage_str) : "Iso 3x";
     document.getElementById("cDir").className = st.side === "LONG" ? "g" : "r";
     document.getElementById("cEntry").textContent = fmtPx(st.entry);
     document.getElementById("cSl").textContent = fmtPx(st.sl);
+    const tp1El = document.getElementById("cTp1");
+    if (tp1El) tp1El.textContent = fmtPx(st.tp1);
     document.getElementById("cTp").textContent = fmtPx(st.tp);
 
-    if (Number.isFinite(st.entry) && st.entry > 0) activePriceLines.push(candleSeries.createPriceLine({ price: st.entry, color: "#007AFF", lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: "ENTRY" }));
-    if (Number.isFinite(st.sl) && st.sl > 0) activePriceLines.push(candleSeries.createPriceLine({ price: st.sl, color: "#FF3B30", lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: "STOP-LOSS" }));
-    const tp1Val = parseNum(item.tp1_px);
-    if (Number.isFinite(tp1Val) && tp1Val > 0) activePriceLines.push(candleSeries.createPriceLine({ price: tp1Val, color: "#FF9500", lineWidth: 1.5, lineStyle: 3, axisLabelVisible: true, title: "TP1 (BE 40%)" }));
-    if (Number.isFinite(st.tp) && st.tp > 0) activePriceLines.push(candleSeries.createPriceLine({ price: st.tp, color: "#34C759", lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: "TP2 TARGET" }));
+    if (Number.isFinite(st.entry) && st.entry > 0) activePriceLines.push(candleSeries.createPriceLine({ price: st.entry, color: "#007AFF", lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: "STRATEGY ENTRY" }));
+    if (Number.isFinite(st.sl) && st.sl > 0) activePriceLines.push(candleSeries.createPriceLine({ price: st.sl, color: "#FF3B30", lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: "STRATEGY SL" }));
+    if (Number.isFinite(st.tp1) && st.tp1 > 0) activePriceLines.push(candleSeries.createPriceLine({ price: st.tp1, color: "#FF9500", lineWidth: 1.5, lineStyle: 3, axisLabelVisible: true, title: "TP1 (BE 40%)" }));
+    if (Number.isFinite(st.tp) && st.tp > 0) activePriceLines.push(candleSeries.createPriceLine({ price: st.tp, color: "#34C759", lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: "STRATEGY TP2" }));
     if (st.picked && st.picked.length > 1) {
       st.picked.forEach(ps => {
         if (ps.live_signal === st.side) {
@@ -1237,6 +1445,9 @@ function renderStrategyTab(item) {
           <span>6M W/L: <strong>${s.wins_6m || 0}W / ${s.losses_6m || 0}L</strong></span>
           <span>30d W/L: <strong>${s.wins_30d_oos || 0}W / ${s.losses_30d_oos || 0}L (${s.wr_30d_oos != null ? s.wr_30d_oos + "%" : "0%"}) • <span class="g">${s.net_30d_oos >= 0 ? "+" : ""}${s.net_30d_oos || 0}%</span></strong></span>
           <span>Avg Win/Loss: <strong class="g">+${s.avg_win_pct_6m || 0}%</strong> / <strong class="r">-${s.avg_loss_pct_6m || 0}%</strong></span>
+          <span>Max DD: <strong class="r">-${s.max_dd_pct || 0}%</strong></span>
+          <span>Expectancy: <strong>${s.expectancy_r != null ? s.expectancy_r + "R" : "--"}</strong></span>
+          <span>BE/Timeout: <strong>${s.breakevens_6m || 0} BE / ${s.timeouts_6m || 0} T/O</strong></span>
           <span>MFE/MAE: <strong>+${s.avg_mfe_pct || 0}% / -${s.avg_mae_pct || 0}%</strong></span>
         </div>
       </div>`;
@@ -1378,9 +1589,10 @@ function renderFinalTradesCards() {
           <span class="g">Est. Profit <strong>+$${ps.netProfitUsd}</strong></span>
         </div>
 
-        <div class="card-actions-2">
-          <button class="ios-btn copy-btn" onclick="copyDeltaOrder(${i}, this)">Copy Order</button>
-          <button class="ios-btn" onclick="openCoinOnChart('${t.symbol}')">Open Chart</button>
+        <div class="card-actions-2" style="grid-template-columns:1fr 1fr 1fr;">
+          <button class="ios-btn" style="background:var(--ios-green);color:#FFFFFF;" onclick="applyDailyTrade(${i}, this)">${isTradeApplied(t.symbol) ? "Applied ✓" : "Apply"}</button>
+          <button class="ios-btn copy-btn" onclick="copyDeltaOrder(${i}, this)">Copy</button>
+          <button class="ios-btn" onclick="openCoinOnChart('${t.symbol}')">Chart</button>
         </div>
 
         <details class="trade-details">
@@ -1415,6 +1627,116 @@ function renderFinalTradesCards() {
             <span class="meta-chip">Candle: ${t.entry_time_ist || "--"}</span>
           </div>
         </details>
+      </div>`;
+  }).join("");
+}
+
+
+function renderAccuracyTab() {
+  const acc = STRATEGY_ACCURACY;
+  if (!acc) return;
+  const sm = acc.summary || {};
+  const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  setTxt("accTotalSetups", `${sm.total_setups || 0} (${sm.total_open || 0} Open)`);
+  setTxt("accLiveWr", `${sm.live_wr || 0}%`);
+  const pnlEl = document.getElementById("accLivePnl");
+  if (pnlEl) {
+    const p = Number(sm.live_net_pnl_pct || 0);
+    pnlEl.textContent = `${p >= 0 ? "+" : ""}${p.toFixed(2)}%`;
+    pnlEl.className = "kpi-val " + (p >= 0 ? "g" : "r");
+  }
+  setTxt("accTodaySetups", String(sm.today_setups || 0));
+  setTxt("accTodayDate", acc.today_date || "Daily Live");
+
+  const strats = acc.strategies || [];
+  const scEl = document.getElementById("accStrategiesCard");
+  if (scEl) {
+    scEl.innerHTML = strats.map((s, idx) => {
+      const vCls = s.verdict === "PROVEN LIVE" ? "long" : (s.verdict === "UNDERPERFORMING" ? "short" : "neutral");
+      const pnlCls = Number(s.live_net_pnl_pct || 0) >= 0 ? "g" : "r";
+      const tPnlCls = Number(s.today_pnl_pct || 0) >= 0 ? "g" : "r";
+      return `
+        <div class="ios-row-item">
+          <div class="row-top">
+            <strong style="font-size:14px;">#${idx + 1} ${s.name}</strong>
+            <span class="side-pill ${vCls}">${s.verdict}</span>
+          </div>
+          <div class="row-stats">
+            <span>Live WR: <strong>${s.live_wr}%</strong> (${s.live_wins}W/${s.live_losses}L/${s.live_be || 0}BE • ${s.live_open} Open)</span>
+            <span class="${pnlCls}">Live Net: ${s.live_net_pnl_pct >= 0 ? "+" : ""}${s.live_net_pnl_pct}%</span>
+            <span>Live PF: <strong>${s.live_pf}</strong></span>
+          </div>
+          <div class="row-stats" style="color:var(--ios-sec);font-size:11.5px;">
+            <span>Today: <strong>${s.today_total} setups</strong> (${s.today_wins}W/${s.today_losses}L/${s.today_open} Open • <span class="${tPnlCls}">${s.today_pnl_pct >= 0 ? "+" : ""}${s.today_pnl_pct}%</span>)</span>
+          </div>
+          <div class="row-stats" style="color:var(--ios-sec);font-size:11.5px;">
+            <span>Honest Backtest Avg (${s.bt_coins_qualified} coins): WR <strong>${s.bt_avg_wr}%</strong> • PF <strong>${s.bt_avg_pf}</strong> • Max DD <strong class="r">-${s.bt_avg_max_dd}%</strong> • Exp <strong>${s.bt_avg_exp_r}R</strong></span>
+          </div>
+        </div>`;
+    }).join("");
+  }
+
+  const dl = acc.daily_log || [];
+  const dlEl = document.getElementById("accDailyLogCard");
+  if (dlEl) {
+    dlEl.innerHTML = dl.length ? dl.map(r => `
+      <div class="ios-row-item">
+        <div class="row-top">
+          <strong>${r.date}</strong>
+          <span class="${r.pnl_pct >= 0 ? "g" : "r"}" style="font-weight:700;">${r.pnl_pct >= 0 ? "+" : ""}${r.pnl_pct}%</span>
+        </div>
+        <div class="row-stats" style="font-size:12px;color:var(--ios-sec);">
+          <span>Setups: <strong>${r.total}</strong></span>
+          <span>Closed: <strong>${r.wins}W / ${r.losses}L / ${r.be || 0}BE</strong></span>
+          <span>Open: <strong>${r.open}</strong></span>
+          <span>Daily WR: <strong>${r.wr}%</strong></span>
+        </div>
+      </div>`).join("") : `<div class="ios-card-pad" style="text-align:center;color:var(--ios-sec);font-size:12.5px;">Daily live data will populate automatically as strategies trigger live setups.</div>`;
+  }
+
+  const sel = document.getElementById("accStratFilter");
+  if (sel) {
+    const curVal = sel.value || "ALL";
+    sel.innerHTML = `<option value="ALL">All 7 Strategies</option>` + strats.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
+    sel.value = curVal;
+  }
+  renderAccuracySetupsLog();
+}
+
+function renderAccuracySetupsLog() {
+  const acc = STRATEGY_ACCURACY;
+  const el = document.getElementById("accSetupsCard");
+  if (!acc || !el) return;
+  const filt = document.getElementById("accStratFilter")?.value || "ALL";
+  const rows = (acc.recent_setups || []).filter(r => filt === "ALL" || r.strategy_id === filt);
+  if (!rows.length) {
+    el.innerHTML = `<div class="ios-card-pad" style="text-align:center;color:var(--ios-sec);font-size:12.5px;">No live setups recorded yet for this filter. Run the scanner to begin recording daily live trades.</div>`;
+    return;
+  }
+  el.innerHTML = rows.slice(0, 60).map(r => {
+    const isClosed = r.status !== "OPEN";
+    const pnl = Number(isClosed ? r.pnl_pct : r.floating_pnl_pct) || 0;
+    const cls = r.status === "WIN" ? "long" : (r.status === "LOSS" ? "short" : "neutral");
+    return `
+      <div class="ios-row-item">
+        <div class="row-top">
+          <div>
+            <strong>${r.symbol} (${r.side})</strong>
+            <span style="font-size:11.5px;color:var(--ios-sec);"> • ${r.strategy_name}</span>
+          </div>
+          <span class="side-pill ${cls}">${r.status} • ${pnl >= 0 ? "+" : ""}${pnl.toFixed(2)}%</span>
+        </div>
+        <div class="row-stats" style="font-size:11.5px;color:var(--ios-sec);">
+          <span>Entry: <strong>${r.entry_str || fmtPx(r.entry)}</strong></span>
+          <span>SL: <strong class="r">${r.sl_str || fmtPx(r.sl)}</strong></span>
+          <span>TP1: <strong>${r.tp1_str || fmtPx(r.tp1)}</strong></span>
+          <span>TP2: <strong class="g">${r.tp_str || fmtPx(r.tp)}</strong></span>
+          <span>${isClosed ? "Exit" : "Mark"}: <strong>${isClosed ? (r.exit_str || fmtPx(r.exit_price)) : (r.mark_str || fmtPx(r.mark_price))}</strong></span>
+        </div>
+        <div class="row-top" style="font-size:11px;color:var(--ios-sec);">
+          <span>Opened: ${r.opened_at || r.opened_date || "--"}${r.closed_at ? " • Closed: " + r.closed_at : ""}</span>
+          <button class="ios-btn-sm" onclick="openCoinOnChart('${r.symbol}')">Open</button>
+        </div>
       </div>`;
   }).join("");
 }
@@ -1483,32 +1805,9 @@ async function loadDashboard() {
       sPill.className = "session-pill" + (sess.tighten_gate ? " low" : "");
     }
 
-    // Active Trades & TP1 Breakeven Tracker
-    const actList = d.active_trades || [];
-    const actSec = document.getElementById("activeTradesSec");
-    if (actSec && actList.length) {
-      actSec.style.display = "flex";
-      document.getElementById("activeTradesList").innerHTML = actList.map(tr => {
-        const pnl = Number(tr.floating_pnl_pct || 0);
-        const pctProg = tr.tp1_hit ? 72 : Math.max(10, Math.min(55, 30 + pnl * 6));
-        return `
-          <div class="active-trade-card">
-            <div class="trade-top">
-              <strong>${tr.symbol} (${tr.side}) ${tr.tp1_hit ? "• TP1 HIT (BE)" : ""}</strong>
-              <span class="${pnl >= 0 ? "g" : "r"}" style="font-weight:700;">${pnl >= 0 ? "+" : ""}${pnl}%</span>
-            </div>
-            <div class="stage-track"><div class="stage-fill" style="width:${pctProg}%;"></div></div>
-            <div class="stage-labels">
-              <span>SL ${fmtPx(tr.sl)}</span>
-              <span>Entry ${fmtPx(tr.entry)}</span>
-              <span>TP1 ${fmtPx(tr.tp1)}</span>
-              <span>TP2 ${fmtPx(tr.tp)}</span>
-            </div>
-          </div>`;
-      }).join("");
-    } else if (actSec) {
-      actSec.style.display = "none";
-    }
+    // Live Trades (Backend + User-Applied Trades)
+    BACKEND_ACTIVE_TRADES = d.active_trades || [];
+    renderLiveTradesSection();
 
     // Performance Equity Curve & Muted Families
     const eq = d.equity_curve || [];
@@ -1569,6 +1868,8 @@ async function loadDashboard() {
         </div>`;
     }).join("");
 
+    STRATEGY_ACCURACY = d.strategy_accuracy || null;
+    renderAccuracyTab();
     if (WATCHLIST.length) renderStrategyTab(WATCHLIST[SELECTED_IDX]);
   } catch (e) {
     document.getElementById("finalTradesList").innerHTML = `<div class="ios-card ios-card-pad">${e.message}</div>`;
@@ -1590,18 +1891,70 @@ async function refreshDailyTradesLiveMarks() {
         if (mEl) mEl.textContent = fmtPx(mk);
         if (zEl && Number.isFinite(ent) && ent > 0) {
           const driftPct = ((mk - ent) / ent) * 100.0;
+          const slPx = parseNum(t.sl_px ?? t.sl_str);
+          const slHit = Number.isFinite(slPx) && slPx > 0 && ((t.suggested_side === "LONG" && mk <= slPx) || (t.suggested_side === "SHORT" && mk >= slPx));
           const chased = (t.suggested_side === "LONG" && driftPct > 0.6) || (t.suggested_side === "SHORT" && driftPct < -0.6);
-          zEl.textContent = chased ? `Chased (${driftPct >= 0 ? "+" : ""}${driftPct.toFixed(2)}%) — Wait Pullback` : `In Entry Zone (${driftPct >= 0 ? "+" : ""}${driftPct.toFixed(2)}%)`;
-          zEl.className = chased ? "r" : "g";
+          if (slHit) {
+            zEl.textContent = "STOPPED OUT LIVE — Skip";
+            zEl.className = "r";
+          } else {
+            zEl.textContent = chased ? `Chased (${driftPct >= 0 ? "+" : ""}${driftPct.toFixed(2)}%) — Wait Pullback` : `In Entry Zone (${driftPct >= 0 ? "+" : ""}${driftPct.toFixed(2)}%)`;
+            zEl.className = chased ? "r" : "g";
+          }
         }
       }
     } catch (e) {}
   }
 }
 
+async function refreshAppliedLiveTradesStatus() {
+  const list = loadAppliedTrades();
+  if (!list.length) return;
+  let changed = false;
+  for (const tr of list) {
+    if (tr.status !== "OPEN") continue;
+    try {
+      const r = await fetch(`https://api.india.delta.exchange/v2/tickers/${encodeURIComponent(tr.symbol)}`);
+      if (!r.ok) continue;
+      const j = await r.json();
+      const mk = Number((j.result || {}).mark_price || (j.result || {}).close);
+      if (!Number.isFinite(mk) || mk <= 0 || !Number.isFinite(tr.entry) || tr.entry <= 0) continue;
+      const flt = (((mk - tr.entry) / tr.entry) * (tr.side === "LONG" ? 1 : -1)) * 100.0;
+      tr.floating_pnl_pct = Number(flt.toFixed(2));
+      if (tr.tp1 > 0 && !tr.tp1_hit) {
+        if ((tr.side === "LONG" && mk >= tr.tp1) || (tr.side === "SHORT" && mk <= tr.tp1)) {
+          tr.tp1_hit = true;
+          tr.sl = tr.entry;
+          changed = true;
+        }
+      }
+      if ((tr.side === "LONG" && mk >= tr.tp) || (tr.side === "SHORT" && mk <= tr.tp)) {
+        tr.status = "WIN";
+        changed = true;
+      } else if ((tr.side === "LONG" && mk <= tr.sl) || (tr.side === "SHORT" && mk >= tr.sl)) {
+        tr.status = tr.tp1_hit ? "WIN" : "LOSS";
+        changed = true;
+      }
+      const pEl = document.getElementById("liveTrPnl_" + tr.id);
+      if (pEl) {
+        pEl.textContent = `${tr.floating_pnl_pct >= 0 ? "+" : ""}${tr.floating_pnl_pct.toFixed(2)}%`;
+        pEl.className = tr.floating_pnl_pct >= 0 ? "g" : "r";
+      }
+    } catch (e) {}
+  }
+  if (changed) {
+    saveAppliedTrades(list);
+    renderLiveTradesSection();
+  }
+}
+
 loadDashboard().then(() => {
   refreshDailyTradesLiveMarks();
-  setInterval(refreshDailyTradesLiveMarks, 3500);
+  refreshAppliedLiveTradesStatus();
+  setInterval(() => {
+    refreshDailyTradesLiveMarks();
+    refreshAppliedLiveTradesStatus();
+  }, 3500);
 });
 </script>
 </body>
