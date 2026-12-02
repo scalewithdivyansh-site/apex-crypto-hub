@@ -377,7 +377,7 @@
   <div class="ios-segmented">
     <button class="seg-btn active" onclick="switchTab('trades', this)">Trades</button>
     <button class="seg-btn" onclick="switchTab('chart', this)">Chart</button>
-    <button class="seg-btn" onclick="switchTab('strategies', this)">Winners</button>
+    <button class="seg-btn" onclick="switchTab('strategies', this)">Strategies</button>
     <button class="seg-btn" onclick="switchTab('accuracy', this)">Accuracy</button>
     <button class="seg-btn" onclick="switchTab('coins', this)">Coins</button>
   </div>
@@ -386,11 +386,16 @@
   <section id="tab-trades" class="tab-panel active">
     <div id="unifiedStatusBanner" class="status-banner">
       <div>
-        <div class="status-title" id="statusTitle">Checking Market...</div>
-        <div class="status-detail" id="statusDetail">Syncing live signals</div>
+        <div class="status-title" id="statusTitle">Checking Live News...</div>
+        <div class="status-detail" id="statusDetail">Syncing live crypto news &amp; strategies</div>
       </div>
       <span style="font-size:12px;font-weight:700;" id="kpiFgPill">F&amp;G: --</span>
     </div>
+
+    <details class="trade-details" id="liveNewsPanel">
+      <summary><span>Live Crypto News &amp; Market Impact (<span id="newsCountTag">0</span>)</span><span>▾</span></summary>
+      <div id="liveNewsFeedList" style="margin-top:8px;display:flex;flex-direction:column;gap:6px;"></div>
+    </details>
 
     <div class="wallet-strip">
       <div class="wallet-strip-top">
@@ -423,8 +428,8 @@
     </div>
 
     <div class="ios-sec-header">
-      <span>Today's Top Trades (#1–#3)</span>
-      <span>Quality Filtered</span>
+      <span>Live Signals (All Coins &amp; Strategies)</span>
+      <span>No Backtest Limits</span>
     </div>
     <div id="finalTradesList" style="display:flex;flex-direction:column;gap:12px;"></div>
   </section>
@@ -490,8 +495,8 @@
   <!-- TAB 3: WINNING-ONLY STRATEGIES (0 LOSERS) -->
   <section id="tab-strategies" class="tab-panel">
     <div class="ios-sec-header">
-      <span>Winning Strategies Only — <span id="stratCoinHeader">--</span></span>
-      <span>PF &ge; 1.15 • Exp &gt; 0R</span>
+      <span>All Active Strategies — <span id="stratCoinHeader">--</span></span>
+      <span>Swing + Scalping • Live</span>
     </div>
     <div id="stratListCard" class="ios-card"></div>
   </section>
@@ -542,7 +547,7 @@
 <nav class="ios-tabbar">
   <button class="tabbar-item active" onclick="switchTab('trades', null, 0)"><span class="tab-icon">★</span><span>Trades</span></button>
   <button class="tabbar-item" onclick="switchTab('chart', null, 1)"><span class="tab-icon">📈</span><span>Chart</span></button>
-  <button class="tabbar-item" onclick="switchTab('strategies', null, 2)"><span class="tab-icon">⚡</span><span>Winners</span></button>
+  <button class="tabbar-item" onclick="switchTab('strategies', null, 2)"><span class="tab-icon">⚡</span><span>Strategies</span></button>
   <button class="tabbar-item" onclick="switchTab('accuracy', null, 3)"><span class="tab-icon">🎯</span><span>Accuracy</span></button>
   <button class="tabbar-item" onclick="switchTab('coins', null, 4)"><span class="tab-icon">📋</span><span>Coins</span></button>
 </nav>
@@ -951,6 +956,22 @@ function plotDynamicStrategyIndicators(tvBars, selectedStrats, item) {
     labels.push("20H Rally Breakout");
   }
 
+  if (types.has("SCALP_EMA9_VWAP")) {
+    const sE9 = tvChart.addLineSeries({ color: "#007AFF", lineWidth: 2, title: "9 EMA", priceLineVisible: false });
+    const sE21 = tvChart.addLineSeries({ color: "#FF9500", lineWidth: 2, title: "21 EMA", priceLineVisible: false });
+    const sVw = tvChart.addLineSeries({ color: "#AF52DE", lineWidth: 1.5, title: "24H VWAP", priceLineVisible: false });
+    sE9.setData(calcEMA(tvBars, 9)); sE21.setData(calcEMA(tvBars, 21)); sVw.setData(calcVWAP(tvBars, 24));
+    dynamicSeries.push(sE9, sE21, sVw);
+    labels.push("Scalp 9/21 EMA + VWAP");
+  }
+  if (types.has("SCALP_SQUEEZE") || types.has("SCALP_BB_RSI7")) {
+    const bb = calcBB(tvBars, 20, 2);
+    const sBu = tvChart.addLineSeries({ color: "#FF3B30", lineWidth: 1.5, lineStyle: 2, title: "BB Upper", priceLineVisible: false });
+    const sBl = tvChart.addLineSeries({ color: "#34C759", lineWidth: 1.5, lineStyle: 2, title: "BB Lower", priceLineVisible: false });
+    sBu.setData(bb.upper); sBl.setData(bb.lower);
+    dynamicSeries.push(sBu, sBl);
+    labels.push("Scalp BB(20,2)");
+  }
   document.getElementById("activePlotLabel").textContent = "Plot: " + (labels.join(" • ") || "Custom");
 }
 
@@ -1424,37 +1445,31 @@ function applyPickedStrategies() {
 }
 
 function renderStrategyTab(item) {
-  document.getElementById("stratCoinHeader").textContent = `${item.symbol} (${item.strategies_6m.length} Winners)`;
   const strats = item.strategies_6m || [];
+  document.getElementById("stratCoinHeader").textContent = `${item.symbol} (${strats.length} Active)`;
   document.getElementById("stratListCard").innerHTML = strats.map(s => {
     const sig = s.live_signal || "NEUTRAL";
     const cls = sig === "LONG" ? "long" : (sig === "SHORT" ? "short" : "neutral");
-    const newBadge = s.is_new_discovery ? `<span class="new-tag">NEW</span>` : "";
+    const styleBadge = s.style === "SCALP" ? `<span class="new-tag">SCALP</span>` : `<span class="rank-tag">SWING</span>`;
     return `
       <div class="ios-row-item">
         <div class="row-top">
-          <div style="font-weight:700;font-size:14.5px;">#${s.rank} ${s.name} ${newBadge} ${s.high_importance_30d ? `<span class="hi30-badge">★ 30D HIGH-PROFIT</span>` : ""}</div>
+          <div style="font-weight:700;font-size:14px;">#${s.rank} ${s.name} ${styleBadge}</div>
           <span class="side-pill ${cls}">${item.symbol}: ${sig}</span>
         </div>
         <div class="row-desc">${s.easy_how_it_works || ""}</div>
-        <div class="row-desc" style="color:#1C1C1E;"><strong>When to enter:</strong> ${s.when_to_enter || "Wait for confirmed 1H candle close aligned with this strategy's plotted indicator."}</div>
+        <div class="row-desc" style="color:#1C1C1E;"><strong>Trigger:</strong> ${s.when_to_enter || ""}</div>
+        ${sig !== "NEUTRAL" ? `
         <div class="row-stats">
-          <span>WR: <strong>${s.win_rate_6m}%</strong></span>
-          <span>PF: <strong>${s.pf_6m}</strong></span>
-          <span class="g">Net +${s.net_pct_6m}%</span>
-          <span>6M W/L: <strong>${s.wins_6m || 0}W / ${s.losses_6m || 0}L</strong></span>
-          <span>30d W/L: <strong>${s.wins_30d_oos || 0}W / ${s.losses_30d_oos || 0}L (${s.wr_30d_oos != null ? s.wr_30d_oos + "%" : "0%"}) • <span class="g">${s.net_30d_oos >= 0 ? "+" : ""}${s.net_30d_oos || 0}%</span></strong></span>
-          <span>Avg Win/Loss: <strong class="g">+${s.avg_win_pct_6m || 0}%</strong> / <strong class="r">-${s.avg_loss_pct_6m || 0}%</strong></span>
-          <span>Max DD: <strong class="r">-${s.max_dd_pct || 0}%</strong></span>
-          <span>Expectancy: <strong>${s.expectancy_r != null ? s.expectancy_r + "R" : "--"}</strong></span>
-          <span>BE/Timeout: <strong>${s.breakevens_6m || 0} BE / ${s.timeouts_6m || 0} T/O</strong></span>
-          <span>MFE/MAE: <strong>+${s.avg_mfe_pct || 0}% / -${s.avg_mae_pct || 0}%</strong></span>
-        </div>
+          <span>Entry: <strong>${fmtPx(s.entry_px)}</strong></span>
+          <span>SL: <strong class="r">${fmtPx(s.sl_px)}</strong></span>
+          <span>TP1: <strong>${fmtPx(s.tp1_px)}</strong></span>
+          <span>TP2: <strong class="g">${fmtPx(s.tp_px)}</strong></span>
+          <span>R:R: <strong>1:${s.rr_ratio}</strong></span>
+        </div>` : ""}
       </div>`;
   }).join("");
 }
-
-
 
 function updateWalletSummary() {
   const w = document.getElementById("walletInput")?.value || "500";
@@ -1670,7 +1685,7 @@ function renderAccuracyTab() {
             <span>Today: <strong>${s.today_total} setups</strong> (${s.today_wins}W/${s.today_losses}L/${s.today_open} Open • <span class="${tPnlCls}">${s.today_pnl_pct >= 0 ? "+" : ""}${s.today_pnl_pct}%</span>)</span>
           </div>
           <div class="row-stats" style="color:var(--ios-sec);font-size:11.5px;">
-            <span>Honest Backtest Avg (${s.bt_coins_qualified} coins): WR <strong>${s.bt_avg_wr}%</strong> • PF <strong>${s.bt_avg_pf}</strong> • Max DD <strong class="r">-${s.bt_avg_max_dd}%</strong> • Exp <strong>${s.bt_avg_exp_r}R</strong></span>
+            <span>Type: <strong>${s.style || "SWING"}</strong> • 30-Day Rule: Auto-replaced if in net loss after 30 days live</span>
           </div>
         </div>`;
     }).join("");
@@ -1749,12 +1764,30 @@ async function loadDashboard() {
 
     document.getElementById("updatedStamp").textContent = `Live • Synced ${d.updated_ist}`;
     const np = document.getElementById("newsPill");
-    if (d.news_guard.high_risk) { np.className = "ios-status-pill danger"; np.textContent = "News Risk Pause"; }
-    else { np.className = "ios-status-pill"; np.textContent = "News Guard Clear"; }
+    const ng = d.news_guard || {};
+    if (ng.regime === "MARKET_BREAK") { np.className = "ios-status-pill danger"; np.textContent = "News: Market Break"; }
+    else if (ng.regime === "FAST_MOMENTUM") { np.className = "ios-status-pill"; np.textContent = "News: Fast Momentum"; }
+    else { np.className = "ios-status-pill"; np.textContent = "News: Neutral"; }
+    const nList = ng.headlines || [];
+    const nCnt = document.getElementById("newsCountTag");
+    if (nCnt) nCnt.textContent = String(nList.length);
+    const nFeed = document.getElementById("liveNewsFeedList");
+    if (nFeed) {
+      nFeed.innerHTML = nList.length ? nList.map(h => {
+        const bCls = h.impact_code === "FAST_MOMENTUM" ? "long" : (h.impact_code === "MARKET_BREAK" ? "short" : "neutral");
+        return `<div class="proof-row" style="flex-direction:column;gap:4px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <span class="side-pill ${bCls}" style="font-size:10.5px;padding:2px 8px;">${h.impact_label}</span>
+            <span style="font-size:10.5px;color:var(--ios-sec);">${h.source} • ${h.age}</span>
+          </div>
+          <div style="font-size:12px;font-weight:600;color:#1C1C1E;">${h.title}</div>
+        </div>`;
+      }).join("") : `<div style="font-size:12px;color:var(--ios-sec);">No recent headlines fetched yet.</div>`;
+    }
 
     COIN_CHARTS = d.coin_charts || {};
     WATCHLIST = (d.qualified_coins || []).sort((a, b) => Number(b.win_prob || 0) - Number(a.win_prob || 0));
-    FINAL_TRADES = (d.final_confirmed_trades || []).slice(0, 3);
+    FINAL_TRADES = (d.final_confirmed_trades || []).slice(0, 10);
     BIG_RALLIES = d.big_rally_radar || [];
 
     const fgPill = document.getElementById("kpiFgPill");
