@@ -16,9 +16,12 @@ DATA_DIR.mkdir(exist_ok=True)
 JOURNAL_FILE = DATA_DIR / "journal.json"
 DASHBOARD_FILE = DATA_DIR / "dashboard.json"
 
-MAX_COINS_TO_SCAN = 120            # Scan all active crypto perpetuals on Delta Exchange (no turnover/ATR blocking)
-LOOKBACK_HOURS = 300               # ~12.5 days of 1H candles (fast live indicator & MTF zone computation, zero backtesting)
+MAX_COINS_TO_SCAN = 120            # All 120 active crypto perpetuals remain visible in All Coins
+MIN_TOP_SIGNAL_TURNOVER_USD = 5_000_000.0  # Smart Top-Signals Gate: >= $5M 24h turnover
+MIN_TOP_SIGNAL_ATR_PCT = 0.65      # Smart Top-Signals Gate: >= 0.65% 1H ATR volatility
+LOOKBACK_HOURS = 300               # ~12.5 days of 1H candles (fast live indicator & MTF zone computation)
 FEE_PER_SIDE = 0.00059             # Delta Exchange India: 0.05% taker + 18% GST
+MAKER_FEE_PER_SIDE = 0.000236      # Delta Exchange India: 0.02% maker + 18% GST
 SLIPPAGE = 0.0004                  # 4 bps base slippage
 ROUND_TRIP_COST = 2 * (FEE_PER_SIDE + SLIPPAGE)
 
@@ -316,6 +319,45 @@ def resample_tf(df: pd.DataFrame, bucket_sec: int) -> pd.DataFrame | None:
         return None
 
 
+def compute_4h_trend(df: pd.DataFrame) -> str:
+    df4 = resample_tf(df, 14400)
+    if df4 is None or len(df4) < 30:
+        return "NEUTRAL"
+    try:
+        c4 = df4["close"]
+        ema20_4h = c4.ewm(span=20, adjust=False).mean().iloc[-1]
+        ema50_4h = c4.ewm(span=min(50, len(c4)), adjust=False).mean().iloc[-1]
+        last_c = c4.iloc[-1]
+        if last_c > ema20_4h and ema20_4h >= ema50_4h:
+            return "BULL"
+        if last_c < ema20_4h and ema20_4h <= ema50_4h:
+            return "BEAR"
+        return "NEUTRAL"
+    except Exception:
+        return "NEUTRAL"
+
+
+def evaluate_btc_guard(ticker_map: dict) -> dict:
+    btc_sym = "BTCUSD" if "BTCUSD" in ticker_map else next((s for s in ticker_map if s.startswith("BTC")), None)
+    if not btc_sym:
+        return {"status": "NEUTRAL", "label": "BTC Guard: Neutral", "block_alt_longs": False, "block_alt_shorts": False, "btc_price": "--", "change_1h_pct": 0.0, "trend_4h": "NEUTRAL"}
+    df_btc = fetch_candles(btc_sym, hours=LOOKBACK_HOURS)
+    if df_btc is None or len(df_btc) < 40:
+        return {"status": "NEUTRAL", "label": "BTC Guard: Neutral", "block_alt_longs": False, "block_alt_shorts": False, "btc_price": fmt_price(ticker_map[btc_sym]["mark_price"]), "change_1h_pct": 0.0, "trend_4h": "NEUTRAL"}
+
+    t4h = compute_4h_trend(df_btc)
+    r = df_btc.iloc[-2]
+    prev = df_btc.iloc[-3]
+    c_now = safe_float(r["close"])
+    c_prev = safe_float(prev["close"], c_now)
+    chg_1h = round(((c_now - c_prev) / max(1e-9, c_prev)) * 100.0, 2)
+    if (t4h == "BEAR" and c_now < safe_float(r["ema50"])) or chg_1h <= -1.2:
+        return {"status": "BEAR_DUMP", "label": f"BTC Dump Guard ({chg_1h:+.2f}% 1H) — Alt LONGs Paused", "block_alt_longs": True, "block_alt_shorts": False, "btc_price": fmt_price(c_now), "change_1h_pct": chg_1h, "trend_4h": t4h}
+    if t4h == "BULL" and c_now > safe_float(r["ema50"]) and chg_1h >= 1.2:
+        return {"status": "BULL_BREAKOUT", "label": f"BTC Breakout Guard ({chg_1h:+.2f}% 1H) — Alt SHORTs Paused", "block_alt_longs": False, "block_alt_shorts": True, "btc_price": fmt_price(c_now), "change_1h_pct": chg_1h, "trend_4h": t4h}
+    return {"status": "NEUTRAL", "label": f"BTC Guard Clear ({t4h} 4H • {chg_1h:+.2f}% 1H)", "block_alt_longs": False, "block_alt_shorts": False, "btc_price": fmt_price(c_now), "change_1h_pct": chg_1h, "trend_4h": t4h}
+
+
 def detect_unmitigated_zones_for_tf(tf_df: pd.DataFrame, tf_label: str, priority: int, cur_px: float) -> list[dict]:
     if tf_df is None or len(tf_df) < 8:
         return []
@@ -476,8 +518,8 @@ ALL_STRATEGY_SPECS = [
      "Captures retail stop-hunt sweeps below 16H lows or above 16H highs that reclaim structure with RSI or MACD Divergence."),
     ("S4_PURE_PA_SR_PAT", "Pure Price Action + S/R & Patterns", "SWING", 4, "PURE_PA_SR_PAT", "PURE_PA_SR", 1.5, 3.0,
      "Trades multi-touch S/R, trendlines, and Engulfing/Pin Bar/Breakout candles confirmed by volume surge, ADX >= 20, and EMA 200."),
-    ("S5_MACD_VWAP_EMA8", "MACD + VWAP + RSI + 8 EMA Sniper", "SWING", 5, "MACD_VWAP_EMA8", "MACD_VWAP_EMA8", 1.3, 2.6,
-     "RSI turning up from <40 + MACD bullish cross + green close above VWAP & 8 EMA (reverse for Short), swing-wick SL and 300-pt BTC / scaled TP1."),
+    ("S5_MACD_VWAP_EMA8", "MACD + VWAP + RSI + 8 & 200 EMA Sniper", "SWING", 5, "MACD_VWAP_EMA8", "MACD_VWAP_EMA8", 1.3, 2.6,
+     "RSI turning up from <40 + MACD bullish cross + green close above VWAP, 8 EMA & 200 EMA (no LONG below 200 EMA; reverse for SHORT), swing-wick SL and 300-pt BTC / scaled TP1."),
     ("S6_BIG_MONEY_NEWS", "Big Money Flow + Live News Sniper", "SWING", 6, "BIG_MONEY_NEWS", "BIG_MONEY_NEWS", 1.3, 3.2,
      "Tracks 1.8x+ volume institutional displacement across VWAP & 21 EMA aligned with live Fast Momentum / Market Break news impact."),
     ("S7_CONFIRMED_RALLY", "Confirmed Big Rally Breakout", "SWING", 7, "CONFIRMED_BIG_RALLY", "CONFIRMED_BIG_RALLY", 1.4, 3.5,
@@ -574,8 +616,10 @@ def evaluate_all_signals_last_bar(df: pd.DataFrame, news: dict) -> dict[str, str
     macd_dn = (ml[i] < ms[i]) and any(ml[i - k] >= ms[i - k] for k in (1, 2, 3) if i - k >= 0)
     above_both = (c[i] > vw24[i]) and (c[i] > ema8[i])
     below_both = (c[i] < vw24[i]) and (c[i] < ema8[i])
-    s_macd = "LONG" if (rsi_min6 < 40 and rsi14[i] > rsi14[p] and macd_up and bull_c and above_both) else (
-        "SHORT" if (rsi_max6 > 60 and rsi14[i] < rsi14[p] and macd_dn and bear_c and below_both) else "NEUTRAL"
+    above_200 = c[i] > ema200[i]
+    below_200 = c[i] < ema200[i]
+    s_macd = "LONG" if (above_200 and rsi_min6 < 40 and rsi14[i] > rsi14[p] and macd_up and bull_c and above_both) else (
+        "SHORT" if (below_200 and rsi_max6 > 60 and rsi14[i] < rsi14[p] and macd_dn and bear_c and below_both) else "NEUTRAL"
     )
 
     # 2. S2: MTF S&D + OB/FVG + RSI Div
@@ -689,17 +733,20 @@ def evaluate_all_signals_last_bar(df: pd.DataFrame, news: dict) -> dict[str, str
 
 def compute_exact_strategy_levels(
     df: pd.DataFrame, st: dict, live_vote: str, cur_px: float, atr: float, sym: str, mtf_zones: list[dict]
-) -> tuple[float, float, float, float, float, str]:
+) -> tuple[float, float, float, float, float, float, str]:
     if cur_px <= 0 or atr <= 0 or live_vote not in ("LONG", "SHORT"):
-        return round(cur_px, 8), 0.0, 0.0, 0.0, 0.0, "Wait for confirmed strategy trigger."
+        return round(cur_px, 8), 0.0, 0.0, 0.0, 0.0, 0.0, "Wait for confirmed strategy trigger."
 
     i = len(df) - 2
     highs, lows = df["high"].values, df["low"].values
+    ema8 = float(df["ema8"].values[i])
+    ema9 = float(df["ema9"].values[i])
+    vw24 = float(df["vwap24"].values[i])
     s = 1 if live_vote == "LONG" else -1
     rc = st["rule_code"]
     is_scalp = st.get("style") == "SCALP"
 
-    # Tight structural swing-wick SL (tighter for scalping, structural for swing)
+    # Tight structural swing-wick SL
     look_bars = 3 if is_scalp else 6
     sw_lo = float(np.min(lows[max(0, i - look_bars + 1):i + 1]))
     sw_hi = float(np.max(highs[max(0, i - look_bars + 1):i + 1]))
@@ -709,21 +756,50 @@ def compute_exact_strategy_levels(
     if is_scalp:
         risk_d = max(atr * 0.55, min(atr * 1.5, raw_d))
         tp1_mult, tp2_mult = 1.3, max(2.1, st["rr_ratio"])
-        reason = f"Scalp Wick SL ({fmt_price(cur_px - risk_d if s == 1 else cur_px + risk_d)}) | Fast TP1 1:1.3 | TP2 1:{tp2_mult}"
     else:
         risk_d = max(atr * 0.70, min(atr * 2.4, raw_d))
         tp1_mult, tp2_mult = 1.6, max(2.4, st["rr_ratio"])
-        reason = f"{st['name']} SL ({fmt_price(cur_px - risk_d if s == 1 else cur_px + risk_d)}) | TP1 1:1.6 | TP2 1:{tp2_mult}"
 
     sl_px = (cur_px - risk_d) if s == 1 else (cur_px + risk_d)
+
+    # Exact Limit (Maker) Retest Entry Price:
+    # Retests VWAP / 8-9 EMA / MTF OB-FVG edge, clamped safely between current price and 40% toward SL
+    anchor = cur_px - (0.28 * risk_d) if s == 1 else cur_px + (0.28 * risk_d)
+    if rc in ("MACD_VWAP_EMA8", "VWAP_EMA9_SCALP", "EMA_RIBBON_SCALP"):
+        cand = ema8 if rc == "MACD_VWAP_EMA8" else ema9
+        if (s == 1 and sl_px < cand < cur_px) or (s == -1 and cur_px < cand < sl_px):
+            anchor = cand
+    elif rc == "MTF_SD_OB_FVG" and mtf_zones:
+        same_z = [z for z in mtf_zones if z["side"] == live_vote]
+        if same_z:
+            cand = same_z[0]["high"] if s == 1 else same_z[0]["low"]
+            if (s == 1 and sl_px < cand < cur_px) or (s == -1 and cur_px < cand < sl_px):
+                anchor = cand
+    elif rc in ("BIG_MONEY_NEWS", "APEX_MASTER"):
+        if (s == 1 and sl_px < vw24 < cur_px) or (s == -1 and cur_px < vw24 < sl_px):
+            anchor = vw24
+
+    # Clamp limit entry to at most 45% of SL distance so fills remain realistic
+    max_retest = 0.45 * risk_d
+    if s == 1:
+        limit_px = max(cur_px - max_retest, min(cur_px * 0.999, anchor))
+    else:
+        limit_px = min(cur_px + max_retest, max(cur_px * 1.001, anchor))
+
     if rc == "MACD_VWAP_EMA8" and sym.startswith("BTC"):
         tp1_d = max(300.0, risk_d * 1.2)
     else:
         tp1_d = risk_d * tp1_mult
     tp1_px = (cur_px + tp1_d) if s == 1 else max(1e-8, cur_px - tp1_d)
     tp2_px = (cur_px + risk_d * tp2_mult) if s == 1 else max(1e-8, cur_px - risk_d * tp2_mult)
-    rr = round(abs(tp2_px - cur_px) / max(1e-9, abs(cur_px - sl_px)), 2)
-    return round(cur_px, 8), round(sl_px, 8), round(tp1_px, 8), round(tp2_px, 8), rr, reason
+    rr = round(abs(tp2_px - limit_px) / max(1e-9, abs(limit_px - sl_px)), 2)
+
+    if is_scalp:
+        reason = f"Maker Limit {fmt_price(limit_px)} | Scalp SL {fmt_price(sl_px)} | TP1 1:1.3 | TP2 1:{rr}"
+    else:
+        reason = f"Maker Limit {fmt_price(limit_px)} | {st['name']} SL {fmt_price(sl_px)} | TP2 1:{rr}"
+
+    return round(cur_px, 8), round(limit_px, 8), round(sl_px, 8), round(tp1_px, 8), round(tp2_px, 8), rr, reason
 
 
 def build_when_to_enter_text(df: pd.DataFrame, st: dict) -> str:
@@ -736,7 +812,7 @@ def build_when_to_enter_text(df: pd.DataFrame, st: dict) -> str:
     if rc == "BB_RSI7_SCALP":
         return f"Scalp: wait for wick snap-back inside BB ({fmt_price(r['bb_l20'])} / {fmt_price(r['bb_u20'])}) with RSI(7) extreme."
     if rc == "MACD_VWAP_EMA8":
-        return f"Wait for 1H close over VWAP ({fmt_price(r['vwap24'])}) & 8 EMA ({fmt_price(r['ema8'])}) with RSI & MACD cross."
+        return f"Wait for 1H close above 200 EMA ({fmt_price(r['ema200'])}), VWAP ({fmt_price(r['vwap24'])}) & 8 EMA ({fmt_price(r['ema8'])}) with RSI & MACD cross (reverse below 200 EMA for Short)."
     if rc == "CONFIRMED_BIG_RALLY":
         return f"Wait for 20H breakout above {fmt_price(r['hi20'])} or below {fmt_price(r['lo20'])} with 1.5x+ vol & ADX >= 20."
     if rc == "SL_HUNT_SWEEP":
@@ -969,20 +1045,15 @@ def main():
     fg = fetch_fear_greed()
     news = fetch_live_news_filter()
     symbols, ticker_map = fetch_delta_universe(MAX_COINS_TO_SCAN)
+    btc_guard = evaluate_btc_guard(ticker_map)
 
-    # 1. Update live setups & run 30-day automatic replacement of any losing strategy
+    # Update any previously recorded trades & run 30-day check
     update_strategy_live_trades(journal, ticker_map)
     auto_replace_losing_strategies_30d(journal)
     active_pool = get_active_strategy_pool(journal)
 
     watchlist = []
     coin_charts = {}
-    today_str = today_ist_date_str()
-    open_strat_keys = {
-        (t.get("strategy_id"), t.get("symbol"))
-        for t in journal.get("strategy_live_trades", [])
-        if t.get("status") == "OPEN"
-    }
 
     for sym in symbols:
         df = fetch_candles(sym, LOOKBACK_HOURS)
@@ -999,15 +1070,17 @@ def main():
         cur_px = safe_float(entry_row["open"]) or tinfo["mark_price"]
         atr_val = safe_float(r["atr"])
         atr_pct = round((atr_val / max(1e-9, cur_px)) * 100.0, 2)
+        turnover_usd = round(safe_float(tinfo.get("turnover_usd")), 0)
         entry_ist = ts_to_ist_str(entry_ts)
         mtf_zones = extract_mtf_zones(df, cur_px)
+        trend_4h = compute_4h_trend(df)
 
         sig_map = evaluate_all_signals_last_bar(df, news)
         coin_strats = []
 
         for idx, st in enumerate(active_pool, start=1):
             live_vote = sig_map.get(st["rule_code"], "NEUTRAL")
-            s_entry, s_sl, s_tp1, s_tp2, s_rr, s_reason = compute_exact_strategy_levels(
+            s_entry, s_limit, s_sl, s_tp1, s_tp2, s_rr, s_reason = compute_exact_strategy_levels(
                 df, st, live_vote, cur_px, atr_val, sym, mtf_zones
             )
             coin_strats.append({
@@ -1022,6 +1095,8 @@ def main():
                 "sl_mult": st["sl_mult"],
                 "tp_mult": st["tp_mult"],
                 "entry_px": s_entry,
+                "limit_entry_px": s_limit,
+                "limit_entry_str": fmt_price(s_limit) if s_limit > 0 else "--",
                 "sl_px": s_sl,
                 "tp1_px": s_tp1,
                 "tp_px": s_tp2,
@@ -1031,38 +1106,6 @@ def main():
                 "when_to_enter": build_when_to_enter_text(df, st),
                 "live_signal": live_vote,
             })
-
-            # Record EVERY live LONG/SHORT signal for daily trade counting & 30-day live accuracy
-            if live_vote in ("LONG", "SHORT") and s_sl > 0 and s_tp2 > 0:
-                skey = (st["id"], sym)
-                if skey not in open_strat_keys:
-                    journal["strategy_live_trades"].append({
-                        "id": f"slive_{st['id']}_{sym}_{int(time.time())}",
-                        "strategy_id": st["id"],
-                        "strategy_name": st["name"],
-                        "style": st["style"],
-                        "symbol": sym,
-                        "side": live_vote,
-                        "entry": s_entry,
-                        "entry_str": fmt_price(s_entry),
-                        "sl": s_sl,
-                        "sl_str": fmt_price(s_sl),
-                        "tp1": s_tp1,
-                        "tp1_str": fmt_price(s_tp1),
-                        "tp": s_tp2,
-                        "tp_str": fmt_price(s_tp2),
-                        "mark_price": s_entry,
-                        "mark_str": fmt_price(s_entry),
-                        "tp1_hit": False,
-                        "opened_ts": int(time.time()),
-                        "opened_at": now_ist_str(),
-                        "opened_date": today_str,
-                        "status": "OPEN",
-                        "floating_pnl_pct": 0.0,
-                        "pnl_pct": 0.0,
-                        "level_reason": s_reason,
-                    })
-                    open_strat_keys.add(skey)
 
         long_list = [s for s in coin_strats if s["live_signal"] == "LONG"]
         short_list = [s for s in coin_strats if s["live_signal"] == "SHORT"]
@@ -1075,39 +1118,61 @@ def main():
 
         if agreeing:
             lead = agreeing[0]
+            limit_px = lead["limit_entry_px"]
             sl_px, tp1_px, tp_px, rr_ratio = lead["sl_px"], lead["tp1_px"], lead["tp_px"], lead["rr_ratio"]
+            lead_strat_id, lead_strat_name, lead_style = lead["id"], lead["name"], lead["style"]
             plan_notes = [lead["level_reason"]]
         else:
-            sl_px, tp1_px, tp_px, rr_ratio = 0.0, 0.0, 0.0, 0.0
+            limit_px, sl_px, tp1_px, tp_px, rr_ratio = 0.0, 0.0, 0.0, 0.0, 0.0
+            lead_strat_id, lead_strat_name, lead_style = coin_strats[0]["id"], coin_strats[0]["name"], coin_strats[0]["style"]
             plan_notes = []
 
-        margin_label, lev_str = compute_margin_and_leverage(cur_px, sl_px)
+        margin_label, lev_str = compute_margin_and_leverage(limit_px or cur_px, sl_px)
         agree_n = len(agreeing)
         total_w = len(coin_strats)
         cons_pct = round((agree_n / max(1, total_w)) * 100.0, 1)
+
+        # Smart Top-Signal Qualification (All 120 coins stay visible; Top Signals require $5M+ liquidity, >=0.65% ATR, BTC & 4H alignment)
+        is_btc = sym.startswith("BTC")
+        btc_ok = is_btc or not ((side == "LONG" and btc_guard["block_alt_longs"]) or (side == "SHORT" and btc_guard["block_alt_shorts"]))
+        trend_ok = (side == "LONG" and trend_4h != "BEAR") or (side == "SHORT" and trend_4h != "BULL")
+        top_signal_ok = bool(
+            side in ("LONG", "SHORT")
+            and turnover_usd >= MIN_TOP_SIGNAL_TURNOVER_USD
+            and atr_pct >= MIN_TOP_SIGNAL_ATR_PCT
+            and btc_ok
+            and trend_ok
+        )
 
         watchlist.append({
             "symbol": sym,
             "timeframe": "1H",
             "atr_pct": atr_pct,
-            "turnover_usd": round(safe_float(tinfo.get("turnover_usd")), 0),
+            "turnover_usd": turnover_usd,
+            "trend_4h": trend_4h,
+            "top_signal_ok": top_signal_ok,
             "price": fmt_price(tinfo["mark_price"]),
             "funding_pct": round(safe_float(tinfo.get("funding_rate")) * 100.0, 4),
             "suggested_side": side,
+            "lead_strategy_id": lead_strat_id,
+            "lead_strategy_name": lead_strat_name,
+            "lead_style": lead_style,
             "consensus_ratio": f"{agree_n}/{total_w}",
             "consensus_pct": cons_pct,
             "agree_count": agree_n,
             "total_strategies": total_w,
             "win_prob": cons_pct,
             "grade": "A+" if agree_n >= 3 else ("A" if agree_n >= 2 else ("B" if agree_n == 1 else "WAIT")),
-            "grade_label": f"{agree_n}/{total_w} Active ({side})" if side != "NEUTRAL" else "WAIT",
+            "grade_label": f"{agree_n}/{total_w} Active ({side}) • 4H {trend_4h}" if side != "NEUTRAL" else f"WAIT • 4H {trend_4h}",
             "entry_candle_ts": entry_ts,
             "entry_time_ist": entry_ist,
             "entry_px": round(cur_px, 8),
+            "limit_entry_px": round(limit_px, 8) if limit_px > 0 else 0.0,
             "sl_px": sl_px,
             "tp1_px": tp1_px,
             "tp_px": tp_px,
             "entry_str": fmt_price(cur_px),
+            "limit_entry_str": fmt_price(limit_px) if limit_px > 0 else "--",
             "sl_str": fmt_price(sl_px) if sl_px > 0 else "--",
             "tp1_str": fmt_price(tp1_px) if tp1_px > 0 else "--",
             "tp_str": fmt_price(tp_px) if tp_px > 0 else "--",
@@ -1124,21 +1189,19 @@ def main():
         })
         time.sleep(0.03)
 
-    # Sort active signals first (most agreeing strategies first), then by liquidity/turnover
-    watchlist.sort(key=lambda x: (x["suggested_side"] != "NEUTRAL", x["agree_count"], x["turnover_usd"]), reverse=True)
+    watchlist.sort(key=lambda x: (x["top_signal_ok"], x["suggested_side"] != "NEUTRAL", x["agree_count"], x["turnover_usd"]), reverse=True)
     for idx, c in enumerate(watchlist, start=1):
         c["rank"] = idx
 
-    final_trades = [c for c in watchlist if c["suggested_side"] in ("LONG", "SHORT")][:MAX_DAILY_FINAL_TRADES]
-    journal["strategy_live_trades"] = journal.get("strategy_live_trades", [])[-600:]
+    final_trades = [c for c in watchlist if c["top_signal_ok"]][:MAX_DAILY_FINAL_TRADES]
     save_journal(journal)
 
     strategy_accuracy = build_strategy_accuracy_report(journal, active_pool)
 
     market_status = {
-        "level": "PAUSED" if news["regime"] == "MARKET_BREAK" else ("READY" if news["regime"] == "FAST_MOMENTUM" else "CAUTION"),
+        "level": "PAUSED" if news["regime"] == "MARKET_BREAK" else ("CAUTION" if (btc_guard["block_alt_longs"] or btc_guard["block_alt_shorts"]) else "READY"),
         "title": news["regime_label"],
-        "detail": f"Live News: {news['fast_momentum_count']} Fast Momentum • {news['market_break_count']} Market Break • {news['neutral_count']} Neutral",
+        "detail": f"{btc_guard['label']} • News: {news['fast_momentum_count']} Fast / {news['market_break_count']} Break",
     }
 
     dashboard = {
@@ -1147,6 +1210,7 @@ def main():
         "scanned_coins": len(watchlist),
         "fear_greed": fg,
         "news_guard": news,
+        "btc_guard": btc_guard,
         "market_status": market_status,
         "active_trades": [],
         "coin_charts": coin_charts,
@@ -1161,7 +1225,7 @@ def main():
         },
     }
     DASHBOARD_FILE.write_text(json.dumps(dashboard, indent=2, default=_json_default), encoding="utf-8")
-    print(f"Done. Active Strategies: {len(active_pool)} | All Coins: {len(watchlist)} | Live Trades: {len(final_trades)} | News: {news['regime']}")
+    print(f"Done. Active Strategies: {len(active_pool)} | All Coins: {len(watchlist)} | Top Signals ($5M+ & BTC/4H): {len(final_trades)} | News: {news['regime']}")
 
 
 if __name__ == "__main__":
