@@ -428,8 +428,8 @@
     </div>
 
     <div class="ios-sec-header">
-      <span>Live Signals (All Coins &amp; Strategies)</span>
-      <span>No Backtest Limits</span>
+      <span>Top Signals ($5M+ Liq • BTC &amp; 4H Aligned)</span>
+      <span>Maker Limit Entries</span>
     </div>
     <div id="finalTradesList" style="display:flex;flex-direction:column;gap:12px;"></div>
   </section>
@@ -522,11 +522,15 @@
     </div>
     <div id="accDailyLogCard" class="ios-card"></div>
 
-    <div class="ios-sec-header">
-      <span>Recorded Live Trade Setups</span>
-      <select id="accStratFilter" class="ios-select" style="padding:4px 8px;font-size:11.5px;" onchange="renderAccuracySetupsLog()">
-        <option value="ALL">All 7 Strategies</option>
-      </select>
+    <div class="ios-sec-header" style="flex-wrap:wrap;gap:6px;">
+      <span>Recorded Applied Trades (Permanent)</span>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <button class="ios-btn-sm" style="padding:4px 8px;font-size:11px;" onclick="exportAppliedTradesBackup()">Backup JSON</button>
+        <label class="ios-btn-sm" style="padding:4px 8px;font-size:11px;cursor:pointer;">Restore<input type="file" accept=".json" style="display:none;" onchange="importAppliedTradesBackup(event)" /></label>
+        <select id="accStratFilter" class="ios-select" style="padding:4px 8px;font-size:11.5px;" onchange="renderAccuracySetupsLog()">
+          <option value="ALL">All Active Strategies</option>
+        </select>
+      </div>
     </div>
     <div id="accSetupsCard" class="ios-card"></div>
   </section>
@@ -601,66 +605,85 @@ function loadAppliedTrades() {
 }
 
 function saveAppliedTrades(arr) {
-  try { localStorage.setItem("apex_applied_live_trades", JSON.stringify(arr.slice(-50))); } catch (e) {}
+  try { localStorage.setItem("apex_applied_live_trades", JSON.stringify(arr)); } catch (e) {}
 }
 
 function getAllLiveTrades() {
-  const local = loadAppliedTrades();
-  const map = new Map();
-  (BACKEND_ACTIVE_TRADES || []).forEach(tr => {
-    const id = tr.id || ("bk_" + tr.symbol + "_" + tr.side);
-    map.set(tr.symbol, { ...tr, id, source: "auto" });
-  });
-  local.forEach(tr => {
-    map.set(tr.symbol, { ...tr, source: "applied" });
-  });
-  return Array.from(map.values());
+  const local = loadAppliedTrades().filter(tr => !tr.hidden_from_live);
+  const out = [];
+  local.forEach(tr => out.push({ ...tr, source: "applied" }));
+  return out;
 }
 
 function isTradeApplied(symbol) {
   return loadAppliedTrades().some(t => t.symbol === symbol && t.status === "OPEN");
 }
 
+function getTodayDateLabel() {
+  return new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+}
+
 function applyTradeObject(obj) {
   if (!obj || !obj.symbol || !obj.side || obj.side === "NEUTRAL") return false;
   const list = loadAppliedTrades();
-  const existingIdx = list.findIndex(t => t.symbol === obj.symbol && t.status === "OPEN");
+  const nowMs = Date.now();
+  const recentDup = list.find(t => t.symbol === obj.symbol && t.strategy_id === obj.strategy_id && (nowMs - Number(t.applied_ms || 0)) < 5000);
+  if (recentDup) return true;
+  const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   const rec = {
     id: "live_" + obj.symbol + "_" + Date.now(),
+    strategy_id: obj.strategy_id || "S1_APEX_MASTER",
+    strategy_name: obj.strategy_name || "Applied Strategy",
+    style: obj.style || "SWING",
     symbol: obj.symbol,
     side: obj.side,
     entry: Number(obj.entry),
+    entry_str: fmtPx(obj.entry),
     sl: Number(obj.sl),
+    sl_str: fmtPx(obj.sl),
     tp1: Number(obj.tp1 || 0),
+    tp1_str: obj.tp1 > 0 ? fmtPx(obj.tp1) : "--",
     tp: Number(obj.tp),
+    tp_str: fmtPx(obj.tp),
+    mark_price: Number(obj.entry),
+    mark_str: fmtPx(obj.entry),
     tp1_hit: false,
     status: "OPEN",
     floating_pnl_pct: 0.0,
+    pnl_pct: 0.0,
     leverage_str: obj.leverage_str || "3x",
     level_reason: obj.level_reason || `${obj.symbol} ${obj.side} Applied Live Trade`,
-    applied_at: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    opened_date: getTodayDateLabel(),
+    opened_at: getTodayDateLabel() + ", " + nowStr,
+    applied_at: nowStr,
+    applied_ms: nowMs,
+    hidden_from_live: false,
     entry_candle_ts: obj.entry_candle_ts || Math.floor(Date.now() / 1000),
   };
-  if (existingIdx >= 0) list[existingIdx] = rec;
-  else list.unshift(rec);
+  list.unshift(rec);
   saveAppliedTrades(list);
   renderLiveTradesSection();
   renderFinalTradesCards();
+  renderAccuracyTab();
   return true;
 }
 
 function applyDailyTrade(idx, btnEl) {
   const t = FINAL_TRADES[idx];
   if (!t) return;
+  const useEntry = parseNum(t.limit_entry_px) > 0 ? parseNum(t.limit_entry_px) : parseNum(t.entry_px ?? t.entry_str);
   const ok = applyTradeObject({
+    strategy_id: t.lead_strategy_id || "S1_APEX_MASTER",
+    strategy_name: t.lead_strategy_name || "Top Signal Strategy",
+    style: t.lead_style || "SWING",
     symbol: t.symbol,
     side: t.suggested_side,
-    entry: parseNum(t.entry_px ?? t.entry_str),
+    entry: useEntry,
     sl: parseNum(t.sl_px ?? t.sl_str),
     tp1: parseNum(t.tp1_px ?? t.tp1_str),
     tp: parseNum(t.tp_px ?? t.tp_str),
     leverage_str: t.leverage_str,
-    level_reason: (t.plan_notes && t.plan_notes[0]) || t.grade_label || "Daily Trade Setup",
+    level_reason: (t.plan_notes && t.plan_notes[0]) || t.grade_label || "Top Signal Setup",
     entry_candle_ts: t.entry_candle_ts,
   });
   if (ok && btnEl) {
@@ -671,10 +694,16 @@ function applyDailyTrade(idx, btnEl) {
 function applyCurrentChartTrade() {
   const item = WATCHLIST[SELECTED_IDX];
   if (!item || !currentActiveChartTrade || currentActiveChartTrade.side === "NEUTRAL") return;
+  const useEntry = (Number.isFinite(currentActiveChartTrade.limitEntry) && currentActiveChartTrade.limitEntry > 0)
+    ? currentActiveChartTrade.limitEntry
+    : currentActiveChartTrade.entry;
   const ok = applyTradeObject({
+    strategy_id: currentActiveChartTrade.strategyId || item.lead_strategy_id || "S1_APEX_MASTER",
+    strategy_name: currentActiveChartTrade.strategyName || item.lead_strategy_name || "Chart Strategy",
+    style: currentActiveChartTrade.style || item.lead_style || "SWING",
     symbol: item.symbol,
     side: currentActiveChartTrade.side,
-    entry: currentActiveChartTrade.entry,
+    entry: useEntry,
     sl: currentActiveChartTrade.sl,
     tp1: currentActiveChartTrade.tp1,
     tp: currentActiveChartTrade.tp,
@@ -690,15 +719,47 @@ function applyCurrentChartTrade() {
 }
 
 function closeAppliedLiveTrade(tradeId) {
-  const list = loadAppliedTrades().filter(t => t.id !== tradeId);
+  const list = loadAppliedTrades().map(t => (t.id === tradeId ? { ...t, hidden_from_live: true } : t));
   saveAppliedTrades(list);
   if (VIEWING_APPLIED_TRADE_ID === tradeId) VIEWING_APPLIED_TRADE_ID = null;
   renderLiveTradesSection();
   renderFinalTradesCards();
+  renderAccuracyTab();
+}
+
+function exportAppliedTradesBackup() {
+  const list = loadAppliedTrades();
+  const blob = new Blob([JSON.stringify(list, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "apex_applied_trades_backup.json";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function importAppliedTradesBackup(evt) {
+  const file = evt.target && evt.target.files && evt.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const imported = JSON.parse(String(reader.result || "[]"));
+      if (!Array.isArray(imported)) return;
+      const existing = loadAppliedTrades();
+      const byId = new Map(existing.map(t => [t.id, t]));
+      imported.forEach(t => { if (t && t.id && !byId.has(t.id)) byId.set(t.id, t); });
+      saveAppliedTrades(Array.from(byId.values()));
+      renderLiveTradesSection();
+      renderFinalTradesCards();
+      renderAccuracyTab();
+    } catch (e) {}
+  };
+  reader.readAsText(file);
 }
 
 function openAppliedTradeOnChart(tradeId) {
-  const all = getAllLiveTrades();
+  const all = loadAppliedTrades();
   const tr = all.find(t => t.id === tradeId);
   if (!tr) return;
   VIEWING_APPLIED_TRADE_ID = tr.id;
@@ -927,11 +988,11 @@ function plotDynamicStrategyIndicators(tvBars, selectedStrats, item) {
     dynamicSeries.push(sEma8, sVw);
     labels.push("8 EMA + 24H VWAP");
   }
-  if (types.has("PURE_PA_SR") || types.has("MASTER_CONFLUENCE")) {
-    const s200 = tvChart.addLineSeries({ color: "#FF9500", lineWidth: 1.5, lineStyle: 2, title: "EMA 200", priceLineVisible: false });
+  if (types.has("PURE_PA_SR") || types.has("MASTER_CONFLUENCE") || types.has("MACD_VWAP_EMA8")) {
+    const s200 = tvChart.addLineSeries({ color: "#FF9500", lineWidth: 2, lineStyle: 2, title: "200 EMA", priceLineVisible: false });
     s200.setData(calcEMA(tvBars, Math.min(200, tvBars.length)));
     dynamicSeries.push(s200);
-    labels.push("S/R + EMA 200");
+    labels.push("200 EMA");
   }
   if (types.has("MTF_ZONES") || types.has("MASTER_CONFLUENCE")) {
     labels.push("MTF 1D>4H>1H Zones");
@@ -1227,15 +1288,19 @@ function computeSelectedState(item) {
     agreeing = shortList;
   }
 
-  let entry = NaN, sl = NaN, tp1 = NaN, tp = NaN, levelReason = "";
+  let entry = NaN, limitEntry = NaN, sl = NaN, tp1 = NaN, tp = NaN, levelReason = "", strategyId = "", strategyName = "", style = "SWING";
   if (side !== "NEUTRAL" && agreeing.length > 0) {
     // Use the highest-priority agreeing strategy's exact structural Entry, SL, TP1, TP2 (never an indicator average!)
     const sortedAgree = [...agreeing].sort((a, b) => (a.category_priority || 9) - (b.category_priority || 9));
     const lead = sortedAgree[0];
     entry = parseNum(lead.entry_px);
+    limitEntry = parseNum(lead.limit_entry_px);
     sl = parseNum(lead.sl_px);
     tp1 = parseNum(lead.tp1_px);
     tp = parseNum(lead.tp_px);
+    strategyId = lead.id || "";
+    strategyName = lead.name || "";
+    style = lead.style || "SWING";
     levelReason = lead.level_reason || `${lead.name}: exact structural levels`;
     if (!Number.isFinite(entry) || entry <= 0) entry = parseNum(item.entry_px ?? item.entry_str ?? item.price);
     if (!Number.isFinite(sl) || sl <= 0) sl = parseNum(item.sl_px ?? item.sl_str);
@@ -1244,7 +1309,7 @@ function computeSelectedState(item) {
   }
 
   const triggerText = (picked[0] && picked[0].when_to_enter) || item.when_to_enter || "Wait for confirmed 1H strategy trigger.";
-  return { side, entry, sl, tp1, tp, picked, triggerText, levelReason };
+  return { side, entry, limitEntry, sl, tp1, tp, picked, triggerText, levelReason, strategyId, strategyName, style };
 }
 
 async function renderCurrentCoinChart() {
@@ -1280,7 +1345,7 @@ async function renderCurrentCoinChart() {
   startLiveStream(item.symbol);
 
   let st = computeSelectedState(item);
-  const appliedView = VIEWING_APPLIED_TRADE_ID ? getAllLiveTrades().find(t => t.id === VIEWING_APPLIED_TRADE_ID) : null;
+  const appliedView = VIEWING_APPLIED_TRADE_ID ? loadAppliedTrades().find(t => t.id === VIEWING_APPLIED_TRADE_ID) : null;
   const exitBtn = document.getElementById("exitAppliedViewBtn");
   const applyBtn = document.getElementById("chartApplyBtn");
   if (appliedView && appliedView.symbol === item.symbol) {
@@ -1306,7 +1371,7 @@ async function renderCurrentCoinChart() {
     }
   }
   plotDynamicStrategyIndicators(tvBars, st.picked, item);
-  currentActiveChartTrade = { side: st.side, entry: st.entry, sl: st.sl, tp1: st.tp1, tp: st.tp, levelReason: st.levelReason };
+  currentActiveChartTrade = { side: st.side, entry: st.entry, limitEntry: st.limitEntry, sl: st.sl, tp1: st.tp1, tp: st.tp, levelReason: st.levelReason, strategyId: st.strategyId, strategyName: st.strategyName, style: st.style };
 
   // Clear old Entry/SL/TP lines
   activePriceLines.forEach(pl => candleSeries.removePriceLine(pl));
@@ -1362,7 +1427,8 @@ async function renderCurrentCoinChart() {
     if (tp1El) tp1El.textContent = fmtPx(st.tp1);
     document.getElementById("cTp").textContent = fmtPx(st.tp);
 
-    if (Number.isFinite(st.entry) && st.entry > 0) activePriceLines.push(candleSeries.createPriceLine({ price: st.entry, color: "#007AFF", lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: "STRATEGY ENTRY" }));
+    if (Number.isFinite(st.limitEntry) && st.limitEntry > 0) activePriceLines.push(candleSeries.createPriceLine({ price: st.limitEntry, color: "#007AFF", lineWidth: 2, lineStyle: 0, axisLabelVisible: true, title: "LIMIT MAKER ENTRY" }));
+    else if (Number.isFinite(st.entry) && st.entry > 0) activePriceLines.push(candleSeries.createPriceLine({ price: st.entry, color: "#007AFF", lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: "STRATEGY ENTRY" }));
     if (Number.isFinite(st.sl) && st.sl > 0) activePriceLines.push(candleSeries.createPriceLine({ price: st.sl, color: "#FF3B30", lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: "STRATEGY SL" }));
     if (Number.isFinite(st.tp1) && st.tp1 > 0) activePriceLines.push(candleSeries.createPriceLine({ price: st.tp1, color: "#FF9500", lineWidth: 1.5, lineStyle: 3, axisLabelVisible: true, title: "TP1 (BE 40%)" }));
     if (Number.isFinite(st.tp) && st.tp > 0) activePriceLines.push(candleSeries.createPriceLine({ price: st.tp, color: "#34C759", lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: "STRATEGY TP2" }));
@@ -1587,7 +1653,7 @@ function renderFinalTradesCards() {
         </div>
 
         <div class="price-grid-4">
-          <div class="pg-box"><span>Entry</span><strong>${t.entry_str}</strong></div>
+          <div class="pg-box"><span>Maker Limit Entry (0.02%)</span><strong style="color:var(--ios-blue);">${t.limit_entry_str && t.limit_entry_str !== "--" ? t.limit_entry_str : t.entry_str}</strong></div>
           <div class="pg-box"><span>Stop-Loss</span><strong class="r">${t.sl_str}</strong></div>
           <div class="pg-box"><span>TP1 (Book 40% + BE)</span><strong style="color:var(--ios-orange);">${t.tp1_str || "--"}</strong></div>
           <div class="pg-box"><span>TP2 (Target 1:${t.rr_ratio})</span><strong class="g">${t.tp_str}</strong></div>
@@ -1647,9 +1713,79 @@ function renderFinalTradesCards() {
 }
 
 
+function buildAppliedAccuracyData() {
+  const applied = loadAppliedTrades();
+  const baseStrats = (STRATEGY_ACCURACY && STRATEGY_ACCURACY.strategies) ? STRATEGY_ACCURACY.strategies : [];
+  const todayStr = getTodayDateLabel();
+
+  const stratRows = baseStrats.map(st => {
+    const recs = applied.filter(t => t.strategy_id === st.id);
+    const openRecs = recs.filter(t => t.status === "OPEN");
+    const closedRecs = recs.filter(t => t.status === "WIN" || t.status === "LOSS" || t.status === "BE");
+    const wins = closedRecs.filter(t => t.status === "WIN").length;
+    const losses = closedRecs.filter(t => t.status === "LOSS").length;
+    const bes = closedRecs.filter(t => t.status === "BE").length;
+    const gW = closedRecs.reduce((a, t) => a + Math.max(0, Number(t.pnl_pct || 0)), 0);
+    const gL = closedRecs.reduce((a, t) => a + Math.abs(Math.min(0, Number(t.pnl_pct || 0))), 0);
+    const liveWr = closedRecs.length ? Number(((wins / closedRecs.length) * 100).toFixed(1)) : 0.0;
+    const livePf = gL > 0 ? Number((gW / gL).toFixed(2)) : (gW > 0 ? 9.99 : 0.0);
+    const liveNet = Number(closedRecs.reduce((a, t) => a + Number(t.pnl_pct || 0), 0).toFixed(2));
+    const todayRecs = recs.filter(t => t.opened_date === todayStr);
+    const todayOpen = todayRecs.filter(t => t.status === "OPEN").length;
+    const todayW = todayRecs.filter(t => t.status === "WIN").length;
+    const todayL = todayRecs.filter(t => t.status === "LOSS").length;
+    const todayPnl = Number(todayRecs.filter(t => t.status !== "OPEN").reduce((a, t) => a + Number(t.pnl_pct || 0), 0).toFixed(2));
+    const verdict = closedRecs.length < 5 ? "TESTING LIVE" : (liveNet >= 0 ? "PROVEN LIVE" : "AT RISK (30D SWAP)");
+    return {
+      ...st,
+      live_total: recs.length, live_open: openRecs.length, live_closed: closedRecs.length,
+      live_wins: wins, live_losses: losses, live_be: bes,
+      live_wr: liveWr, live_pf: livePf, live_net_pnl_pct: liveNet,
+      today_total: todayRecs.length, today_open: todayOpen, today_wins: todayW, today_losses: todayL, today_pnl_pct: todayPnl,
+      verdict,
+    };
+  });
+
+  const byDay = {};
+  applied.forEach(t => {
+    const dk = t.opened_date || todayStr;
+    if (!byDay[dk]) byDay[dk] = { date: dk, total: 0, open: 0, wins: 0, losses: 0, be: 0, pnl_pct: 0 };
+    byDay[dk].total += 1;
+    if (t.status === "OPEN") byDay[dk].open += 1;
+    else {
+      if (t.status === "WIN") byDay[dk].wins += 1;
+      else if (t.status === "LOSS") byDay[dk].losses += 1;
+      else byDay[dk].be += 1;
+      byDay[dk].pnl_pct += Number(t.pnl_pct || 0);
+    }
+  });
+  const dailyLog = Object.values(byDay).map(r => {
+    const cl = r.wins + r.losses + r.be;
+    return { ...r, wr: cl ? Number(((r.wins / cl) * 100).toFixed(1)) : 0, pnl_pct: Number(r.pnl_pct.toFixed(2)) };
+  });
+
+  const allClosed = applied.filter(t => t.status !== "OPEN");
+  const allWins = allClosed.filter(t => t.status === "WIN").length;
+  const todayAll = applied.filter(t => t.opened_date === todayStr);
+
+  return {
+    today_date: todayStr + " • Apply-Only",
+    summary: {
+      total_setups: applied.length,
+      total_open: applied.filter(t => t.status === "OPEN").length,
+      total_closed: allClosed.length,
+      live_wr: allClosed.length ? Number(((allWins / allClosed.length) * 100).toFixed(1)) : 0.0,
+      live_net_pnl_pct: Number(allClosed.reduce((a, t) => a + Number(t.pnl_pct || 0), 0).toFixed(2)),
+      today_setups: todayAll.length,
+    },
+    strategies: stratRows,
+    daily_log: dailyLog,
+    recent_setups: applied,
+  };
+}
+
 function renderAccuracyTab() {
-  const acc = STRATEGY_ACCURACY;
-  if (!acc) return;
+  const acc = buildAppliedAccuracyData();
   const sm = acc.summary || {};
   const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
   setTxt("accTotalSetups", `${sm.total_setups || 0} (${sm.total_open || 0} Open)`);
@@ -1661,13 +1797,13 @@ function renderAccuracyTab() {
     pnlEl.className = "kpi-val " + (p >= 0 ? "g" : "r");
   }
   setTxt("accTodaySetups", String(sm.today_setups || 0));
-  setTxt("accTodayDate", acc.today_date || "Daily Live");
+  setTxt("accTodayDate", acc.today_date || "Apply-Only");
 
   const strats = acc.strategies || [];
   const scEl = document.getElementById("accStrategiesCard");
   if (scEl) {
     scEl.innerHTML = strats.map((s, idx) => {
-      const vCls = s.verdict === "PROVEN LIVE" ? "long" : (s.verdict === "UNDERPERFORMING" ? "short" : "neutral");
+      const vCls = s.verdict === "PROVEN LIVE" ? "long" : (s.verdict.startsWith("AT RISK") ? "short" : "neutral");
       const pnlCls = Number(s.live_net_pnl_pct || 0) >= 0 ? "g" : "r";
       const tPnlCls = Number(s.today_pnl_pct || 0) >= 0 ? "g" : "r";
       return `
@@ -1677,15 +1813,12 @@ function renderAccuracyTab() {
             <span class="side-pill ${vCls}">${s.verdict}</span>
           </div>
           <div class="row-stats">
-            <span>Live WR: <strong>${s.live_wr}%</strong> (${s.live_wins}W/${s.live_losses}L/${s.live_be || 0}BE • ${s.live_open} Open)</span>
-            <span class="${pnlCls}">Live Net: ${s.live_net_pnl_pct >= 0 ? "+" : ""}${s.live_net_pnl_pct}%</span>
-            <span>Live PF: <strong>${s.live_pf}</strong></span>
+            <span>Applied Live WR: <strong>${s.live_wr}%</strong> (${s.live_wins}W/${s.live_losses}L/${s.live_be || 0}BE • ${s.live_open} Open)</span>
+            <span class="${pnlCls}">Net: ${s.live_net_pnl_pct >= 0 ? "+" : ""}${s.live_net_pnl_pct}%</span>
+            <span>PF: <strong>${s.live_pf}</strong></span>
           </div>
           <div class="row-stats" style="color:var(--ios-sec);font-size:11.5px;">
-            <span>Today: <strong>${s.today_total} setups</strong> (${s.today_wins}W/${s.today_losses}L/${s.today_open} Open • <span class="${tPnlCls}">${s.today_pnl_pct >= 0 ? "+" : ""}${s.today_pnl_pct}%</span>)</span>
-          </div>
-          <div class="row-stats" style="color:var(--ios-sec);font-size:11.5px;">
-            <span>Type: <strong>${s.style || "SWING"}</strong> • 30-Day Rule: Auto-replaced if in net loss after 30 days live</span>
+            <span>Today (Apply-Only): <strong>${s.today_total} trades</strong> (${s.today_wins}W/${s.today_losses}L/${s.today_open} Open • <span class="${tPnlCls}">${s.today_pnl_pct >= 0 ? "+" : ""}${s.today_pnl_pct}%</span>)</span>
           </div>
         </div>`;
     }).join("");
@@ -1701,31 +1834,31 @@ function renderAccuracyTab() {
           <span class="${r.pnl_pct >= 0 ? "g" : "r"}" style="font-weight:700;">${r.pnl_pct >= 0 ? "+" : ""}${r.pnl_pct}%</span>
         </div>
         <div class="row-stats" style="font-size:12px;color:var(--ios-sec);">
-          <span>Setups: <strong>${r.total}</strong></span>
+          <span>Applied Trades: <strong>${r.total}</strong></span>
           <span>Closed: <strong>${r.wins}W / ${r.losses}L / ${r.be || 0}BE</strong></span>
           <span>Open: <strong>${r.open}</strong></span>
           <span>Daily WR: <strong>${r.wr}%</strong></span>
         </div>
-      </div>`).join("") : `<div class="ios-card-pad" style="text-align:center;color:var(--ios-sec);font-size:12.5px;">Daily live data will populate automatically as strategies trigger live setups.</div>`;
+      </div>`).join("") : `<div class="ios-card-pad" style="text-align:center;color:var(--ios-sec);font-size:12.5px;">Tap <strong>Apply</strong> on any trade card or Live Chart to count it in Daily Trades &amp; Accuracy.</div>`;
   }
 
   const sel = document.getElementById("accStratFilter");
   if (sel) {
     const curVal = sel.value || "ALL";
-    sel.innerHTML = `<option value="ALL">All 7 Strategies</option>` + strats.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
+    sel.innerHTML = `<option value="ALL">All Active Strategies</option>` + strats.map(s => `<option value="${s.id}">${s.name}</option>`).join("");
     sel.value = curVal;
   }
   renderAccuracySetupsLog();
 }
 
 function renderAccuracySetupsLog() {
-  const acc = STRATEGY_ACCURACY;
+  const acc = buildAppliedAccuracyData();
   const el = document.getElementById("accSetupsCard");
-  if (!acc || !el) return;
+  if (!el) return;
   const filt = document.getElementById("accStratFilter")?.value || "ALL";
   const rows = (acc.recent_setups || []).filter(r => filt === "ALL" || r.strategy_id === filt);
   if (!rows.length) {
-    el.innerHTML = `<div class="ios-card-pad" style="text-align:center;color:var(--ios-sec);font-size:12.5px;">No live setups recorded yet for this filter. Run the scanner to begin recording daily live trades.</div>`;
+    el.innerHTML = `<div class="ios-card-pad" style="text-align:center;color:var(--ios-sec);font-size:12.5px;">No applied trades recorded yet. Tap <strong>Apply</strong> on any setup to start tracking.</div>`;
     return;
   }
   el.innerHTML = rows.slice(0, 60).map(r => {
@@ -1746,11 +1879,10 @@ function renderAccuracySetupsLog() {
           <span>SL: <strong class="r">${r.sl_str || fmtPx(r.sl)}</strong></span>
           <span>TP1: <strong>${r.tp1_str || fmtPx(r.tp1)}</strong></span>
           <span>TP2: <strong class="g">${r.tp_str || fmtPx(r.tp)}</strong></span>
-          <span>${isClosed ? "Exit" : "Mark"}: <strong>${isClosed ? (r.exit_str || fmtPx(r.exit_price)) : (r.mark_str || fmtPx(r.mark_price))}</strong></span>
         </div>
         <div class="row-top" style="font-size:11px;color:var(--ios-sec);">
-          <span>Opened: ${r.opened_at || r.opened_date || "--"}${r.closed_at ? " • Closed: " + r.closed_at : ""}</span>
-          <button class="ios-btn-sm" onclick="openCoinOnChart('${r.symbol}')">Open</button>
+          <span>Applied: ${r.opened_at || r.opened_date || "--"}</span>
+          <button class="ios-btn-sm primary" onclick="openAppliedTradeOnChart('${r.id}')">Open</button>
         </div>
       </div>`;
   }).join("");
@@ -1978,6 +2110,7 @@ async function refreshAppliedLiveTradesStatus() {
   if (changed) {
     saveAppliedTrades(list);
     renderLiveTradesSection();
+    renderAccuracyTab();
   }
 }
 
