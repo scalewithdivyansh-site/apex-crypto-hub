@@ -1,7 +1,15 @@
 {
   "trades": [],
   "strategy_live_trades": [],
-  "active_strategy_ids": [],
+  "active_strategy_ids": [
+    "S1_TREND_PULLBACK",
+    "S2_LIQ_SWEEP_RECLAIM",
+    "S3_MTF_OB_FVG_RETEST",
+    "S4_MACD_VWAP_PULLBACK",
+    "S5_SQUEEZE_EARLY_BREAK",
+    "S6_SCALP_EMA9_VWAP",
+    "S7_SCALP_BB_RSI7_SNAP"
+  ],
   "retired_strategies": [],
   "last_oi": {}
 }
