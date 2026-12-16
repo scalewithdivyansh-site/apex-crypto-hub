@@ -17,4 +17,20 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -r requirements.txt
-      - run: python scan_and_build.py --backtest --top ${{ github.event.inputs.top_coins }}
+      - name: Run 30D Backtest
+        run: |
+          if [ -f "scripts/scan_and_build.py" ]; then
+            SCRIPT="scripts/scan_and_build.py"
+          elif [ -f "scripts/build.py" ]; then
+            SCRIPT="scripts/build.py"
+          elif [ -f "build.py" ]; then
+            SCRIPT="build.py"
+          elif [ -f "scan_and_build.py" ]; then
+            SCRIPT="scan_and_build.py"
+          else
+            echo "Scanner script not found. Repo files:"
+            find . -maxdepth 2 -name "*.py"
+            exit 1
+          fi
+          echo "Using script: $SCRIPT"
+          python "$SCRIPT" --backtest --top ${{ github.event.inputs.top_coins }}
