@@ -1,0 +1,20 @@
+name: 30D Strategy Backtest
+
+on:
+  workflow_dispatch:
+    inputs:
+      top_coins:
+        description: "Number of top liquid crypto pairs to test"
+        required: false
+        default: "25"
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install -r requirements.txt
+      - run: python scan_and_build.py --backtest --top ${{ github.event.inputs.top_coins }}
