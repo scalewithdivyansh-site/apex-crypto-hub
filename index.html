@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-<title>APEX HQ — Anti-Chase Strategy Engine</title>
+<title>APEX HQ — High-Momentum Runner Engine</title>
 <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
 <style>
   :root {
     --ios-bg: #F2F2F7;
     --ios-card: #FFFFFF;
-    --ios-glass: rgba(255, 255, 255, 0.86);
+    --ios-glass: rgba(255, 255, 255, 0.88);
     --ios-sep: rgba(60, 60, 67, 0.12);
     --ios-label: #000000;
     --ios-sec: #6C6C70;
@@ -80,9 +80,9 @@
   .tab-panel.active { display: flex; }
 
   .ios-sec-header {
-    font-size: 12.5px; font-weight: 700; color: var(--ios-sec); text-transform: uppercase;
+    font-size: 12px; font-weight: 700; color: var(--ios-sec); text-transform: uppercase;
     letter-spacing: 0.4px; padding: 0 4px; margin: 4px 0 -6px;
-    display: flex; justify-content: space-between; align-items: center;
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
   }
 
   .ios-card { background: var(--ios-card); border-radius: var(--radius-card); box-shadow: 0 2px 12px rgba(0,0,0,0.04); overflow: hidden; }
@@ -145,6 +145,7 @@
   .new-tag { font-size: 10px; font-weight: 700; background: rgba(175, 82, 222, 0.14); color: var(--ios-purple); padding: 2px 6px; border-radius: 6px; }
   .g { color: var(--ios-green-txt); }
   .r { color: var(--ios-red); }
+  .p { color: var(--ios-purple); }
 
   .live-badge { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: var(--ios-label); background: rgba(52, 199, 89, 0.14); padding: 3px 9px; border-radius: 999px; }
   .live-dot { width: 7px; height: 7px; border-radius: 50%; background: #34C759; animation: pulseLive 1.4s infinite; }
@@ -176,6 +177,10 @@
     display: none; padding: 10px 14px; border-radius: 14px; font-size: 12.5px; font-weight: 700;
     background: var(--ios-red); color: #FFFFFF;
   }
+  .squeeze-bar {
+    display: none; padding: 9px 13px; border-radius: 13px; font-size: 12px; font-weight: 700;
+    background: rgba(175, 82, 222, 0.14); color: #6B21A8; border: 1px solid rgba(175, 82, 222, 0.35);
+  }
   .btc-guard-bar {
     padding: 9px 13px; border-radius: 13px; font-size: 12px; font-weight: 700;
     display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap;
@@ -187,6 +192,12 @@
   .corr-warn-bar {
     display: none; padding: 9px 13px; border-radius: 13px; font-size: 12px; font-weight: 600;
     background: rgba(255, 149, 0, 0.14); color: #9A3412; border: 1px solid rgba(255, 149, 0, 0.35);
+  }
+  .toast-bar {
+    position: fixed; bottom: 86px; left: 50%; transform: translateX(-50%); z-index: 12000;
+    background: #1C1C1E; color: #FFFFFF; padding: 10px 16px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 600; box-shadow: 0 6px 20px rgba(0,0,0,0.22);
+    display: none; max-width: 90vw; text-align: center;
   }
   .session-pill {
     font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
@@ -206,7 +217,7 @@
   }
   .stage-track { height: 7px; background: rgba(0,0,0,0.08); border-radius: 999px; overflow: hidden; }
   .stage-fill { height: 100%; background: linear-gradient(90deg, var(--ios-blue), var(--ios-green)); border-radius: 999px; }
-  .stage-labels { display: flex; justify-content: space-between; font-size: 10.5px; font-weight: 600; color: var(--ios-sec); }
+  .stage-labels { display: flex; justify-content: space-between; font-size: 10px; font-weight: 600; color: var(--ios-sec); flex-wrap: wrap; gap: 4px; }
   .eq-svg { width: 100%; height: 90px; display: block; }
 
   .status-banner {
@@ -232,16 +243,18 @@
   .grade-pill.b { background: var(--ios-fill); color: var(--ios-sec); }
   .chk-badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 8px; background: rgba(52, 199, 89, 0.14); color: var(--ios-green-txt); }
   .ext-badge { font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 8px; background: #EEF2FF; color: #3730A3; }
+  .rs-badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 8px; background: rgba(175, 82, 222, 0.14); color: var(--ios-purple); }
 
-  .price-grid-4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-  .pg-box { background: #F7F7FA; border-radius: 12px; padding: 10px 12px; }
-  .pg-box span { display: block; font-size: 11px; color: var(--ios-sec); font-weight: 600; }
-  .pg-box strong { display: block; font-size: 15px; font-weight: 700; margin-top: 2px; }
+  .price-grid-5 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  @media (min-width: 640px) { .price-grid-5 { grid-template-columns: repeat(5, 1fr); } }
+  .pg-box { background: #F7F7FA; border-radius: 12px; padding: 9px 11px; }
+  .pg-box span { display: block; font-size: 10.5px; color: var(--ios-sec); font-weight: 600; }
+  .pg-box strong { display: block; font-size: 14.5px; font-weight: 700; margin-top: 2px; }
 
   .order-summary-strip {
     background: #F4F8FF; border-radius: 12px; padding: 9px 12px;
     display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px;
-    font-size: 12.5px; font-weight: 600;
+    font-size: 12px; font-weight: 600;
   }
   .card-actions-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
 
@@ -273,7 +286,7 @@
   <div class="ios-nav-inner">
     <div>
       <h1 class="ios-title">APEX HQ</h1>
-      <div class="ios-sub" id="updatedStamp">Anti-Chase Pullback &amp; Sweep Engine</div>
+      <div class="ios-sub" id="updatedStamp">RS Momentum + 3-Tier Runner Engine</div>
     </div>
     <div style="display:flex;align-items:center;gap:6px;">
       <span id="sessionPill" class="session-pill">Session</span>
@@ -281,6 +294,8 @@
     </div>
   </div>
 </header>
+
+<div id="toastBar" class="toast-bar"></div>
 
 <main class="container">
   <div class="ios-segmented">
@@ -291,17 +306,19 @@
     <button class="seg-btn" onclick="switchTab('coins', this)">Coins</button>
   </div>
 
-  <!-- TAB 1: ANTI-CHASE TOP SIGNALS -->
+  <!-- TAB 1: TOP MOMENTUM & HIGH-WR TRADES -->
   <section id="tab-trades" class="tab-panel active">
     <div id="circuitBreakerBar" class="cb-bar"></div>
 
     <div id="unifiedStatusBanner" class="status-banner">
       <div>
         <div class="status-title" id="statusTitle">Checking Market Regime...</div>
-        <div class="status-detail" id="statusDetail">Syncing live crypto data &amp; guards</div>
+        <div class="status-detail" id="statusDetail">Syncing Tier-1 crypto leaders &amp; guards</div>
       </div>
       <span style="font-size:12px;font-weight:700;white-space:nowrap;" id="kpiFgPill">F&amp;G: --</span>
     </div>
+
+    <div id="squeezeGuardBar" class="squeeze-bar"></div>
 
     <div id="btcGuardBar" class="btc-guard-bar">
       <span id="btcGuardLabel">BTC Guard: Checking...</span>
@@ -336,13 +353,13 @@
     </div>
 
     <div id="activeTradesSec" style="display:none;flex-direction:column;gap:8px;">
-      <div class="ios-sec-header"><span>Live Applied Trades</span><span id="liveTradesCountTag">Live</span></div>
+      <div class="ios-sec-header"><span>Live Applied Trades (Max 2L / 2S Guard)</span><span id="liveTradesCountTag">Live</span></div>
       <div id="activeTradesList" style="display:flex;flex-direction:column;gap:8px;"></div>
     </div>
 
     <div class="ios-sec-header">
-      <span>Top Anti-Chase Signals (Max 2L / 2S)</span>
-      <span>Passive Maker Entries</span>
+      <span>Tier-1 Momentum Signals ($15M+ Vol | RS Leaders)</span>
+      <span>3-Tier Runner</span>
     </div>
     <div id="finalTradesList" style="display:flex;flex-direction:column;gap:12px;"></div>
   </section>
@@ -393,25 +410,25 @@
 
       <div id="activeLevelsBar" class="chart-levels-bar">
         <div class="lvl-box"><span>Direction</span><strong id="cDir">--</strong></div>
-        <div class="lvl-box"><span>Margin</span><strong id="cMargin" style="color:var(--ios-blue);">--</strong></div>
-        <div class="lvl-box"><span>Maker Entry</span><strong id="cEntry">--</strong></div>
+        <div class="lvl-box"><span>Maker Entry</span><strong id="cEntry" style="color:var(--ios-blue);">--</strong></div>
         <div class="lvl-box"><span>Stop-Loss</span><strong class="r" id="cSl">--</strong></div>
-        <div class="lvl-box"><span>TP1 (60%+BE)</span><strong style="color:var(--ios-orange);" id="cTp1">--</strong></div>
-        <div class="lvl-box"><span>TP2 Target</span><strong class="g" id="cTp">--</strong></div>
+        <div class="lvl-box"><span>TP1 (50%+BE)</span><strong style="color:var(--ios-orange);" id="cTp1">--</strong></div>
+        <div class="lvl-box"><span>TP2 (30%)</span><strong class="g" id="cTp">--</strong></div>
+        <div class="lvl-box"><span>TP3 Runner</span><strong class="p" id="cTp3">--</strong></div>
       </div>
     </div>
   </section>
 
-  <!-- TAB 3: ACTIVE ORTHOGONAL STRATEGIES -->
+  <!-- TAB 3: ACTIVE STRATEGIES -->
   <section id="tab-strategies" class="tab-panel">
     <div class="ios-sec-header">
-      <span>Active Anti-Chase Strategies | <span id="stratCoinHeader">--</span></span>
-      <span>30D Coin Backtest</span>
+      <span>Active Strategies | <span id="stratCoinHeader">--</span></span>
+      <span>60D Coin Backtest</span>
     </div>
     <div id="stratListCard" class="ios-card"></div>
   </section>
 
-  <!-- TAB 4: LIVE & BACKTEST ACCURACY -->
+  <!-- TAB 4: ACCURACY & 60D BACKTEST -->
   <section id="tab-accuracy" class="tab-panel">
     <div class="kpi-grid">
       <div class="kpi-tile"><div class="kpi-lbl">Applied Trades</div><div class="kpi-val" id="accTotalSetups">0</div></div>
@@ -421,7 +438,7 @@
     </div>
 
     <div class="ios-sec-header">
-      <span id="accStratCountHdr">Active Strategies | Live vs 30D Backtest</span>
+      <span id="accStratCountHdr">Active Strategies | Live vs 60D Backtest</span>
       <span id="accTodayDate">Apply-Only</span>
     </div>
     <div id="accStrategiesCard" class="ios-card"></div>
@@ -453,7 +470,7 @@
       <div id="mutedFamNote" style="font-size:11.5px;color:var(--ios-red);font-weight:600;margin-top:8px;"></div>
     </div>
 
-    <div class="ios-sec-header"><span>All Clean Crypto Coins Ranked by Setup Score</span><span>No Stocks / No Dead Volume</span></div>
+    <div class="ios-sec-header"><span>All Clean Crypto Coins Ranked by Momentum &amp; Quality</span><span>RS vs BTC</span></div>
     <div id="allCoinsCard" class="ios-card"></div>
   </section>
 </main>
@@ -510,8 +527,20 @@ let ACTIVE_TF = "1h";
 let USE_KELLY = true;
 let SHOW_LIQ_ZONES = true;
 let liveCvdUsd = 0;
+let toastTimer = null;
+
 const IST_OFFSET_SEC = 5.5 * 3600;
 const ROUND_TRIP_FEE_PCT = 0.00083; // Delta Maker (0.0236%) + Taker (0.059%)
+const MAX_OPEN_PER_DIRECTION = 2;   // Prevents correlated alt stacking across scans
+
+function showToast(msg) {
+  const el = document.getElementById("toastBar");
+  if (!el) return;
+  el.textContent = msg;
+  el.style.display = "block";
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { el.style.display = "none"; }, 3400);
+}
 
 function loadAppliedTrades() {
   try {
@@ -541,12 +570,25 @@ function applyTradeObject(obj) {
   if (!obj || !obj.symbol || !obj.side || obj.side === "NEUTRAL") return false;
   const list = loadAppliedTrades();
   const nowMs = Date.now();
-  const recentDup = list.find(t => t.symbol === obj.symbol && t.strategy_id === obj.strategy_id && (nowMs - Number(t.applied_ms || 0)) < 5000);
-  if (recentDup) return true;
+  const recentDup = list.find(t => t.symbol === obj.symbol && t.status === "OPEN");
+  if (recentDup) {
+    showToast(`${obj.symbol} is already open in Live Trades.`);
+    return true;
+  }
+
+  // Hard Correlation Guard: max 2 open applied trades in the same direction
+  const sameSideOpen = list.filter(t => t.status === "OPEN" && t.side === obj.side);
+  if (sameSideOpen.length >= MAX_OPEN_PER_DIRECTION) {
+    showToast(`Blocked: Max ${MAX_OPEN_PER_DIRECTION} open ${obj.side}s allowed (prevents correlated BTC wipeout). Close one first.`);
+    return false;
+  }
+
   const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  const tp2Val = Number(obj.tp);
+  const tp3Val = Number(obj.tp3 || 0) > 0 ? Number(obj.tp3) : tp2Val;
   const rec = {
     id: "live_" + obj.symbol + "_" + Date.now(),
-    strategy_id: obj.strategy_id || "S1_TREND_PULLBACK",
+    strategy_id: obj.strategy_id || "S1_RS_MOMENTUM_PULLBACK",
     strategy_name: obj.strategy_name || "Applied Strategy",
     style: obj.style || "SWING",
     symbol: obj.symbol,
@@ -558,11 +600,14 @@ function applyTradeObject(obj) {
     sl_str: fmtPx(obj.sl),
     tp1: Number(obj.tp1 || 0),
     tp1_str: obj.tp1 > 0 ? fmtPx(obj.tp1) : "--",
-    tp: Number(obj.tp),
-    tp_str: fmtPx(obj.tp),
+    tp: tp2Val,
+    tp_str: fmtPx(tp2Val),
+    tp3: tp3Val,
+    tp3_str: fmtPx(tp3Val),
     mark_price: Number(obj.entry),
     mark_str: fmtPx(obj.entry),
     tp1_hit: false,
+    tp2_hit: false,
     status: "OPEN",
     floating_pnl_pct: 0.0,
     pnl_pct: 0.0,
@@ -580,6 +625,7 @@ function applyTradeObject(obj) {
   renderLiveTradesSection();
   renderFinalTradesCards();
   renderAccuracyTab();
+  showToast(`Applied ${obj.symbol} ${obj.side} (3-Tier Runner Active)`);
   return true;
 }
 
@@ -588,7 +634,7 @@ function applyDailyTrade(idx, btnEl) {
   if (!t) return;
   const useEntry = parseNum(t.limit_entry_px) > 0 ? parseNum(t.limit_entry_px) : parseNum(t.entry_px ?? t.entry_str);
   const ok = applyTradeObject({
-    strategy_id: t.lead_strategy_id || "S1_TREND_PULLBACK",
+    strategy_id: t.lead_strategy_id || "S1_RS_MOMENTUM_PULLBACK",
     strategy_name: t.lead_strategy_name || "Top Signal Strategy",
     style: t.lead_style || "SWING",
     symbol: t.symbol,
@@ -597,6 +643,7 @@ function applyDailyTrade(idx, btnEl) {
     sl: parseNum(t.sl_px ?? t.sl_str),
     tp1: parseNum(t.tp1_px ?? t.tp1_str),
     tp: parseNum(t.tp_px ?? t.tp_str),
+    tp3: parseNum(t.tp3_px ?? t.tp3_str),
     leverage_str: t.leverage_str,
     level_reason: (t.plan_notes && t.plan_notes[0]) || t.grade_label || "Top Signal Setup",
     entry_candle_ts: t.entry_candle_ts,
@@ -611,7 +658,7 @@ function applyCurrentChartTrade() {
     ? currentActiveChartTrade.limitEntry
     : currentActiveChartTrade.entry;
   const ok = applyTradeObject({
-    strategy_id: currentActiveChartTrade.strategyId || item.lead_strategy_id || "S1_TREND_PULLBACK",
+    strategy_id: currentActiveChartTrade.strategyId || item.lead_strategy_id || "S1_RS_MOMENTUM_PULLBACK",
     strategy_name: currentActiveChartTrade.strategyName || item.lead_strategy_name || "Chart Strategy",
     style: currentActiveChartTrade.style || item.lead_style || "SWING",
     symbol: item.symbol,
@@ -620,6 +667,7 @@ function applyCurrentChartTrade() {
     sl: currentActiveChartTrade.sl,
     tp1: currentActiveChartTrade.tp1,
     tp: currentActiveChartTrade.tp,
+    tp3: currentActiveChartTrade.tp3,
     leverage_str: item.leverage_str,
     level_reason: currentActiveChartTrade.levelReason || "Chart Strategy Setup",
     entry_candle_ts: item.entry_candle_ts,
@@ -696,17 +744,19 @@ function renderLiveTradesSection() {
   if (!actSec) return;
   if (actList.length) {
     actSec.style.display = "flex";
-    if (countTag) countTag.textContent = `${actList.length} Live`;
+    const openL = actList.filter(t => t.status === "OPEN" && t.side === "LONG").length;
+    const openS = actList.filter(t => t.status === "OPEN" && t.side === "SHORT").length;
+    if (countTag) countTag.textContent = `${openL}L / ${openS}S Open`;
     document.getElementById("activeTradesList").innerHTML = actList.map(tr => {
       const pnl = Number(tr.status === "OPEN" ? tr.floating_pnl_pct : tr.pnl_pct) || 0;
-      const pctProg = tr.status === "WIN" ? 100 : (tr.status === "LOSS" ? 5 : (tr.tp1_hit ? 72 : Math.max(10, Math.min(55, 30 + pnl * 6))));
-      const statusTag = tr.status === "WIN" ? " | WIN" : (tr.status === "LOSS" ? " | SL HIT" : (tr.status === "BE" ? " | BE" : (tr.tp1_hit ? " | TP1 HIT (BE)" : " | LIVE")));
+      const pctProg = tr.status === "WIN" ? 100 : (tr.status === "LOSS" ? 5 : (tr.tp2_hit ? 85 : (tr.tp1_hit ? 62 : Math.max(10, Math.min(48, 28 + pnl * 6)))));
+      const statusTag = tr.status === "WIN" ? " | WIN" : (tr.status === "LOSS" ? " | SL HIT" : (tr.status === "BE" ? " | BE" : (tr.tp2_hit ? " | RUNNER LIVE" : (tr.tp1_hit ? " | TP1 HIT (BE)" : " | LIVE"))));
       return `
         <div class="active-trade-card" style="${tr.status === "WIN" ? "border-left-color:var(--ios-green);" : (tr.status === "LOSS" ? "border-left-color:var(--ios-red);" : "")}">
           <div class="trade-top">
             <div>
               <strong>${tr.symbol} (${tr.side})</strong>
-              <span style="font-size:11.5px;font-weight:700;color:${tr.status === "LOSS" ? "var(--ios-red)" : "var(--ios-blue)"};">${statusTag}</span>
+              <span style="font-size:11.5px;font-weight:700;color:${tr.status === "LOSS" ? "var(--ios-red)" : (tr.tp2_hit ? "var(--ios-purple)" : "var(--ios-blue)")};">${statusTag}</span>
             </div>
             <div style="display:flex;align-items:center;gap:6px;">
               <span id="liveTrPnl_${tr.id}" class="${pnl >= 0 ? "g" : "r"}" style="font-weight:700;">${pnl >= 0 ? "+" : ""}${pnl.toFixed(2)}%</span>
@@ -720,6 +770,7 @@ function renderLiveTradesSection() {
             <span>Entry ${fmtPx(tr.entry)}</span>
             <span>TP1 ${fmtPx(tr.tp1)}</span>
             <span>TP2 ${fmtPx(tr.tp)}</span>
+            <span>TP3 ${fmtPx(tr.tp3 || tr.tp)}</span>
           </div>
         </div>`;
     }).join("");
@@ -855,14 +906,14 @@ function plotDynamicStrategyIndicators(tvBars, selectedStrats) {
   const labels = [];
 
   if (types.has("MASTER_CONFLUENCE") || types.has("MACD_VWAP_EMA8") || types.has("SCALP_EMA9_VWAP")) {
-    const sEma9 = tvChart.addLineSeries({ color: "#007AFF", lineWidth: 2, title: "9 EMA", priceLineVisible: false });
+    const sEma8 = tvChart.addLineSeries({ color: "#007AFF", lineWidth: 2, title: "8 EMA", priceLineVisible: false });
     const sEma21 = tvChart.addLineSeries({ color: "#FF9500", lineWidth: 1.5, title: "21 EMA", priceLineVisible: false });
     const sVw = tvChart.addLineSeries({ color: "#AF52DE", lineWidth: 2, title: "24H VWAP", priceLineVisible: false });
-    sEma9.setData(calcEMA(tvBars, 9));
+    sEma8.setData(calcEMA(tvBars, 8));
     sEma21.setData(calcEMA(tvBars, 21));
     sVw.setData(calcVWAP(tvBars, 24));
-    dynamicSeries.push(sEma9, sEma21, sVw);
-    labels.push("9/21 EMA + VWAP");
+    dynamicSeries.push(sEma8, sEma21, sVw);
+    labels.push("8/21 EMA + VWAP");
   }
   if (types.has("MASTER_CONFLUENCE") || types.has("MACD_VWAP_EMA8") || types.has("PURE_PA_SR")) {
     const s200 = tvChart.addLineSeries({ color: "#64748B", lineWidth: 1.5, lineStyle: 2, title: "200 EMA", priceLineVisible: false });
@@ -872,22 +923,17 @@ function plotDynamicStrategyIndicators(tvBars, selectedStrats) {
   }
   if (types.has("CONFIRMED_BIG_RALLY")) {
     const d12 = calcDonchian(tvBars, 12);
+    const bb = calcBB(tvBars, 20, 2);
     const sHi = tvChart.addLineSeries({ color: "#34C759", lineWidth: 1.5, title: "12H Hi", priceLineVisible: false });
     const sLo = tvChart.addLineSeries({ color: "#FF3B30", lineWidth: 1.5, title: "12H Lo", priceLineVisible: false });
-    sHi.setData(d12.hi); sLo.setData(d12.lo);
-    dynamicSeries.push(sHi, sLo);
-    labels.push("12H Squeeze Range");
-  }
-  if (types.has("SCALP_BB_RSI7") || types.has("CONFIRMED_BIG_RALLY")) {
-    const bb = calcBB(tvBars, 20, 2);
-    const sBu = tvChart.addLineSeries({ color: "#FF3B30", lineWidth: 1.2, lineStyle: 2, title: "BB Upper", priceLineVisible: false });
-    const sBl = tvChart.addLineSeries({ color: "#34C759", lineWidth: 1.2, lineStyle: 2, title: "BB Lower", priceLineVisible: false });
-    sBu.setData(bb.upper); sBl.setData(bb.lower);
-    dynamicSeries.push(sBu, sBl);
-    labels.push("BB(20,2)");
+    const sBu = tvChart.addLineSeries({ color: "rgba(255,59,48,0.45)", lineWidth: 1, lineStyle: 2, title: "BB Upper", priceLineVisible: false });
+    const sBl = tvChart.addLineSeries({ color: "rgba(52,199,89,0.45)", lineWidth: 1, lineStyle: 2, title: "BB Lower", priceLineVisible: false });
+    sHi.setData(d12.hi); sLo.setData(d12.lo); sBu.setData(bb.upper); sBl.setData(bb.lower);
+    dynamicSeries.push(sHi, sLo, sBu, sBl);
+    labels.push("TTM Squeeze + 12H");
   }
   if (types.has("MTF_ZONES")) labels.push("MTF OB/FVG");
-  if (types.has("SL_HUNT")) labels.push("16H Liquidity Sweeps");
+  if (types.has("SL_HUNT")) labels.push("16H Sweeps");
 
   document.getElementById("activePlotLabel").textContent = "Plot: " + (labels.join(" | ") || "Custom");
 }
@@ -1133,22 +1179,23 @@ function computeSelectedState(item) {
   if (longList.length > shortList.length && longList.length > 0) { side = "LONG"; agreeing = longList; }
   else if (shortList.length > longList.length && shortList.length > 0) { side = "SHORT"; agreeing = shortList; }
 
-  let entry = NaN, limitEntry = NaN, sl = NaN, tp1 = NaN, tp = NaN, levelReason = "", strategyId = "", strategyName = "", style = "SWING";
+  let entry = NaN, limitEntry = NaN, sl = NaN, tp1 = NaN, tp = NaN, tp3 = NaN, levelReason = "", strategyId = "", strategyName = "", style = "SWING";
   if (side !== "NEUTRAL" && agreeing.length > 0) {
-    const sortedAgree = [...agreeing].sort((a, b) => (Number(b.pf_6m || 0) - Number(a.pf_6m || 0)) || ((a.category_priority || 9) - (b.category_priority || 9)));
+    const sortedAgree = [...agreeing].sort((a, b) => (Number(b.exp_r_60d || 0) - Number(a.exp_r_60d || 0)) || (Number(b.pf_6m || 0) - Number(a.pf_6m || 0)));
     const lead = sortedAgree[0];
     entry = parseNum(lead.entry_px);
     limitEntry = parseNum(lead.limit_entry_px);
     sl = parseNum(lead.sl_px);
     tp1 = parseNum(lead.tp1_px);
     tp = parseNum(lead.tp_px);
+    tp3 = parseNum(lead.tp3_px) || tp;
     strategyId = lead.id || "";
     strategyName = lead.name || "";
     style = lead.style || "SWING";
     levelReason = lead.level_reason || `${lead.name} structural levels`;
   }
   const triggerText = (picked[0] && picked[0].when_to_enter) || item.when_to_enter || "Wait for clean pullback trigger.";
-  return { side, entry, limitEntry, sl, tp1, tp, picked, triggerText, levelReason, strategyId, strategyName, style };
+  return { side, entry, limitEntry, sl, tp1, tp, tp3, picked, triggerText, levelReason, strategyId, strategyName, style };
 }
 
 async function renderCurrentCoinChart() {
@@ -1193,6 +1240,7 @@ async function renderCurrentCoinChart() {
       sl: parseNum(appliedView.sl),
       tp1: parseNum(appliedView.tp1),
       tp: parseNum(appliedView.tp),
+      tp3: parseNum(appliedView.tp3 || appliedView.tp),
       levelReason: `APPLIED TRADE (${appliedView.status}) | ${appliedView.level_reason || ""}`,
     };
     if (exitBtn) exitBtn.style.display = "inline-block";
@@ -1208,7 +1256,7 @@ async function renderCurrentCoinChart() {
     }
   }
   plotDynamicStrategyIndicators(tvBars, st.picked);
-  currentActiveChartTrade = { side: st.side, entry: st.entry, limitEntry: st.limitEntry, sl: st.sl, tp1: st.tp1, tp: st.tp, levelReason: st.levelReason, strategyId: st.strategyId, strategyName: st.strategyName, style: st.style };
+  currentActiveChartTrade = { side: st.side, entry: st.entry, limitEntry: st.limitEntry, sl: st.sl, tp1: st.tp1, tp: st.tp, tp3: st.tp3, levelReason: st.levelReason, strategyId: st.strategyId, strategyName: st.strategyName, style: st.style };
 
   activePriceLines.forEach(pl => candleSeries.removePriceLine(pl));
   activePriceLines = [];
@@ -1220,7 +1268,7 @@ async function renderCurrentCoinChart() {
       if (Number.isFinite(zp) && zp > 0) {
         activePriceLines.push(candleSeries.createPriceLine({
           price: zp,
-          color: z.side === "LONG" ? "rgba(21, 128, 61, 0.6)" : "rgba(255, 59, 48, 0.6)",
+          color: z.side === "LONG" ? "rgba(21, 128, 61, 0.58)" : "rgba(255, 59, 48, 0.58)",
           lineWidth: z.priority === 1 ? 2 : 1, lineStyle: 1, axisLabelVisible: true, title: z.label || (z.tf + " ZONE"),
         }));
       }
@@ -1251,16 +1299,17 @@ async function renderCurrentCoinChart() {
     if (basisEl) basisEl.textContent = st.levelReason || st.side;
     document.getElementById("cDir").textContent = st.side;
     document.getElementById("cDir").className = st.side === "LONG" ? "g" : "r";
-    document.getElementById("cMargin").textContent = item.leverage_str ? ("Iso " + item.leverage_str) : "Iso 3x";
     document.getElementById("cEntry").textContent = fmtPx(showEntry);
     document.getElementById("cSl").textContent = fmtPx(st.sl);
     document.getElementById("cTp1").textContent = fmtPx(st.tp1);
     document.getElementById("cTp").textContent = fmtPx(st.tp);
+    document.getElementById("cTp3").textContent = fmtPx(st.tp3);
 
     if (Number.isFinite(showEntry) && showEntry > 0) activePriceLines.push(candleSeries.createPriceLine({ price: showEntry, color: "#007AFF", lineWidth: 2, lineStyle: 0, axisLabelVisible: true, title: "MAKER ENTRY" }));
     if (Number.isFinite(st.sl) && st.sl > 0) activePriceLines.push(candleSeries.createPriceLine({ price: st.sl, color: "#FF3B30", lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: "STOP LOSS" }));
-    if (Number.isFinite(st.tp1) && st.tp1 > 0) activePriceLines.push(candleSeries.createPriceLine({ price: st.tp1, color: "#FF9500", lineWidth: 1.5, lineStyle: 3, axisLabelVisible: true, title: "TP1 (60% + BE)" }));
-    if (Number.isFinite(st.tp) && st.tp > 0) activePriceLines.push(candleSeries.createPriceLine({ price: st.tp, color: "#34C759", lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: "TP2 TARGET" }));
+    if (Number.isFinite(st.tp1) && st.tp1 > 0) activePriceLines.push(candleSeries.createPriceLine({ price: st.tp1, color: "#FF9500", lineWidth: 1.5, lineStyle: 3, axisLabelVisible: true, title: "TP1 (50%+BE)" }));
+    if (Number.isFinite(st.tp) && st.tp > 0) activePriceLines.push(candleSeries.createPriceLine({ price: st.tp, color: "#34C759", lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: "TP2 (30%)" }));
+    if (Number.isFinite(st.tp3) && st.tp3 > 0) activePriceLines.push(candleSeries.createPriceLine({ price: st.tp3, color: "#AF52DE", lineWidth: 2, lineStyle: 2, axisLabelVisible: true, title: "TP3 RUNNER (20%)" }));
 
     const rawEntryTs = item.entry_candle_ts ? normalizeUnixSec(item.entry_candle_ts) + IST_OFFSET_SEC : tvBars[tvBars.length - 1].time;
     const exactBar = tvBars.find(b => b.time === rawEntryTs) || tvBars[tvBars.length - 1];
@@ -1298,7 +1347,7 @@ function openStrategySheet() {
           <input type="checkbox" value="${s.id}" ${chk} />
           <div>
             <div style="font-weight:600;font-size:13.5px;">#${s.rank} ${s.name}</div>
-            <div style="font-size:11.5px;color:var(--ios-sec);">30D: WR ${s.win_rate_6m || 0}% | PF ${s.pf_6m || 0} | <span class="${netCls}">${Number(s.net_pct_6m || 0) >= 0 ? "+" : ""}${s.net_pct_6m || 0}%</span> (${s.wins_6m || 0}W/${s.losses_6m || 0}L)</div>
+            <div style="font-size:11.5px;color:var(--ios-sec);">60D: WR ${s.win_rate_6m || 0}% | PF ${s.pf_6m || 0} | Exp ${Number(s.exp_r_60d || 0) >= 0 ? "+" : ""}${s.exp_r_60d || 0}R | <span class="${netCls}">${Number(s.net_pct_6m || 0) >= 0 ? "+" : ""}${s.net_pct_6m || 0}%</span></div>
           </div>
         </div>
         <span class="side-pill ${cls}">${sig}</span>
@@ -1335,7 +1384,7 @@ function renderStrategyTab(item) {
   document.getElementById("stratListCard").innerHTML = strats.map(s => {
     const sig = s.live_signal || "NEUTRAL";
     const cls = sig === "LONG" ? "long" : (sig === "SHORT" ? "short" : "neutral");
-    const styleBadge = s.style === "SCALP" ? `<span class="new-tag">SCALP</span>` : `<span class="rank-tag">SWING</span>`;
+    const styleBadge = s.style === "MOMENTUM" ? `<span class="new-tag">MOMENTUM</span>` : `<span class="rank-tag">SWING</span>`;
     const netVal = Number(s.net_pct_6m || 0);
     return `
       <div class="ios-row-item">
@@ -1345,9 +1394,10 @@ function renderStrategyTab(item) {
         </div>
         <div class="row-desc">${s.easy_how_it_works || ""}</div>
         <div class="row-stats" style="font-size:11.5px;color:var(--ios-sec);">
-          <span>30D Backtest: <strong>${s.wins_6m || 0}W/${s.losses_6m || 0}L</strong></span>
+          <span>60D: <strong>${s.wins_6m || 0}W/${s.losses_6m || 0}L</strong></span>
           <span>WR: <strong>${s.win_rate_6m || 0}%</strong></span>
           <span>PF: <strong>${s.pf_6m || 0}</strong></span>
+          <span>Exp: <strong>${Number(s.exp_r_60d || 0) >= 0 ? "+" : ""}${s.exp_r_60d || 0}R</strong></span>
           <span class="${netVal >= 0 ? "g" : "r"}">Net: ${netVal >= 0 ? "+" : ""}${netVal}%</span>
         </div>
         <div class="row-desc" style="color:#1C1C1E;"><strong>Trigger:</strong> ${s.when_to_enter || ""}</div>
@@ -1357,7 +1407,7 @@ function renderStrategyTab(item) {
           <span>SL: <strong class="r">${fmtPx(s.sl_px)}</strong></span>
           <span>TP1: <strong>${fmtPx(s.tp1_px)}</strong></span>
           <span>TP2: <strong class="g">${fmtPx(s.tp_px)}</strong></span>
-          <span>R:R: <strong>1:${s.rr_ratio}</strong></span>
+          <span>TP3: <strong class="p">${fmtPx(s.tp3_px || s.tp_px)}</strong></span>
         </div>` : ""}
       </div>`;
   }).join("");
@@ -1398,23 +1448,28 @@ function saveRiskSettings() {
   renderFinalTradesCards();
 }
 
-function calcExactOrderAndMargin(entryPx, slPx, tpPx, side, levStr, setupScore) {
+function calcExactOrderAndMargin(entryPx, slPx, tp1Px, tp2Px, tp3Px, side, levStr, setupScore) {
   const wallet = parseFloat(document.getElementById("walletInput")?.value || "500") || 500;
   let riskPct = parseFloat(document.getElementById("riskPctInput")?.value || "1") || 1;
   if (CIRCUIT_BREAKER_TRIPPED) riskPct = Math.max(0.25, riskPct * 0.5);
   else if (USE_KELLY) {
     const sc = Number(setupScore || 65);
-    if (sc >= 78) riskPct = Math.min(2.0, riskPct * 1.25);
-    else if (sc < 58) riskPct = Math.max(0.4, riskPct * 0.65);
+    if (sc >= 80) riskPct = Math.min(2.0, riskPct * 1.25);
+    else if (sc < 60) riskPct = Math.max(0.4, riskPct * 0.70);
   }
   const riskUsd = wallet * (riskPct / 100.0);
   const slDistPct = (entryPx > 0 && slPx > 0) ? Math.abs(entryPx - slPx) / entryPx : 0.025;
-  const tpDistPct = (entryPx > 0 && tpPx > 0) ? Math.abs(tpPx - entryPx) / entryPx : 0.05;
   const lev = parseInt(String(levStr || "3").replace(/[^0-9]/g, ""), 10) || 3;
   const positionUsd = slDistPct > 0 ? Math.min(wallet * lev, riskUsd / slDistPct) : wallet;
   const marginUsd = positionUsd / lev;
   const feeUsd = positionUsd * ROUND_TRIP_FEE_PCT;
-  const netProfitUsd = Math.max(0, (positionUsd * tpDistPct) - feeUsd);
+
+  const d1 = (entryPx > 0 && tp1Px > 0) ? Math.abs(tp1Px - entryPx) / entryPx : slDistPct * 1.15;
+  const d2 = (entryPx > 0 && tp2Px > 0) ? Math.abs(tp2Px - entryPx) / entryPx : slDistPct * 2.3;
+  const d3 = (entryPx > 0 && tp3Px > 0) ? Math.abs(tp3Px - entryPx) / entryPx : slDistPct * 4.0;
+  const blendedPct = 0.50 * d1 + 0.30 * d2 + 0.20 * d3;
+  const netProfitUsd = Math.max(0, (positionUsd * blendedPct) - feeUsd);
+
   const liqBuffer = (1 / lev) * 0.88;
   const estLiqPx = entryPx > 0 ? (side === "SHORT" ? entryPx * (1 + liqBuffer) : Math.max(0, entryPx * (1 - liqBuffer))) : NaN;
 
@@ -1432,8 +1487,8 @@ function copyDeltaOrder(idx, btnEl) {
   const t = FINAL_TRADES[idx];
   if (!t) return;
   const useEnt = parseNum(t.limit_entry_px) > 0 ? parseNum(t.limit_entry_px) : parseNum(t.entry_px ?? t.entry_str);
-  const ps = calcExactOrderAndMargin(useEnt, parseNum(t.sl_px ?? t.sl_str), parseNum(t.tp_px ?? t.tp_str), t.suggested_side, t.leverage_str, t.win_prob);
-  const txt = `${t.symbol} ${t.suggested_side} | Iso ${ps.lev}x | Margin $${ps.marginUsd} (Size $${ps.positionUsd}) | Maker Limit: ${fmtPx(useEnt)} | SL: ${t.sl_str} | TP1 (60%+BE): ${t.tp1_str} | TP2: ${t.tp_str}`;
+  const ps = calcExactOrderAndMargin(useEnt, parseNum(t.sl_px ?? t.sl_str), parseNum(t.tp1_px ?? t.tp1_str), parseNum(t.tp_px ?? t.tp_str), parseNum(t.tp3_px ?? t.tp3_str), t.suggested_side, t.leverage_str, t.win_prob);
+  const txt = `${t.symbol} ${t.suggested_side} | Iso ${ps.lev}x | Margin $${ps.marginUsd} (Size $${ps.positionUsd}) | Maker Limit: ${fmtPx(useEnt)} | SL: ${t.sl_str} | TP1 (50%+BE): ${t.tp1_str} | TP2 (30%): ${t.tp_str} | TP3 Runner (20%): ${t.tp3_str}`;
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(txt).then(() => {
       if (btnEl) {
@@ -1449,15 +1504,16 @@ function renderFinalTradesCards() {
   const ftEl = document.getElementById("finalTradesList");
   if (!ftEl) return;
   if (!FINAL_TRADES.length) {
-    ftEl.innerHTML = `<div class="ios-card ios-card-pad" style="text-align:center;color:var(--ios-sec);line-height:1.5;"><strong>Cash is a Position.</strong><br>No clean non-chased pullback or sweep setups passed the 10-point filter right now.<br>Check <strong>Chart</strong> or <strong>Coins</strong> to see exact wait-to-enter levels.</div>`;
+    ftEl.innerHTML = `<div class="ios-card ios-card-pad" style="text-align:center;color:var(--ios-sec);line-height:1.5;"><strong>Cash is a Position.</strong><br>No Tier-1 momentum leader passed the anti-chase, RS, squeeze guard, and 60D expectancy gates right now.<br>Check <strong>Chart</strong> or <strong>Coins</strong> for wait-to-enter levels.</div>`;
     return;
   }
   ftEl.innerHTML = FINAL_TRADES.map((t, i) => {
     const cls = t.suggested_side === "LONG" ? "long" : "short";
     const useEnt = parseNum(t.limit_entry_px) > 0 ? parseNum(t.limit_entry_px) : parseNum(t.entry_px ?? t.entry_str);
-    const ps = calcExactOrderAndMargin(useEnt, parseNum(t.sl_px ?? t.sl_str), parseNum(t.tp_px ?? t.tp_str), t.suggested_side, t.leverage_str, t.win_prob);
+    const ps = calcExactOrderAndMargin(useEnt, parseNum(t.sl_px ?? t.sl_str), parseNum(t.tp1_px ?? t.tp1_str), parseNum(t.tp_px ?? t.tp_str), parseNum(t.tp3_px ?? t.tp3_str), t.suggested_side, t.leverage_str, t.win_prob);
     const gradeCls = t.grade === "A+" ? "" : (t.grade === "A" ? "a" : "b");
     const stepsHtml = (t.plan_steps || []).map(s => `<li>${s}</li>`).join("");
+    const rsStr = `RS ${Number(t.rs_6h || 0) >= 0 ? "+" : ""}${Number(t.rs_6h || 0).toFixed(1)}%`;
 
     return `
       <div class="trade-card">
@@ -1466,16 +1522,17 @@ function renderFinalTradesCards() {
             <span class="rank-tag">#${i + 1}</span> ${t.symbol}
             <span class="grade-pill ${gradeCls}">${t.grade}</span>
             <span class="chk-badge">✓ ${t.checklist_score || "8/10"}</span>
-            <span class="ext-badge">${t.ext_note || "Clean Pullback"}</span>
+            <span class="rs-badge">⚡ Mom ${t.momentum_score || 0} | ${rsStr}</span>
           </div>
           <span class="side-pill ${cls}">${t.suggested_side} | Score ${t.win_prob}</span>
         </div>
 
-        <div class="price-grid-4">
-          <div class="pg-box"><span>Passive Maker Limit</span><strong style="color:var(--ios-blue);">${fmtPx(useEnt)}</strong></div>
+        <div class="price-grid-5">
+          <div class="pg-box"><span>Post-Only Maker</span><strong style="color:var(--ios-blue);">${fmtPx(useEnt)}</strong></div>
           <div class="pg-box"><span>Stop-Loss</span><strong class="r">${t.sl_str}</strong></div>
-          <div class="pg-box"><span>TP1 (Book 60% + BE)</span><strong style="color:var(--ios-orange);">${t.tp1_str || "--"}</strong></div>
-          <div class="pg-box"><span>TP2 (Target 1:${t.rr_ratio})</span><strong class="g">${t.tp_str}</strong></div>
+          <div class="pg-box"><span>TP1 (50% + BE)</span><strong style="color:var(--ios-orange);">${t.tp1_str || "--"}</strong></div>
+          <div class="pg-box"><span>TP2 (Book 30%)</span><strong class="g">${t.tp_str}</strong></div>
+          <div class="pg-box"><span>TP3 Runner (20%)</span><strong class="p">${t.tp3_str || t.tp_str}</strong></div>
         </div>
 
         <div class="order-summary-strip" style="background:#F8FAFC;border:0.5px solid var(--ios-sep);">
@@ -1486,7 +1543,7 @@ function renderFinalTradesCards() {
         <div class="order-summary-strip">
           <span>Margin <strong>$${ps.marginUsd}</strong> <span style="color:var(--ios-blue);">(Iso ${ps.lev}x)</span></span>
           <span>Risk <strong>$${ps.riskUsd}</strong></span>
-          <span class="g">Est. TP2 <strong>+$${ps.netProfitUsd}</strong></span>
+          <span class="g">Blended Target <strong>+$${ps.netProfitUsd}</strong></span>
         </div>
 
         <div class="card-actions-3">
@@ -1496,8 +1553,8 @@ function renderFinalTradesCards() {
         </div>
 
         <details class="trade-details">
-          <summary><span>10-Point Checklist (${t.checklist_score || "8/10"}), 30D Backtest &amp; Plan</span><span>▾</span></summary>
-          <div class="why-high-box" style="margin-top:8px;"><strong>Setup Edge:</strong> ${t.why_prob_high || ""}</div>
+          <summary><span>10-Point Checklist (${t.checklist_score || "8/10"}), 60D Proof &amp; 3-Tier Plan</span><span>▾</span></summary>
+          <div class="why-high-box" style="margin-top:8px;"><strong>Why High Momentum + Edge:</strong> ${t.why_prob_high || ""}</div>
           <div class="chk-list">
             ${(t.trade_checklist || []).map(ch => `
               <div class="chk-row">
@@ -1506,24 +1563,25 @@ function renderFinalTradesCards() {
               </div>`).join("")}
           </div>
           ${(t.top_strats_proof && t.top_strats_proof.length) ? `
-            <div style="font-size:12px;font-weight:700;margin-top:10px;">Agreeing Strategies (30D Coin Backtest)</div>
+            <div style="font-size:12px;font-weight:700;margin-top:10px;">Agreeing Strategies (60D Backtest)</div>
             <div class="proof-box">
               ${t.top_strats_proof.map(sp => `
                 <div class="proof-row">
                   <strong>${sp.name}</strong>
-                  <span>WR ${sp.wr}% | PF ${sp.pf} | ${sp.trades} trades</span>
+                  <span>WR ${sp.wr}% | PF ${sp.pf} | Exp ${Number(sp.exp_r || 0) >= 0 ? "+" : ""}${sp.exp_r || 0}R | ${sp.trades}t</span>
                 </div>`).join("")}
             </div>` : ""}
-          <div style="font-size:12px;font-weight:700;margin-top:10px;">Execution Plan</div>
+          <div style="font-size:12px;font-weight:700;margin-top:10px;">3-Tier Execution Plan</div>
           <ol class="plan-step-list">${stepsHtml}</ol>
           <div class="wl-grid-2">
-            <div class="wl-box"><span>30-Day Backtest (W/L &amp; Net)</span><strong>${t.bt_summary_30d || "0W / 0L"}</strong></div>
-            <div class="wl-box"><span>Strategy Edge (PF &amp; WR)</span><strong>${t.bt_summary_6m || "--"}</strong></div>
+            <div class="wl-box"><span>60-Day Coin Backtest</span><strong>${t.bt_summary_30d || "0W / 0L"}</strong></div>
+            <div class="wl-box"><span>Expectancy &amp; Win Rate</span><strong>${t.bt_summary_6m || "--"}</strong></div>
           </div>
           <div class="meta-chips">
             <span class="meta-chip">Est. Liq: ${ps.estLiqStr}</span>
-            <span class="meta-chip">4H Trend: ${t.trend_4h || "--"}</span>
-            <span class="meta-chip">Candle: ${t.entry_time_ist || "--"}</span>
+            <span class="meta-chip">OI: $${((t.oi_usd || 0)/1e6).toFixed(1)}M</span>
+            <span class="meta-chip">Spread: ${Number(t.spread_pct || 0).toFixed(3)}%</span>
+            <span class="meta-chip">4H: ${t.trend_4h || "--"}</span>
           </div>
         </details>
       </div>`;
@@ -1617,7 +1675,7 @@ function renderAccuracyTab() {
   setTxt("accTodayDate", acc.today_date || "Apply-Only");
 
   const strats = acc.strategies || [];
-  setTxt("accStratCountHdr", `All ${strats.length} Active Strategies | Live vs 30D Backtest`);
+  setTxt("accStratCountHdr", `All ${strats.length} Active Strategies | Live vs 60D Backtest`);
   const scEl = document.getElementById("accStrategiesCard");
   if (scEl) {
     scEl.innerHTML = strats.map((s, idx) => {
@@ -1636,7 +1694,7 @@ function renderAccuracyTab() {
             <span>PF: <strong>${s.live_pf}</strong></span>
           </div>
           <div class="row-stats" style="color:var(--ios-sec);font-size:11.5px;">
-            <span>30D Market Backtest: <strong>${s.bt_trades || 0} trades</strong> | WR <strong>${s.bt_wr || 0}%</strong> | PF <strong>${s.bt_pf || 0}</strong> | <span class="${btCls}">${Number(s.bt_net_pct || 0) >= 0 ? "+" : ""}${s.bt_net_pct || 0}%</span></span>
+            <span>60D Tier-1 Backtest: <strong>${s.bt_trades || 0}t</strong> | WR <strong>${s.bt_wr || 0}%</strong> | PF <strong>${s.bt_pf || 0}</strong> | Exp <strong>${Number(s.bt_exp_r || 0) >= 0 ? "+" : ""}${s.bt_exp_r || 0}R</strong> | <span class="${btCls}">${Number(s.bt_net_pct || 0) >= 0 ? "+" : ""}${s.bt_net_pct || 0}%</span></span>
           </div>
         </div>`;
     }).join("");
@@ -1697,6 +1755,7 @@ function renderAccuracySetupsLog() {
           <span>SL: <strong class="r">${r.sl_str || fmtPx(r.sl)}</strong></span>
           <span>TP1: <strong>${r.tp1_str || fmtPx(r.tp1)}</strong></span>
           <span>TP2: <strong class="g">${r.tp_str || fmtPx(r.tp)}</strong></span>
+          <span>TP3: <strong class="p">${r.tp3_str || fmtPx(r.tp3 || r.tp)}</strong></span>
         </div>
         <div class="row-top" style="font-size:11px;color:var(--ios-sec);">
           <span>Applied: ${r.opened_at || r.opened_date || "--"}</span>
@@ -1738,7 +1797,7 @@ async function loadDashboard() {
 
     COIN_CHARTS = d.coin_charts || {};
     WATCHLIST = (d.qualified_coins || []);
-    FINAL_TRADES = (d.final_confirmed_trades || []).slice(0, 6);
+    FINAL_TRADES = (d.final_confirmed_trades || []).slice(0, 4);
 
     const fgPill = document.getElementById("kpiFgPill");
     if (fgPill && d.fear_greed) fgPill.textContent = `F&G: ${d.fear_greed.value}`;
@@ -1750,6 +1809,13 @@ async function loadDashboard() {
       banner.className = "status-banner" + (lvl === "paused" ? " paused" : (lvl === "caution" ? " caution" : ""));
       document.getElementById("statusTitle").textContent = ms.title || "Market Ready";
       document.getElementById("statusDetail").textContent = ms.detail || "";
+    }
+
+    const sqg = d.squeeze_guard || {};
+    const sqBar = document.getElementById("squeezeGuardBar");
+    if (sqBar) {
+      if (sqg.block_shorts || sqg.block_longs) { sqBar.style.display = "block"; sqBar.textContent = sqg.label; }
+      else { sqBar.style.display = "none"; }
     }
 
     const cb = d.circuit_breaker || {};
@@ -1784,7 +1850,7 @@ async function loadDashboard() {
     }
 
     const sel = document.getElementById("coinSelect");
-    sel.innerHTML = WATCHLIST.map((c, i) => `<option value="${i}">#${i + 1} ${c.symbol} (${c.suggested_side} | ${c.checklist_score || "0/10"})</option>`).join("");
+    sel.innerHTML = WATCHLIST.map((c, i) => `<option value="${i}">#${i + 1} ${c.symbol} (${c.suggested_side} | Mom ${c.momentum_score || 0})</option>`).join("");
     sel.value = String(SELECTED_IDX);
 
     renderLiveTradesSection();
@@ -1815,7 +1881,7 @@ async function loadDashboard() {
         <div class="ios-row-item" onclick="openCoinOnChart('${c.symbol}')" style="cursor:pointer;">
           <div class="row-top">
             <strong>#${idx + 1} ${c.symbol}</strong>
-            <span class="side-pill ${cls}">${side} | ${c.checklist_score || "0/10"} | 4H ${c.trend_4h || "--"}</span>
+            <span class="side-pill ${cls}">${side} | ${c.checklist_score || "0/10"} | RS ${Number(c.rs_6h || 0) >= 0 ? "+" : ""}${Number(c.rs_6h || 0).toFixed(1)}%</span>
           </div>
           <div class="row-desc">${c.why_prob_high || ""}</div>
         </div>`;
@@ -1846,7 +1912,7 @@ async function refreshDailyTradesLiveMarks() {
           const driftPct = ((mk - ent) / ent) * 100.0;
           const slPx = parseNum(t.sl_px ?? t.sl_str);
           const slHit = Number.isFinite(slPx) && slPx > 0 && ((t.suggested_side === "LONG" && mk <= slPx) || (t.suggested_side === "SHORT" && mk >= slPx));
-          const chased = (t.suggested_side === "LONG" && driftPct > 0.5) || (t.suggested_side === "SHORT" && driftPct < -0.5);
+          const chased = (t.suggested_side === "LONG" && driftPct > 0.45) || (t.suggested_side === "SHORT" && driftPct < -0.45);
           if (slHit) {
             zEl.textContent = "INVALIDATED (SL Hit) | Skip";
             zEl.className = "r";
@@ -1876,42 +1942,57 @@ async function refreshAppliedLiveTradesStatus() {
       if (!Number.isFinite(mk) || mk <= 0 || !Number.isFinite(tr.entry) || tr.entry <= 0) continue;
 
       const s = tr.side === "LONG" ? 1 : -1;
+      const tp3 = Number(tr.tp3 || tr.tp);
       const rawRet = ((mk - tr.entry) / tr.entry) * s;
       tr.mark_price = mk;
       tr.mark_str = fmtPx(mk);
       tr.floating_pnl_pct = Number(((rawRet - ROUND_TRIP_FEE_PCT) * 100.0).toFixed(2));
 
-      // TP1 Hit -> Book 60% & move SL to Breakeven + fees
+      // Tier 1: TP1 hit -> Book 50% & move SL to Breakeven + fees
       if (tr.tp1 > 0 && !tr.tp1_hit) {
-        if ((tr.side === "LONG" && mk >= tr.tp1) || (tr.side === "SHORT" && mk <= tr.tp1)) {
+        if ((s === 1 && mk >= tr.tp1) || (s === -1 && mk <= tr.tp1)) {
           tr.tp1_hit = true;
-          tr.sl = tr.side === "LONG" ? tr.entry * (1 + ROUND_TRIP_FEE_PCT) : tr.entry * (1 - ROUND_TRIP_FEE_PCT);
+          tr.sl = tr.entry * (1 + ROUND_TRIP_FEE_PCT * s);
           changed = true;
         }
       }
 
-      // Check TP2 or SL close and accurately calculate realized pnl_pct
-      const hitTp2 = (tr.side === "LONG" && mk >= tr.tp) || (tr.side === "SHORT" && mk <= tr.tp);
-      const hitSl = (tr.side === "LONG" && mk <= tr.sl) || (tr.side === "SHORT" && mk >= tr.sl);
+      // Tier 2: TP2 hit -> Book 30% & trail SL to TP1
+      if (tr.tp > 0 && !tr.tp2_hit) {
+        if ((s === 1 && mk >= tr.tp) || (s === -1 && mk <= tr.tp)) {
+          tr.tp2_hit = true;
+          if (tr.tp1 > 0) tr.sl = tr.tp1;
+          changed = true;
+        }
+      }
 
-      if (hitTp2) {
-        const tp1Ret = tr.tp1 > 0 ? (((tr.tp1 - tr.entry) / tr.entry) * s) : (((tr.tp - tr.entry) / tr.entry) * s);
-        const tp2Ret = ((tr.tp - tr.entry) / tr.entry) * s;
-        const netRet = (0.6 * tp1Ret + 0.4 * tp2Ret) - ROUND_TRIP_FEE_PCT;
+      const hitTp3 = (s === 1 && mk >= tp3) || (s === -1 && mk <= tp3);
+      const hitSl = (s === 1 && mk <= tr.sl) || (s === -1 && mk >= tr.sl);
+
+      if (hitTp3) {
+        const r1 = tr.tp1 > 0 ? (((tr.tp1 - tr.entry) / tr.entry) * s) : (((tp3 - tr.entry) / tr.entry) * s);
+        const r2 = tr.tp > 0 ? (((tr.tp - tr.entry) / tr.entry) * s) : (((tp3 - tr.entry) / tr.entry) * s);
+        const r3 = ((tp3 - tr.entry) / tr.entry) * s;
+        const netRet = (0.50 * r1 + 0.30 * r2 + 0.20 * r3) - ROUND_TRIP_FEE_PCT;
         tr.pnl_pct = Number((netRet * 100.0).toFixed(2));
         tr.status = "WIN";
         tr.exit_price = mk;
         tr.closed_at = getTodayDateLabel() + ", " + nowStr;
         changed = true;
       } else if (hitSl) {
-        const slRet = ((tr.sl - tr.entry) / tr.entry) * s;
+        const rSl = ((tr.sl - tr.entry) / tr.entry) * s;
         let netRet;
-        if (tr.tp1_hit && tr.tp1 > 0) {
-          const tp1Ret = ((tr.tp1 - tr.entry) / tr.entry) * s;
-          netRet = (0.6 * tp1Ret + 0.4 * slRet) - ROUND_TRIP_FEE_PCT;
+        if (tr.tp2_hit && tr.tp1 > 0 && tr.tp > 0) {
+          const r1 = ((tr.tp1 - tr.entry) / tr.entry) * s;
+          const r2 = ((tr.tp - tr.entry) / tr.entry) * s;
+          netRet = (0.50 * r1 + 0.30 * r2 + 0.20 * rSl) - ROUND_TRIP_FEE_PCT;
+          tr.status = "WIN";
+        } else if (tr.tp1_hit && tr.tp1 > 0) {
+          const r1 = ((tr.tp1 - tr.entry) / tr.entry) * s;
+          netRet = (0.50 * r1 + 0.50 * rSl) - ROUND_TRIP_FEE_PCT;
           tr.status = netRet > 0.0005 ? "WIN" : "BE";
         } else {
-          netRet = slRet - ROUND_TRIP_FEE_PCT;
+          netRet = rSl - ROUND_TRIP_FEE_PCT;
           tr.status = "LOSS";
         }
         tr.pnl_pct = Number((netRet * 100.0).toFixed(2));
