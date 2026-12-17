@@ -18,15 +18,15 @@
       "tp_str": "1367.61",
       "tp3": 1342.33948285,
       "tp3_str": "1342.34",
-      "mark_price": 1402.65,
-      "mark_str": "1402.65",
+      "mark_price": 1411.89668102,
+      "mark_str": "1411.90",
       "tp1_hit": false,
       "tp2_hit": false,
       "opened_ts": 1797499157,
       "opened_at": "17 Dec 2026, 02:49 PM IST",
       "opened_date": "17 Dec 2026",
       "status": "OPEN",
-      "floating_pnl_pct": 0.0,
+      "floating_pnl_pct": -0.7,
       "pnl_pct": 0.0,
       "level_reason": "Maker 1403.59 | SL 1418.91 (1.09%) | TP1 1.15R (50%+BE) | TP2 2.35R (30%) | Runner 4.0R (20% Trail)"
     }
