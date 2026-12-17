@@ -1,6 +1,36 @@
 {
   "trades": [],
-  "strategy_live_trades": [],
+  "strategy_live_trades": [
+    {
+      "id": "slive_S5_MTF_OB_FVG_RETEST_ETHUSD_1797499157",
+      "strategy_id": "S5_MTF_OB_FVG_RETEST",
+      "strategy_name": "MTF 1D/4H/1H OB & FVG Retest",
+      "style": "SWING",
+      "symbol": "ETHUSD",
+      "side": "SHORT",
+      "entry": 1403.59252616,
+      "entry_str": "1403.59",
+      "sl": 1418.90578699,
+      "sl_str": "1418.91",
+      "tp1": 1385.98227621,
+      "tp1_str": "1385.98",
+      "tp": 1367.60636322,
+      "tp_str": "1367.61",
+      "tp3": 1342.33948285,
+      "tp3_str": "1342.34",
+      "mark_price": 1402.65,
+      "mark_str": "1402.65",
+      "tp1_hit": false,
+      "tp2_hit": false,
+      "opened_ts": 1797499157,
+      "opened_at": "17 Dec 2026, 02:49 PM IST",
+      "opened_date": "17 Dec 2026",
+      "status": "OPEN",
+      "floating_pnl_pct": 0.0,
+      "pnl_pct": 0.0,
+      "level_reason": "Maker 1403.59 | SL 1418.91 (1.09%) | TP1 1.15R (50%+BE) | TP2 2.35R (30%) | Runner 4.0R (20% Trail)"
+    }
+  ],
   "active_strategy_ids": [
     "S1_RS_MOMENTUM_PULLBACK",
     "S2_SQUEEZE_IGNITION",
