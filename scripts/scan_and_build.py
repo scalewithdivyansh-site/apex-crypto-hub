@@ -11,54 +11,48 @@ import numpy as np
 import pandas as pd
 import requests
 
-# ==================== SETTINGS (HIGH-MOMENTUM PULLBACK + 3-TIER RUNNER ENGINE) ====================
+# ==================== APEX SNIPER v2 — DUAL-SECTION SINGLE-EXIT SMC ENGINE ====================
+# Section 1: DAILY SNIPER      (4H/1H Range + S/D -> 15m Sweep/SL Hunt + CHoCH + OB/FVG + Candle -> 1 Perfect Exit)
+# Section 2: BIG RALLY SWING   (1D/4H Accumulation + S/D -> 1H Spring/UTAD + CHoCH + OB/FVG + Breakout Retest -> 1 Perfect Exit)
+
 DELTA_BASE = "https://api.india.delta.exchange"
 DATA_DIR = Path("data")
 DATA_DIR.mkdir(exist_ok=True)
 JOURNAL_FILE = DATA_DIR / "journal.json"
 DASHBOARD_FILE = DATA_DIR / "dashboard.json"
 
-MAX_COINS_TO_SCAN = 70
-LOOKBACK_HOURS = 1440                # 60 days of 1H candles (Delta API supports up to 2000 bars/req)
-MIN_CANDLES_REQUIRED = 240
-MIN_TOP_SIGNAL_TURNOVER_USD = 15_000_000.0  # Liquid Tier-1 & Tier-2 crypto leaders only
-MIN_TOP_SIGNAL_OI_USD = 1_500_000.0         # Avoid thin meme-coin wick traps
-MAX_TOP_SIGNAL_SPREAD_PCT = 0.12            # Max 12 bps bid/ask spread
-MIN_TOP_SIGNAL_ATR_PCT = 0.55               # Need real movement potential
-MAX_TOP_SIGNAL_ATR_PCT = 4.20               # Skip untradeable vertical spikes
-MAX_ZERO_VOL_RATIO = 0.10                   # Drop dead charts with >10% zero-volume bars
+MAX_COINS_TO_SCAN = 45               # Top 45 liquid clean crypto perpetuals (fast enough for 15m Actions)
+DAILY_15M_HOURS = 288                # 12 days of 15m candles (~1152 bars in 1 request)
+SWING_1H_HOURS = 1440                # 60 days of 1H candles (~1440 bars in 1 request)
 
-# Delta Exchange India Perpetual Futures fees (0.02% maker / 0.05% taker + 18% GST)
+# Universe Hygiene & Liquidity Gates
+MIN_DAILY_TURNOVER_USD = 8_000_000.0
+MIN_SWING_TURNOVER_USD = 5_000_000.0
+MIN_OI_USD = 1_000_000.0
+MAX_SPREAD_PCT = 0.14
+MAX_ZERO_VOL_RATIO = 0.10
+
+# Delta Exchange India Fees (0.02% Maker / 0.05% Taker + 18% GST)
 TAKER_FEE_PER_SIDE = 0.00059
 MAKER_FEE_PER_SIDE = 0.000236
 
-# Anti-chase & Volatility-Aware Risk Geometry
-MAX_DIST_EMA21_ATR = 1.30            # Block entries stretched >1.30 ATR past EMA21
-MAX_DIST_VWAP_ATR = 1.55             # Block entries stretched >1.55 ATR past 24H VWAP
-MAX_3H_MOVE_ATR = 1.95               # Never chase after a 2+ ATR 3-hour move
-MAX_SIGNAL_BODY_ATR = 1.55           # Reject exhaustion spike candles
+# Risk & Single-Exit Bounds (Strictly 1 Entry -> 1 SL -> 1 Perfect Exit)
+DAILY_MIN_SL_PCT = 0.0045            # 0.45% min SL on 15m
+DAILY_MAX_SL_PCT = 0.032             # 3.20% max SL on 15m
+DAILY_MIN_RR = 2.40                  # High R:R single exit
+DAILY_MAX_RR = 5.50
 
-MIN_SL_PCT = 0.0055                  # 0.55% minimum SL (survives normal 1H wicks)
-MAX_SL_PCT_SWING = 0.042             # 4.2% hard max SL (protects capital & sizing)
+SWING_MIN_SL_PCT = 0.0080            # 0.80% min SL on 1H
+SWING_MAX_SL_PCT = 0.055             # 5.50% max SL on 1H
+SWING_MIN_RR = 3.50                  # Big Rally single exit
+SWING_MAX_RR = 8.50
 
-# 3-Tier Exit Architecture (High Win Rate Core + Big Win Momentum Runner)
-# 50% booked at TP1 (1.15R) + SL moved to BE+fees -> locks high win rate
-# 30% booked at TP2 (2.30R) -> captures core swing
-# 20% trails to TP3 (4.00R) via 2.2 ATR Chandelier stop -> catches big momentum runners
-TP1_WEIGHT = 0.50
-TP2_WEIGHT = 0.30
-TP3_WEIGHT = 0.20
-RUNNER_TRAIL_ATR = 2.2
+MAX_DAILY_ACTIVE_CARDS = 4           # Up to 2L / 2S in Daily Sniper
+MAX_SWING_ACTIVE_CARDS = 4           # Up to 2L / 2S in Big Rally Swing
+MAX_PER_DIR = 2
+MAX_HOLD_BARS_15M = 96               # 24 hours max hold for 15m Daily Sniper
+MAX_HOLD_BARS_1H = 120               # 5 days max hold for 1H Big Rally Swing
 
-MAX_LONGS_PER_SCAN = 2               # Strict correlation cap per direction
-MAX_SHORTS_PER_SCAN = 2
-MAX_DAILY_FINAL_TRADES = 4
-MAX_OPEN_JOURNAL_TRADES = 4
-MAX_TRADE_HOLD_HOURS = 48
-AUTO_REPLACE_WINDOW_DAYS = 30
-AUTO_REPLACE_MIN_TRADES = 20
-
-# Exclude tokenized equities, ETFs, commodities, FX, and stablecoins
 EXCLUDE_PREFIXES = (
     "SOXL", "SNDK", "XAUT", "PAXG", "SLVON", "NVDA", "TSLA", "AAPL", "MSFT", "AMZN",
     "GOOGL", "META", "MSTR", "COIN", "SPY", "QQQ", "IWM", "GLD", "SLV", "SPX",
@@ -147,54 +141,31 @@ def _json_default(obj):
     return str(obj)
 
 
-def get_round_trip_cost(sym: str, turnover_usd: float = 0.0, maker_entry: bool = True) -> float:
-    u = sym.upper()
-    if u.startswith(("BTC", "ETH", "SOL", "XRP", "BNB")) or turnover_usd >= 50_000_000.0:
-        slip = 0.00022
-    elif turnover_usd >= 15_000_000.0:
-        slip = 0.00040
-    else:
-        slip = 0.00075
-    entry_fee = MAKER_FEE_PER_SIDE if maker_entry else TAKER_FEE_PER_SIDE
-    exit_fee = TAKER_FEE_PER_SIDE
-    return entry_fee + exit_fee + slip
-
-
 def get_session_info() -> dict:
     hr_utc = now_utc().hour
     if 13 <= hr_utc < 21:
-        return {"session": "US / NY High Liq", "tighten_gate": False}
+        return {"session": "US / NY High Liq", "is_prime": True}
     if 7 <= hr_utc < 13:
-        return {"session": "London Session", "tighten_gate": False}
-    return {"session": "Asia / Low Liq", "tighten_gate": True}
+        return {"session": "London Session", "is_prime": True}
+    return {"session": "Asia Session", "is_prime": False}
 
 
 def load_journal() -> dict:
     if JOURNAL_FILE.exists():
         try:
             j = json.loads(JOURNAL_FILE.read_text(encoding="utf-8"))
-            j.setdefault("trades", [])
-            j.setdefault("strategy_live_trades", [])
-            j.setdefault("active_strategy_ids", [])
-            j.setdefault("retired_strategies", [])
-            j.setdefault("last_oi", {})
+            j.setdefault("sniper_trades", [])
             return j
         except Exception:
             pass
-    return {
-        "trades": [],
-        "strategy_live_trades": [],
-        "active_strategy_ids": [],
-        "retired_strategies": [],
-        "last_oi": {},
-    }
+    return {"sniper_trades": []}
 
 
 def save_journal(journal: dict):
     JOURNAL_FILE.write_text(json.dumps(journal, indent=2, default=_json_default), encoding="utf-8")
 
 
-# ==================== LIVE NEWS & CONTRARIAN REGIME GUARD ====================
+# ==================== LIVE NEWS & SENTIMENT ====================
 def fetch_fear_greed() -> dict:
     try:
         r = requests.get("https://api.alternative.me/fng/?limit=1", timeout=8).json()
@@ -209,12 +180,12 @@ def classify_news_headline(title: str) -> tuple[str, str]:
     break_hit = any(k in low for k in MARKET_BREAK_KEYWORDS)
     bull_hit = any(k in low for k in FAST_MOMENTUM_KEYWORDS)
     if break_hit and not bull_hit:
-        return "MARKET_BREAK", "Market Break (Bearish / Volatility Risk)"
+        return "MARKET_BREAK", "Market Break (Bearish Risk)"
     if bull_hit and not break_hit:
-        return "FAST_MOMENTUM", "Fast Momentum (Bullish Catalyst)"
+        return "FAST_MOMENTUM", "Bullish Momentum"
     if break_hit and bull_hit:
-        return "MARKET_BREAK", "High Volatility Shock Risk"
-    return "NEUTRAL", "Neutral Market Flow"
+        return "MARKET_BREAK", "Volatility Shock Risk"
+    return "NEUTRAL", "Neutral Flow"
 
 
 def _fetch_rss_fallback_headlines() -> list[dict]:
@@ -236,12 +207,8 @@ def _fetch_rss_fallback_headlines() -> list[dict]:
                     continue
                 code, label = classify_news_headline(title)
                 out.append({
-                    "title": title,
-                    "source": source_name,
-                    "url": link,
-                    "age": "Recent",
-                    "impact_code": code,
-                    "impact_label": label,
+                    "title": title, "source": source_name, "url": link,
+                    "age": "Recent", "impact_code": code, "impact_label": label
                 })
             if out:
                 break
@@ -252,16 +219,12 @@ def _fetch_rss_fallback_headlines() -> list[dict]:
 
 def fetch_live_news_filter() -> dict:
     headlines = []
-    fast_cnt = 0
-    break_cnt = 0
-    neutral_cnt = 0
+    fast_cnt = break_cnt = neutral_cnt = 0
     now_ts = int(time.time())
     cutoff = now_ts - (12 * 3600)
-
     try:
         r = requests.get("https://min-api.cryptocompare.com/data/v2/news/?lang=EN", timeout=8).json()
-        items = r.get("Data", [])[:15]
-        for n in items:
+        for n in r.get("Data", [])[:12]:
             pub = int(safe_float(n.get("published_on"), now_ts))
             title = str(n.get("title", "")).strip()
             if not title:
@@ -298,58 +261,22 @@ def fetch_live_news_filter() -> dict:
             headlines.append(h)
 
     if break_cnt >= 3 or (break_cnt >= 2 and break_cnt > fast_cnt):
-        regime = "MARKET_BREAK"
-        regime_label = "MARKET BREAK: High Volatility / Crash Risk"
-        sentiment = "BEARISH"
+        regime, label = "MARKET_BREAK", "MARKET BREAK: High Volatility Risk"
     elif fast_cnt >= 3 or (fast_cnt >= 2 and fast_cnt > break_cnt):
-        regime = "FAST_MOMENTUM"
-        regime_label = "FAST MOMENTUM: Bullish News Tailwind"
-        sentiment = "BULLISH"
+        regime, label = "FAST_MOMENTUM", "FAST MOMENTUM: Bullish Catalyst"
     else:
-        regime = "NEUTRAL"
-        regime_label = "NEUTRAL: Clean Technical Conditions"
-        sentiment = "NEUTRAL"
+        regime, label = "NEUTRAL", "NEUTRAL: Clean SMC Structure"
 
     return {
-        "high_risk": regime == "MARKET_BREAK",
         "regime": regime,
-        "regime_label": regime_label,
-        "sentiment": sentiment,
+        "regime_label": label,
         "fast_momentum_count": fast_cnt,
         "market_break_count": break_cnt,
-        "neutral_count": neutral_cnt,
-        "headlines": headlines[:10],
+        "headlines": headlines[:8],
     }
 
 
-def evaluate_contrarian_squeeze_guard(fg: dict, news: dict, btc_guard: dict) -> dict:
-    """
-    Prevents shorting into capitulation relief bounces (Extreme Fear + Bullish News / stabilizing BTC)
-    and prevents longing into euphoric crash news (Extreme Greed + Market Break).
-    """
-    fg_val = int(safe_float(fg.get("value"), 50))
-    news_reg = news.get("regime", "NEUTRAL")
-    btc_1h = safe_float(btc_guard.get("change_1h_pct"), 0.0)
-
-    block_shorts = False
-    block_longs = False
-    label = "Sentiment Guard: Clear"
-
-    if fg_val <= 15 and (news_reg == "FAST_MOMENTUM" or btc_1h > -0.60):
-        block_shorts = True
-        label = f"Short-Squeeze Guard (F&G {fg_val} + {news_reg}): Alt SHORTs Paused"
-    elif fg_val >= 85 and (news_reg == "MARKET_BREAK" or btc_1h < 0.60):
-        block_longs = True
-        label = f"Euphoria Flush Guard (F&G {fg_val} + {news_reg}): Alt LONGs Paused"
-
-    return {
-        "block_shorts": block_shorts,
-        "block_longs": block_longs,
-        "label": label,
-    }
-
-
-# ==================== DELTA EXCHANGE LIVE DATA ====================
+# ==================== DELTA EXCHANGE DATA ====================
 def fetch_delta_universe(limit: int = MAX_COINS_TO_SCAN) -> tuple[list[str], dict]:
     prod_res = requests.get(
         f"{DELTA_BASE}/v2/products",
@@ -370,13 +297,11 @@ def fetch_delta_universe(limit: int = MAX_COINS_TO_SCAN) -> tuple[list[str], dic
             turnover = safe_float(t.get("turnover_usd") or t.get("volume"))
             oi_usd = safe_float(t.get("oi_value_usd"))
             if oi_usd <= 0:
-                oi_contracts = safe_float(t.get("oi"))
-                oi_usd = oi_contracts * mark if mark > 0 else 0.0
+                oi_usd = safe_float(t.get("oi")) * mark if mark > 0 else 0.0
             quotes = t.get("quotes") or {}
             bid = safe_float(quotes.get("best_bid"))
             ask = safe_float(quotes.get("best_ask"))
             spread_pct = ((ask - bid) / mark * 100.0) if (bid > 0 and ask > bid and mark > 0) else 0.05
-
             ticker_map[sym] = {
                 "mark_price": mark,
                 "funding_rate": safe_float(t.get("funding_rate")) / 100.0,
@@ -390,35 +315,32 @@ def fetch_delta_universe(limit: int = MAX_COINS_TO_SCAN) -> tuple[list[str], dic
     return [s for s, _ in ranked[:limit]], ticker_map
 
 
-def fetch_candles(symbol: str, hours: int = LOOKBACK_HOURS) -> pd.DataFrame | None:
+def fetch_candles(symbol: str, resolution: str, hours: int, min_bars: int = 120) -> pd.DataFrame | None:
     end_ts = int(time.time())
     start_ts = end_ts - (hours * 3600)
     try:
         r = requests.get(
             f"{DELTA_BASE}/v2/history/candles",
-            params={"symbol": symbol, "resolution": "1h", "start": start_ts, "end": end_ts},
-            timeout=16,
+            params={"symbol": symbol, "resolution": resolution, "start": start_ts, "end": end_ts},
+            timeout=15,
         ).json()
         rows = r.get("result", [])
-        if len(rows) < MIN_CANDLES_REQUIRED:
+        if len(rows) < min_bars:
             return None
         df = pd.DataFrame(rows).drop_duplicates(subset=["time"]).sort_values("time").reset_index(drop=True)
         for col in ["open", "high", "low", "close", "volume"]:
             df[col] = df[col].astype(float)
 
-        tail48 = df.tail(48)
-        zero_vol_ratio = float((tail48["volume"] <= 0).mean())
-        flat_bar_ratio = float((tail48["high"] <= tail48["low"]).mean())
-        if zero_vol_ratio > MAX_ZERO_VOL_RATIO or flat_bar_ratio > MAX_ZERO_VOL_RATIO:
+        tail = df.tail(48)
+        if float((tail["volume"] <= 0).mean()) > MAX_ZERO_VOL_RATIO or float((tail["high"] <= tail["low"]).mean()) > MAX_ZERO_VOL_RATIO:
             return None
-
-        return add_indicators(df)
+        return add_core_metrics(df)
     except Exception:
         return None
 
 
 def resample_tf(df: pd.DataFrame, bucket_sec: int) -> pd.DataFrame | None:
-    if df is None or len(df) < 24 or "time" not in df.columns:
+    if df is None or len(df) < 20 or "time" not in df.columns:
         return None
     try:
         ts_sec = pd.to_numeric(df["time"], errors="coerce").fillna(0).astype("int64")
@@ -433,259 +355,32 @@ def resample_tf(df: pd.DataFrame, bucket_sec: int) -> pd.DataFrame | None:
             .reset_index()
             .rename(columns={"_b": "time"})
         )
-        return res if len(res) >= 8 else None
+        return add_core_metrics(res) if len(res) >= 12 else None
     except Exception:
         return None
 
 
-def compute_4h_trend_series(df: pd.DataFrame) -> np.ndarray:
-    """Leak-free 4H trend regime aligned to each 1H bar using only closed 4H candles."""
-    n = len(df)
-    trends = np.full(n, "NEUTRAL", dtype=object)
-    df4 = resample_tf(df, 14400)
-    if df4 is None or len(df4) < 25:
-        return trends
-
-    c4 = df4["close"]
-    ema20_4h = c4.ewm(span=20, adjust=False).mean().values
-    ema50_4h = c4.ewm(span=min(50, len(c4)), adjust=False).mean().values
-    c4_vals = c4.values
-    t4_vals = df4["time"].values
-
-    t1 = pd.to_numeric(df["time"], errors="coerce").fillna(0).astype("int64").values
-    if t1.max() > 10**12:
-        t1 = t1 // 1000
-
-    t4_close = t4_vals + 14400
-    idxs = np.searchsorted(t4_close, t1, side="right") - 1
-    for i in range(n):
-        j = int(idxs[i])
-        if j >= 20:
-            if c4_vals[j] > ema20_4h[j] and ema20_4h[j] > ema50_4h[j]:
-                trends[i] = "BULL"
-            elif c4_vals[j] < ema20_4h[j] and ema20_4h[j] < ema50_4h[j]:
-                trends[i] = "BEAR"
-    return trends
-
-
-def attach_btc_relative_strength(df: pd.DataFrame, df_btc: pd.DataFrame | None, is_btc: bool = False) -> pd.DataFrame:
-    """
-    Computes leak-free Relative Strength vs BTC (6H and 24H return spread in %)
-    so LONGs pick the fastest market leaders and SHORTs pick the weakest laggards.
-    """
-    n = len(df)
-    if is_btc or df_btc is None or len(df_btc) < 30:
-        df["rs_6h"] = 0.0
-        df["rs_24h"] = 0.0
-        return df
-
-    c = df["close"].values
-    t_coin = pd.to_numeric(df["time"], errors="coerce").fillna(0).astype("int64").values
-    if t_coin.max() > 10**12:
-        t_coin = t_coin // 1000
-
-    t_btc = pd.to_numeric(df_btc["time"], errors="coerce").fillna(0).astype("int64").values
-    if t_btc.max() > 10**12:
-        t_btc = t_btc // 1000
-    c_btc = df_btc["close"].values
-
-    btc_map = {int(t_btc[k]): float(c_btc[k]) for k in range(len(t_btc))}
-    btc_aligned = np.array([btc_map.get(int(ts), np.nan) for ts in t_coin], dtype=float)
-    btc_s = pd.Series(btc_aligned).ffill().bfill().values
-
-    coin_6 = (c / np.maximum(1e-9, np.roll(c, 6)) - 1.0) * 100.0
-    btc_6 = (btc_s / np.maximum(1e-9, np.roll(btc_s, 6)) - 1.0) * 100.0
-    coin_24 = (c / np.maximum(1e-9, np.roll(c, 24)) - 1.0) * 100.0
-    btc_24 = (btc_s / np.maximum(1e-9, np.roll(btc_s, 24)) - 1.0) * 100.0
-
-    rs6 = coin_6 - btc_6
-    rs24 = coin_24 - btc_24
-    rs6[:6] = 0.0
-    rs24[:24] = 0.0
-    df["rs_6h"] = np.round(rs6, 3)
-    df["rs_24h"] = np.round(rs24, 3)
-    return df
-
-
-def evaluate_btc_guard(ticker_map: dict, df_btc: pd.DataFrame | None = None) -> dict:
-    btc_sym = "BTCUSD" if "BTCUSD" in ticker_map else next((s for s in ticker_map if s.startswith("BTC")), None)
-    if not btc_sym:
-        return {
-            "status": "NEUTRAL", "label": "BTC Guard: Neutral",
-            "block_alt_longs": False, "block_alt_shorts": False,
-            "btc_price": "--", "change_1h_pct": 0.0, "change_3h_pct": 0.0, "trend_4h": "NEUTRAL"
-        }
-    if df_btc is None:
-        df_btc = fetch_candles(btc_sym, hours=LOOKBACK_HOURS)
-    if df_btc is None or len(df_btc) < 40:
-        return {
-            "status": "NEUTRAL", "label": "BTC Guard: Neutral",
-            "block_alt_longs": False, "block_alt_shorts": False,
-            "btc_price": fmt_price(ticker_map[btc_sym]["mark_price"]), "change_1h_pct": 0.0, "change_3h_pct": 0.0, "trend_4h": "NEUTRAL"
-        }
-
-    t4h = str(df_btc["trend_4h"].iloc[-2]) if "trend_4h" in df_btc.columns else "NEUTRAL"
-    r = df_btc.iloc[-2]
-    prev = df_btc.iloc[-3]
-    c_now = safe_float(r["close"])
-    c_prev = safe_float(prev["close"], c_now)
-    c_3h = safe_float(df_btc.iloc[-5]["close"], c_now)
-    chg_1h = round(((c_now - c_prev) / max(1e-9, c_prev)) * 100.0, 2)
-    chg_3h = round(((c_now - c_3h) / max(1e-9, c_3h)) * 100.0, 2)
-
-    # Trigger directional guard only on active impulsive breakdown/breakout, not mild drift
-    if (t4h == "BEAR" and c_now < safe_float(r["ema50"]) and chg_3h <= -1.2) or chg_1h <= -1.2 or chg_3h <= -2.4:
-        return {
-            "status": "BEAR_DUMP",
-            "label": f"BTC Bear Guard ({chg_1h:+.2f}% 1H / {chg_3h:+.2f}% 3H) | Alt LONGs Paused",
-            "block_alt_longs": True, "block_alt_shorts": False,
-            "btc_price": fmt_price(c_now), "change_1h_pct": chg_1h, "change_3h_pct": chg_3h, "trend_4h": t4h
-        }
-    if (t4h == "BULL" and c_now > safe_float(r["ema50"]) and chg_3h >= 1.2) or chg_1h >= 1.2 or chg_3h >= 2.4:
-        return {
-            "status": "BULL_BREAKOUT",
-            "label": f"BTC Bull Guard ({chg_1h:+.2f}% 1H / {chg_3h:+.2f}% 3H) | Alt SHORTs Paused",
-            "block_alt_longs": False, "block_alt_shorts": True,
-            "btc_price": fmt_price(c_now), "change_1h_pct": chg_1h, "change_3h_pct": chg_3h, "trend_4h": t4h
-        }
-    return {
-        "status": "NEUTRAL",
-        "label": f"BTC Clear ({t4h} 4H | {chg_1h:+.2f}% 1H / {chg_3h:+.2f}% 3H)",
-        "block_alt_longs": False, "block_alt_shorts": False,
-        "btc_price": fmt_price(c_now), "change_1h_pct": chg_1h, "change_3h_pct": chg_3h, "trend_4h": t4h
-    }
-
-
-def detect_unmitigated_zones_for_tf(tf_df: pd.DataFrame, tf_label: str, priority: int, cur_px: float) -> list[dict]:
-    if tf_df is None or len(tf_df) < 8:
-        return []
-    o, h, l, c = tf_df["open"].values, tf_df["high"].values, tf_df["low"].values, tf_df["close"].values
-    n = len(c)
-    tr = np.maximum(h - l, np.maximum(np.abs(h - np.roll(c, 1)), np.abs(l - np.roll(c, 1))))
-    tr[0] = h[0] - l[0]
-    atr = pd.Series(tr).ewm(alpha=1 / 14, adjust=False).mean().values
-
-    zones = []
-    look_start = max(2, n - 45)
-    for i in range(look_start, n - 2):
-        a = max(1e-9, atr[i])
-        if c[i] < o[i] and (c[i + 1] - o[i + 1]) >= 1.15 * a and c[i + 1] > h[i]:
-            z_low, z_high = float(l[i]), float(max(o[i], h[i]))
-            if not np.any(c[i + 2:] < z_low):
-                zones.append({"tf": tf_label, "priority": priority, "kind": "DEMAND_OB", "side": "LONG", "low": round(z_low, 8), "high": round(z_high, 8), "label": f"{tf_label} DEMAND OB"})
-        if c[i] > o[i] and (o[i + 1] - c[i + 1]) >= 1.15 * a and c[i + 1] < l[i]:
-            z_low, z_high = float(min(o[i], l[i])), float(h[i])
-            if not np.any(c[i + 2:] > z_high):
-                zones.append({"tf": tf_label, "priority": priority, "kind": "SUPPLY_OB", "side": "SHORT", "low": round(z_low, 8), "high": round(z_high, 8), "label": f"{tf_label} SUPPLY OB"})
-
-    for i in range(look_start + 1, n - 1):
-        a = max(1e-9, atr[i])
-        if l[i + 1] > h[i - 1] and (l[i + 1] - h[i - 1]) >= 0.25 * a:
-            z_low, z_high = float(h[i - 1]), float(l[i + 1])
-            if not np.any(c[i + 2:] < z_low):
-                zones.append({"tf": tf_label, "priority": priority, "kind": "BULL_FVG", "side": "LONG", "low": round(z_low, 8), "high": round(z_high, 8), "label": f"{tf_label} BULL FVG"})
-        if h[i + 1] < l[i - 1] and (l[i - 1] - h[i + 1]) >= 0.25 * a:
-            z_low, z_high = float(h[i + 1]), float(l[i - 1])
-            if not np.any(c[i + 2:] > z_high):
-                zones.append({"tf": tf_label, "priority": priority, "kind": "BEAR_FVG", "side": "SHORT", "low": round(z_low, 8), "high": round(z_high, 8), "label": f"{tf_label} BEAR FVG"})
-
-    demands = [z for z in zones if z["side"] == "LONG" and z["low"] <= cur_px * 1.04]
-    supplies = [z for z in zones if z["side"] == "SHORT" and z["high"] >= cur_px * 0.96]
-    demands.sort(key=lambda z: abs(cur_px - z["high"]))
-    supplies.sort(key=lambda z: abs(cur_px - z["low"]))
-    return demands[:1] + supplies[:1]
-
-
-def extract_mtf_zones(df: pd.DataFrame, cur_px: float) -> list[dict]:
-    zones = []
-    df_1d = resample_tf(df, 86400)
-    df_4h = resample_tf(df, 14400)
-    if df_1d is not None:
-        zones.extend(detect_unmitigated_zones_for_tf(df_1d, "1D", 1, cur_px))
-    if df_4h is not None:
-        zones.extend(detect_unmitigated_zones_for_tf(df_4h, "4H", 2, cur_px))
-    zones.extend(detect_unmitigated_zones_for_tf(df.tail(120).reset_index(drop=True), "1H", 3, cur_px))
-    zones.sort(key=lambda z: z["priority"])
-    return zones
-
-
-def add_indicators(df: pd.DataFrame) -> pd.DataFrame:
+def add_core_metrics(df: pd.DataFrame) -> pd.DataFrame:
     c, h, l, o, v = df["close"], df["high"], df["low"], df["open"], df["volume"]
-    cols = {}
-
-    for span in (8, 9, 13, 20, 21, 50, 100, 200):
-        cols[f"ema{span}"] = c.ewm(span=span, adjust=False).mean()
-        cols[f"sma{span}"] = c.rolling(span).mean()
-
-    sma20 = cols["sma20"]
-    std20 = c.rolling(20).std().replace(0, 1e-9)
-    cols["bb_u20"] = sma20 + 2.0 * std20
-    cols["bb_l20"] = sma20 - 2.0 * std20
-    bb_w = (cols["bb_u20"] - cols["bb_l20"]) / sma20.replace(0, 1e-9)
-    cols["bb_w"] = bb_w
-    cols["bb_w_avg"] = bb_w.rolling(24).mean()
-
     tr = pd.concat([h - l, (h - c.shift()).abs(), (l - c.shift()).abs()], axis=1).max(axis=1)
     atr = tr.ewm(alpha=1 / 14, adjust=False).mean()
-    cols["atr"] = atr
-
-    # Keltner Channel (20 EMA +/- 1.5 ATR) for true TTM Squeeze detection
-    cols["kc_u"] = cols["ema20"] + 1.5 * atr
-    cols["kc_l"] = cols["ema20"] - 1.5 * atr
-    cols["squeeze_on"] = (cols["bb_u20"] < cols["kc_u"]) & (cols["bb_l20"] > cols["kc_l"])
+    ema20 = c.ewm(span=20, adjust=False).mean()
+    ema50 = c.ewm(span=50, adjust=False).mean()
+    ema200 = c.ewm(span=min(200, len(df)), adjust=False).mean()
+    vol_avg = v.rolling(20).mean().bfill().replace(0, 1e-9)
 
     delta = c.diff()
     g14 = delta.clip(lower=0).ewm(alpha=1 / 14, adjust=False).mean()
     l14 = (-delta.clip(upper=0)).ewm(alpha=1 / 14, adjust=False).mean().replace(0, 1e-9)
-    cols["rsi14"] = 100.0 - (100.0 / (1.0 + g14 / l14))
+    rsi14 = 100.0 - (100.0 / (1.0 + g14 / l14))
 
-    ema12 = c.ewm(span=12, adjust=False).mean()
-    ema26 = c.ewm(span=26, adjust=False).mean()
-    macd_line = ema12 - ema26
-    macd_sig = macd_line.ewm(span=9, adjust=False).mean()
-    cols["macd_line"] = macd_line
-    cols["macd_sig"] = macd_sig
-    cols["macd_hist"] = macd_line - macd_sig
-
-    up_m, dn_m = h.diff(), -l.diff()
-    pdm = np.where((up_m > dn_m) & (up_m > 0), up_m, 0.0)
-    mdm = np.where((dn_m > up_m) & (dn_m > 0), dn_m, 0.0)
-    atr_s = atr.replace(0, 1e-9)
-    cols["di_p"] = 100.0 * pd.Series(pdm).ewm(alpha=1 / 14, adjust=False).mean() / atr_s
-    cols["di_m"] = 100.0 * pd.Series(mdm).ewm(alpha=1 / 14, adjust=False).mean() / atr_s
-    dx = 100.0 * (cols["di_p"] - cols["di_m"]).abs() / (cols["di_p"] + cols["di_m"]).replace(0, 1e-9)
-    cols["adx"] = dx.ewm(alpha=1 / 14, adjust=False).mean()
-
-    for w in (6, 12, 16, 20, 24, 48, 96):
-        cols[f"hi{w}"] = h.rolling(w).max().shift(1)
-        cols[f"lo{w}"] = l.rolling(w).min().shift(1)
-
-    tp = (h + l + c) / 3.0
-    pv = (tp * v).rolling(24).sum()
-    vv = v.rolling(24).sum().replace(0, 1e-9)
-    cols["vwap24"] = pv / vv
-    cols["vol_avg"] = v.rolling(20).mean()
-
-    low_prev_min = l.rolling(12).min().shift(4)
-    high_prev_max = h.rolling(12).max().shift(4)
-    rsi_prev_min = cols["rsi14"].rolling(12).min().shift(4)
-    rsi_prev_max = cols["rsi14"].rolling(12).max().shift(4)
-    mh_prev_min = cols["macd_hist"].rolling(12).min().shift(4)
-    mh_prev_max = cols["macd_hist"].rolling(12).max().shift(4)
-
-    cols["bull_rsi_div"] = (l <= low_prev_min * 1.004) & (cols["rsi14"] > rsi_prev_min + 2.0) & (cols["rsi14"] < 50.0)
-    cols["bear_rsi_div"] = (h >= high_prev_max * 0.996) & (cols["rsi14"] < rsi_prev_max - 2.0) & (cols["rsi14"] > 50.0)
-    cols["bull_macd_div"] = (l <= low_prev_min * 1.004) & (cols["macd_hist"] > mh_prev_min) & (cols["macd_hist"] < 0)
-    cols["bear_macd_div"] = (h >= high_prev_max * 0.996) & (cols["macd_hist"] < mh_prev_max) & (cols["macd_hist"] > 0)
-
-    out = pd.concat([df, pd.DataFrame(cols, index=df.index)], axis=1)
-    out["trend_4h"] = compute_4h_trend_series(out)
-    out["rs_6h"] = 0.0
-    out["rs_24h"] = 0.0
-    return out
+    return pd.concat([df, pd.DataFrame({
+        "atr": atr, "ema20": ema20, "ema50": ema50, "ema200": ema200,
+        "vol_avg": vol_avg, "rsi14": rsi14
+    }, index=df.index)], axis=1)
 
 
-def extract_recent_bars(df: pd.DataFrame, count: int = 100) -> list[dict]:
+def extract_recent_bars(df: pd.DataFrame, count: int = 120) -> list[dict]:
     return [
         {
             "t": int(safe_float(row["time"])),
@@ -699,940 +394,782 @@ def extract_recent_bars(df: pd.DataFrame, count: int = 100) -> list[dict]:
     ]
 
 
-# ==================== FOCUSED 5-ARCHETYPE MOMENTUM + HIGH-WR CATALOG ====================
-ALL_STRATEGY_SPECS = [
-    ("S1_RS_MOMENTUM_PULLBACK", "RS Leader 4H Trend Pullback", "SWING", 1, "RS_MOMENTUM_PULLBACK", "MASTER_CONFLUENCE", 1.15, 2.30, 4.00,
-     "Buys dips into the EMA9-21 / VWAP zone on the strongest Relative Strength leaders vs BTC inside a confirmed 4H trend (reverse for weak laggard shorts)."),
-    ("S2_SQUEEZE_IGNITION", "TTM Squeeze Momentum Ignition", "MOMENTUM", 2, "SQUEEZE_IGNITION", "CONFIRMED_BIG_RALLY", 1.20, 2.50, 4.50,
-     "Catches explosive multi-day moves on the first tight candle firing out of a Bollinger-Keltner squeeze with 1.4x+ volume and RS leadership."),
-    ("S3_LIQ_SWEEP_RECLAIM", "Liquidity Sweep + Structure Reclaim", "SWING", 3, "LIQ_SWEEP_RECLAIM", "SL_HUNT", 1.15, 2.25, 3.80,
-     "Enters right as a stop-hunt sweep past 16H highs/lows snaps back inside structure with wick rejection, volume, and RSI/MACD divergence."),
-    ("S4_MACD_VWAP_SNIPER", "MACD + VWAP + RSI + 8/200 EMA Sniper", "SWING", 4, "MACD_VWAP_SNIPER", "MACD_VWAP_EMA8", 1.15, 2.30, 3.80,
-     "Aligned with EMA 200 and 4H regime, RSI turning out of pullback, fresh MACD cross, and close reclaiming VWAP & 8 EMA without overextension."),
-    ("S5_MTF_OB_FVG_RETEST", "MTF 1D/4H/1H OB & FVG Retest", "SWING", 5, "MTF_OB_FVG_RETEST", "MTF_ZONES", 1.15, 2.35, 4.00,
-     "Enters directly at unmitigated higher-timeframe Demand/Supply Order Blocks and Fair Value Gaps with reversal confirmation."),
-
-    # Standby replacement strategies (only rotated after 30 real calendar days AND 20 closed trades in net loss)
-    ("R1_BROKEN_SR_RETEST", "Standby: Broken 12H S/R Retest", "SWING", 6, "BROKEN_SR_RETEST", "PURE_PA_SR", 1.15, 2.30, 3.80,
-     "Waits for a clean 12H breakout to pull back and successfully retest the broken level before entering."),
-    ("R2_EMA_RIBBON_MOMENTUM", "Standby: Stacked 8/13/21 Momentum Bounce", "MOMENTUM", 7, "EMA_RIBBON_MOMENTUM", "SCALP_EMA9_VWAP", 1.10, 2.20, 3.80,
-     "Fast momentum continuation when 8/13/21 EMAs fan out with ADX >= 22 and price rejects the 13 EMA."),
-]
-
-STRATEGY_CATALOG = {
-    sid: {
-        "id": sid,
-        "name": name,
-        "style": style,
-        "priority": pri,
-        "rule_code": rc,
-        "indicator_type": ind_t,
-        "tp1_rr": tp1_r,
-        "tp2_rr": tp2_r,
-        "tp3_rr": tp3_r,
-        "rr_ratio": round(tp3_r, 2),
-        "easy_how_it_works": desc,
-    }
-    for (sid, name, style, pri, rc, ind_t, tp1_r, tp2_r, tp3_r, desc) in ALL_STRATEGY_SPECS
-}
-
-DEFAULT_ACTIVE_IDS = [s[0] for s in ALL_STRATEGY_SPECS[:5]]
-STANDBY_IDS = [s[0] for s in ALL_STRATEGY_SPECS[5:]]
+# ==================== SMC & PRICE-ACTION DETECTORS (ALL 10 CONCEPTS) ====================
+def find_swing_pivots(highs: np.ndarray, lows: np.ndarray, left: int = 3, right: int = 2) -> tuple[list[int], list[int]]:
+    n = len(highs)
+    sw_h, sw_l = [], []
+    for k in range(left, n - right):
+        if highs[k] >= np.max(highs[k - left:k + right + 1]):
+            sw_h.append(k)
+        if lows[k] <= np.min(lows[k - left:k + right + 1]):
+            sw_l.append(k)
+    return sw_h, sw_l
 
 
-def get_active_strategy_pool(journal: dict) -> list[dict]:
-    active_ids = journal.get("active_strategy_ids") or list(DEFAULT_ACTIVE_IDS)
-    active_ids = [sid for sid in active_ids if sid in STRATEGY_CATALOG]
-    if len(active_ids) < 4:
-        active_ids = list(DEFAULT_ACTIVE_IDS)
-    journal["active_strategy_ids"] = active_ids
-    return [STRATEGY_CATALOG[sid] for sid in active_ids]
+def detect_htf_sd_zones(htf_df: pd.DataFrame | None, tf_label: str, cur_px: float, max_end_ts: int | None = None) -> list[dict]:
+    """Detects unmitigated Higher-Timeframe Supply & Demand zones."""
+    if htf_df is None or len(htf_df) < 12:
+        return []
+    sub = htf_df if max_end_ts is None else htf_df[htf_df["time"] <= max_end_ts]
+    if len(sub) < 10:
+        return []
+
+    o, h, l, c, atr = sub["open"].values, sub["high"].values, sub["low"].values, sub["close"].values, sub["atr"].values
+    n = len(c)
+    zones = []
+    start_k = max(2, n - 55)
+    for i in range(start_k, n - 2):
+        a = max(1e-9, atr[i])
+        if c[i] <= o[i] + 0.25 * a and (c[i + 1] - o[i + 1]) >= 1.10 * a and c[i + 1] > h[i]:
+            z_lo, z_hi = float(l[i]), float(max(o[i], c[i], h[i] - 0.15 * (h[i] - l[i])))
+            if not np.any(c[i + 2:] < z_lo):
+                zones.append({
+                    "tf": tf_label, "side": "LONG", "kind": "DEMAND",
+                    "low": round(z_lo, 8), "high": round(z_hi, 8), "label": f"{tf_label} DEMAND"
+                })
+        if c[i] >= o[i] - 0.25 * a and (o[i + 1] - c[i + 1]) >= 1.10 * a and c[i + 1] < l[i]:
+            z_lo, z_hi = float(min(o[i], c[i], l[i] + 0.15 * (h[i] - l[i]))), float(h[i])
+            if not np.any(c[i + 2:] > z_hi):
+                zones.append({
+                    "tf": tf_label, "side": "SHORT", "kind": "SUPPLY",
+                    "low": round(z_lo, 8), "high": round(z_hi, 8), "label": f"{tf_label} SUPPLY"
+                })
+
+    demands = [z for z in zones if z["side"] == "LONG" and z["low"] <= cur_px * 1.05]
+    supplies = [z for z in zones if z["side"] == "SHORT" and z["high"] >= cur_px * 0.95]
+    demands.sort(key=lambda z: abs(cur_px - z["high"]))
+    supplies.sort(key=lambda z: abs(cur_px - z["low"]))
+    return demands[:2] + supplies[:2]
 
 
-# ==================== ANTI-CHASE EXTENSION CHECK ====================
-def check_extension_at(df: pd.DataFrame, i: int, side: str) -> tuple[bool, float, str]:
-    c = float(df["close"].values[i])
-    o = float(df["open"].values[i])
-    c3 = float(df["close"].values[max(0, i - 3)])
-    ema21 = float(df["ema21"].values[i])
-    vwap = float(df["vwap24"].values[i])
-    atr = max(1e-9, float(df["atr"].values[i]))
+def detect_range_box(df: pd.DataFrame, end_idx: int, lookback: int = 48) -> dict:
+    """Detects active consolidation Range High, Range Low, Mid (EQ), and Equal High/Low pools."""
+    start = max(0, end_idx - lookback)
+    box_end = max(start + 12, end_idx - 5)
+    h = df["high"].values[start:box_end]
+    l = df["low"].values[start:box_end]
+    atr_med = float(np.median(df["atr"].values[start:box_end]))
 
-    if side == "LONG":
-        dist_ema = (c - ema21) / atr
-        dist_vwap = (c - vwap) / atr
-        move_3h = (c - c3) / atr
-    else:
-        dist_ema = (ema21 - c) / atr
-        dist_vwap = (vwap - c) / atr
-        move_3h = (c3 - c) / atr
+    r_hi = float(np.max(h))
+    r_lo = float(np.min(l))
+    r_mid = 0.5 * (r_hi + r_lo)
+    r_height = max(1e-9, r_hi - r_lo)
+    r_pct = (r_height / max(1e-9, r_mid)) * 100.0
 
-    body_atr = abs(c - o) / atr
-
-    if dist_ema > MAX_DIST_EMA21_ATR:
-        return True, round(dist_ema, 2), f"Chased: {dist_ema:.2f} ATR past EMA21"
-    if dist_vwap > MAX_DIST_VWAP_ATR:
-        return True, round(dist_ema, 2), f"Chased: {dist_vwap:.2f} ATR past VWAP"
-    if move_3h > MAX_3H_MOVE_ATR:
-        return True, round(dist_ema, 2), f"Chased: moved {move_3h:.2f} ATR in 3H"
-    if body_atr > MAX_SIGNAL_BODY_ATR:
-        return True, round(dist_ema, 2), f"Exhaustion candle ({body_atr:.2f} ATR)"
-    return False, round(dist_ema, 2), f"Early Entry ({dist_ema:+.2f} ATR vs EMA21)"
-
-
-# ==================== SIGNAL ENGINE ====================
-def evaluate_signals_at_bar(
-    df: pd.DataFrame, i: int, mtf_zones: list[dict] | None = None, news_regime: str = "NEUTRAL"
-) -> dict[str, str]:
-    if i < 60 or i >= len(df):
-        return {}
-
-    p = i - 1
-    c = df["close"].values
-    o = df["open"].values
-    h = df["high"].values
-    l = df["low"].values
-    v = df["volume"].values
-    vavg = np.maximum(1e-9, df["vol_avg"].values)
-    atr = np.maximum(1e-9, df["atr"].values)
-    ema8 = df["ema8"].values
-    ema13 = df["ema13"].values
-    ema21 = df["ema21"].values
-    ema50 = df["ema50"].values
-    ema200 = df["ema200"].values
-    vw24 = df["vwap24"].values
-    rsi14 = df["rsi14"].values
-    ml = df["macd_line"].values
-    ms = df["macd_sig"].values
-    mh = df["macd_hist"].values
-    adx = df["adx"].values
-    bb_w = df["bb_w"].values
-    bb_wa = df["bb_w_avg"].values
-    sq_on = df["squeeze_on"].values
-    t4h = str(df["trend_4h"].values[i])
-    rs6 = float(df["rs_6h"].values[i])
-    rs24 = float(df["rs_24h"].values[i])
-
-    bull_c = c[i] > o[i]
-    bear_c = c[i] < o[i]
-    rng = max(1e-9, h[i] - l[i])
-    body = abs(c[i] - o[i])
-    lower_wick = min(o[i], c[i]) - l[i]
-    upper_wick = h[i] - max(o[i], c[i])
-    body_atr = body / atr[i]
-
-    # Relative Strength leadership filter (BTC itself passes with rs=0.0)
-    rs_long_ok = (rs6 >= -0.25 and rs24 >= -0.40) and (rs6 >= 0.0 or rs24 >= 0.0)
-    rs_short_ok = (rs6 <= 0.25 and rs24 <= 0.40) and (rs6 <= 0.0 or rs24 <= 0.0)
-
-    def _gate(raw_side: str, allow_reversion: bool = False) -> str:
-        if raw_side not in ("LONG", "SHORT"):
-            return "NEUTRAL"
-        if news_regime == "MARKET_BREAK" and raw_side == "LONG":
-            return "NEUTRAL"
-        if allow_reversion:
-            if body_atr > 1.70:
-                return "NEUTRAL"
-            return raw_side
-        overext, _, _ = check_extension_at(df, i, raw_side)
-        return "NEUTRAL" if overext else raw_side
-
-    # 1. S1: RS Leader 4H Trend Pullback (High Win Rate Core)
-    val_hi = max(ema21[i], vw24[i])
-    val_lo = min(ema21[i], vw24[i])
-    s1_l = (
-        t4h == "BULL"
-        and rs_long_ok
-        and adx[i] >= 20.0
-        and c[i] > ema200[i]
-        and c[i] > ema50[i]
-        and ema21[i] > ema50[i]
-        and (l[i] <= val_hi * 1.003 or l[p] <= max(ema21[p], vw24[p]) * 1.003)
-        and bull_c
-        and c[i] > ema8[i]
-        and rsi14[i] > rsi14[p]
-        and 38.0 <= rsi14[i] <= 62.0
-        and (lower_wick >= 0.35 * max(1e-9, body) or body >= 0.35 * atr[i])
-    )
-    s1_s = (
-        t4h == "BEAR"
-        and rs_short_ok
-        and adx[i] >= 20.0
-        and c[i] < ema200[i]
-        and c[i] < ema50[i]
-        and ema21[i] < ema50[i]
-        and (h[i] >= val_lo * 0.997 or h[p] >= min(ema21[p], vw24[p]) * 0.997)
-        and bear_c
-        and c[i] < ema8[i]
-        and rsi14[i] < rsi14[p]
-        and 38.0 <= rsi14[i] <= 62.0
-        and (upper_wick >= 0.35 * max(1e-9, body) or body >= 0.35 * atr[i])
-    )
-    sig_s1 = _gate("LONG" if s1_l else ("SHORT" if s1_s else "NEUTRAL"))
-
-    # 2. S2: TTM Squeeze Momentum Ignition (Big Momentum Runners)
-    hi12, lo12 = df["hi12"].values[i], df["lo12"].values[i]
-    was_squeezed = bool(sq_on[p]) or bool(sq_on[max(0, p - 1)]) or (bb_w[p] < bb_wa[p] * 0.85)
-    s2_l = (
-        was_squeezed
-        and t4h == "BULL"
-        and rs_long_ok
-        and c[i] > ema200[i]
-        and c[i] > vw24[i]
-        and c[i] > hi12
-        and c[p] <= df["hi12"].values[p]
-        and c[i] <= hi12 + 0.60 * atr[i]
-        and body_atr <= 1.45
-        and bull_c
-        and mh[i] > mh[p]
-        and v[i] >= vavg[i] * 1.35
-    )
-    s2_s = (
-        was_squeezed
-        and t4h == "BEAR"
-        and rs_short_ok
-        and c[i] < ema200[i]
-        and c[i] < vw24[i]
-        and c[i] < lo12
-        and c[p] >= df["lo12"].values[p]
-        and c[i] >= lo12 - 0.60 * atr[i]
-        and body_atr <= 1.45
-        and bear_c
-        and mh[i] < mh[p]
-        and v[i] >= vavg[i] * 1.35
-    )
-    sig_s2 = _gate("LONG" if s2_l else ("SHORT" if s2_s else "NEUTRAL"))
-
-    # 3. S3: Liquidity Sweep + Structure Reclaim + Divergence
-    lo16, hi16 = df["lo16"].values[i], df["hi16"].values[i]
-    bull_sw = ((l[i] < lo16) and (c[i] > lo16)) or ((l[p] < df["lo16"].values[p]) and (c[i] > lo16) and bull_c)
-    bear_sw = ((h[i] > hi16) and (c[i] < hi16)) or ((h[p] > df["hi16"].values[p]) and (c[i] < hi16) and bear_c)
-    b_div = bool(df["bull_rsi_div"].values[i]) or bool(df["bull_macd_div"].values[i])
-    s_div = bool(df["bear_rsi_div"].values[i]) or bool(df["bear_macd_div"].values[i])
-    s3_l = (
-        bull_sw
-        and bull_c
-        and t4h != "BEAR"
-        and (b_div or (rsi14[i] < 44.0 and rsi14[i] > rsi14[p]))
-        and (lower_wick >= 0.70 * max(1e-9, body) or body >= 0.45 * rng)
-        and v[i] >= vavg[i] * 1.10
-    )
-    s3_s = (
-        bear_sw
-        and bear_c
-        and t4h != "BULL"
-        and (s_div or (rsi14[i] > 56.0 and rsi14[i] < rsi14[p]))
-        and (upper_wick >= 0.70 * max(1e-9, body) or body >= 0.45 * rng)
-        and v[i] >= vavg[i] * 1.10
-    )
-    sig_s3 = _gate("LONG" if s3_l else ("SHORT" if s3_s else "NEUTRAL"), allow_reversion=True)
-
-    # 4. S4: MACD + VWAP + RSI + 8/200 EMA Sniper (Refined with RS + Anti-Chase)
-    rsi_min6 = float(np.min(rsi14[max(0, i - 5):i + 1]))
-    rsi_max6 = float(np.max(rsi14[max(0, i - 5):i + 1]))
-    macd_up = ((ml[i] > ms[i]) and any(ml[i - k] <= ms[i - k] for k in (1, 2, 3) if i - k >= 0)) or (mh[i] > mh[p] and mh[p] <= mh[max(0, p - 1)])
-    macd_dn = ((ml[i] < ms[i]) and any(ml[i - k] >= ms[i - k] for k in (1, 2, 3) if i - k >= 0)) or (mh[i] < mh[p] and mh[p] >= mh[max(0, p - 1)])
-    s4_l = (
-        c[i] > ema200[i]
-        and t4h != "BEAR"
-        and rs_long_ok
-        and rsi_min6 < 58.0
-        and rsi14[i] <= 66.0
-        and rsi14[i] > rsi14[p]
-        and macd_up
-        and bull_c
-        and c[i] > vw24[i]
-        and c[i] > ema8[i]
-        and l[i] <= ema21[i] + 0.85 * atr[i]
-    )
-    s4_s = (
-        c[i] < ema200[i]
-        and t4h != "BULL"
-        and rs_short_ok
-        and rsi_max6 > 42.0
-        and rsi14[i] >= 34.0
-        and rsi14[i] < rsi14[p]
-        and macd_dn
-        and bear_c
-        and c[i] < vw24[i]
-        and c[i] < ema8[i]
-        and h[i] >= ema21[i] - 0.85 * atr[i]
-    )
-    sig_s4 = _gate("LONG" if s4_l else ("SHORT" if s4_s else "NEUTRAL"))
-
-    # 5. S5: MTF 1D/4H/1H OB & FVG Retest
-    in_dem_zone = False
-    in_sup_zone = False
-    if mtf_zones:
-        for z in mtf_zones:
-            if z["side"] == "LONG" and l[i] <= z["high"] * 1.004 and c[i] >= z["low"] * 0.996:
-                in_dem_zone = True
-            if z["side"] == "SHORT" and h[i] >= z["low"] * 0.996 and c[i] <= z["high"] * 1.004:
-                in_sup_zone = True
-    else:
-        lo48, hi48 = df["lo48"].values[i], df["hi48"].values[i]
-        lo96, hi96 = df["lo96"].values[i], df["hi96"].values[i]
-        in_dem_zone = (l[i] <= lo48 + 0.45 * atr[i]) or (l[i] <= lo96 + 0.55 * atr[i])
-        in_sup_zone = (h[i] >= hi48 - 0.45 * atr[i]) or (h[i] >= hi96 - 0.55 * atr[i])
-
-    s5_l = (
-        in_dem_zone
-        and bull_c
-        and t4h != "BEAR"
-        and (b_div or (rsi14[i] < 46.0 and rsi14[i] > rsi14[p]))
-        and (lower_wick >= 0.70 * max(1e-9, body) or body >= 0.35 * atr[i])
-    )
-    s5_s = (
-        in_sup_zone
-        and bear_c
-        and t4h != "BULL"
-        and (s_div or (rsi14[i] > 54.0 and rsi14[i] < rsi14[p]))
-        and (upper_wick >= 0.70 * max(1e-9, body) or body >= 0.35 * atr[i])
-    )
-    sig_s5 = _gate("LONG" if s5_l else ("SHORT" if s5_s else "NEUTRAL"), allow_reversion=True)
-
-    # Standby R1: Broken 12H S/R Retest
-    r1_l = t4h == "BULL" and rs_long_ok and c[p] > df["hi12"].values[p] and l[i] <= df["hi12"].values[p] * 1.004 and c[i] > df["hi12"].values[p] and bull_c
-    r1_s = t4h == "BEAR" and rs_short_ok and c[p] < df["lo12"].values[p] and h[i] >= df["lo12"].values[p] * 0.996 and c[i] < df["lo12"].values[p] and bear_c
-    sig_r1 = _gate("LONG" if r1_l else ("SHORT" if r1_s else "NEUTRAL"))
-
-    # Standby R2: Stacked 8/13/21 EMA Momentum Bounce
-    r2_l = t4h == "BULL" and rs_long_ok and adx[i] >= 22.0 and ema8[i] > ema13[i] > ema21[i] and l[i] <= ema13[i] * 1.002 and c[i] > ema8[i] and bull_c
-    r2_s = t4h == "BEAR" and rs_short_ok and adx[i] >= 22.0 and ema8[i] < ema13[i] < ema21[i] and h[i] >= ema13[i] * 0.998 and c[i] < ema8[i] and bear_c
-    sig_r2 = _gate("LONG" if r2_l else ("SHORT" if r2_s else "NEUTRAL"))
+    tol = max(r_mid * 0.002, 0.35 * atr_med)
+    eq_highs = int(np.sum(h >= (r_hi - tol)))
+    eq_lows = int(np.sum(l <= (r_lo + tol)))
+    is_tight = (r_height / max(1e-9, atr_med)) <= 12.0
 
     return {
-        "RS_MOMENTUM_PULLBACK": sig_s1,
-        "SQUEEZE_IGNITION": sig_s2,
-        "LIQ_SWEEP_RECLAIM": sig_s3,
-        "MACD_VWAP_SNIPER": sig_s4,
-        "MTF_OB_FVG_RETEST": sig_s5,
-        "BROKEN_SR_RETEST": sig_r1,
-        "EMA_RIBBON_MOMENTUM": sig_r2,
+        "high": round(r_hi, 8), "low": round(r_lo, 8), "mid": round(r_mid, 8),
+        "height": round(r_height, 8), "range_pct": round(r_pct, 2),
+        "eq_highs": eq_highs, "eq_lows": eq_lows, "is_tight": bool(is_tight),
+        "start_ts": int(safe_float(df["time"].values[start])),
+        "end_ts": int(safe_float(df["time"].values[end_idx])),
     }
 
 
-# ==================== 3-TIER STRUCTURAL LEVELS (HIGH-WR CORE + RUNNER) ====================
-def compute_levels_at_bar(
-    df: pd.DataFrame, i: int, st: dict, side: str, sym: str
-) -> tuple[float, float, float, float, float, float, float, str]:
-    """
-    Returns (cur_px, limit_px, sl_px, tp1_px, tp2_px, tp3_px, rr_tp3, reason)
-    using a passive maker limit right inside the trigger close (avoids adverse selection).
-    """
-    cur_px = float(df["close"].values[i])
-    atr = float(df["atr"].values[i])
-    if cur_px <= 0 or atr <= 0 or side not in ("LONG", "SHORT"):
-        return round(cur_px, 8), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "Wait for confirmed pullback/ignition trigger."
+def detect_trendline_liquidity(df: pd.DataFrame, end_idx: int, lookback: int = 64) -> dict:
+    """Fits retail Rising & Falling Liquidity Trendlines from confirmed swing pivots."""
+    start = max(0, end_idx - lookback)
+    sub_h = df["high"].values[start:end_idx + 1]
+    sub_l = df["low"].values[start:end_idx + 1]
+    sub_t = df["time"].values[start:end_idx + 1]
+    n = len(sub_h)
+    sw_h, sw_l = find_swing_pivots(sub_h, sub_l, left=3, right=2)
+    out = {"rising": None, "falling": None}
 
-    highs, lows = df["high"].values, df["low"].values
-    s = 1 if side == "LONG" else -1
+    if len(sw_l) >= 2:
+        for idx_b in range(len(sw_l) - 1, 0, -1):
+            b = sw_l[idx_b]
+            if b > n - 3:
+                continue
+            for idx_a in range(idx_b - 1, -1, -1):
+                a = sw_l[idx_a]
+                if (b - a) < 5:
+                    continue
+                if sub_l[b] > sub_l[a]:
+                    slope = (sub_l[b] - sub_l[a]) / float(b - a)
+                    proj_now = sub_l[a] + slope * (n - 1 - a)
+                    if proj_now > 0:
+                        out["rising"] = {
+                            "t1": int(safe_float(sub_t[a])), "p1": round(float(sub_l[a]), 8),
+                            "t2": int(safe_float(sub_t[n - 1])), "p2": round(float(proj_now), 8),
+                            "proj_now": float(proj_now),
+                        }
+                        break
+            if out["rising"]:
+                break
 
-    # Noise-resistant structural swing-wick SL (1.15 to 1.85 ATR)
-    sw_lo = float(np.min(lows[max(0, i - 4):i + 1]))
-    sw_hi = float(np.max(highs[max(0, i - 4):i + 1]))
-    buf = 0.25 * atr
-    raw_sl = (sw_lo - buf) if s == 1 else (sw_hi + buf)
-    raw_dist = abs(cur_px - raw_sl)
-    clamped_d = max(1.15 * atr, min(1.85 * atr, raw_dist))
-    sl_px = (cur_px - clamped_d) if s == 1 else (cur_px + clamped_d)
+    if len(sw_h) >= 2:
+        for idx_b in range(len(sw_h) - 1, 0, -1):
+            b = sw_h[idx_b]
+            if b > n - 3:
+                continue
+            for idx_a in range(idx_b - 1, -1, -1):
+                a = sw_h[idx_a]
+                if (b - a) < 5:
+                    continue
+                if sub_h[b] < sub_h[a]:
+                    slope = (sub_h[b] - sub_h[a]) / float(b - a)
+                    proj_now = sub_h[a] + slope * (n - 1 - a)
+                    if proj_now > 0:
+                        out["falling"] = {
+                            "t1": int(safe_float(sub_t[a])), "p1": round(float(sub_h[a]), 8),
+                            "t2": int(safe_float(sub_t[n - 1])), "p2": round(float(proj_now), 8),
+                            "proj_now": float(proj_now),
+                        }
+                        break
+            if out["falling"]:
+                break
 
-    # Tight passive post-only Maker entry (0.05%-0.14% inside trigger close)
-    passive_off = min(cur_px * 0.0014, max(cur_px * 0.0005, 0.07 * atr))
-    limit_px = (cur_px - passive_off) if s == 1 else (cur_px + passive_off)
-
-    risk_d = abs(limit_px - sl_px)
-    sl_pct = risk_d / max(1e-9, limit_px)
-    if sl_pct < MIN_SL_PCT or sl_pct > MAX_SL_PCT_SWING:
-        return round(cur_px, 8), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, f"Filtered: SL {sl_pct*100:.2f}% outside safe bounds ({MIN_SL_PCT*100:.2f}%-{MAX_SL_PCT_SWING*100:.1f}%)"
-
-    tp1_r = st.get("tp1_rr", 1.15)
-    tp2_r = st.get("tp2_rr", 2.30)
-    tp3_r = st.get("tp3_rr", 4.00)
-
-    tp1_px = limit_px + risk_d * tp1_r * s
-    tp2_px = limit_px + risk_d * tp2_r * s
-    tp3_px = limit_px + risk_d * tp3_r * s
-    if tp1_px <= 0 or tp2_px <= 0 or tp3_px <= 0:
-        return round(cur_px, 8), 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, "Filtered: invalid target price"
-
-    reason = (
-        f"Maker {fmt_price(limit_px)} | SL {fmt_price(sl_px)} ({sl_pct*100:.2f}%) | "
-        f"TP1 {tp1_r}R (50%+BE) | TP2 {tp2_r}R (30%) | Runner {tp3_r}R (20% Trail)"
-    )
-    return (
-        round(cur_px, 8), round(limit_px, 8), round(sl_px, 8),
-        round(tp1_px, 8), round(tp2_px, 8), round(tp3_px, 8),
-        round(tp3_r, 2), reason
-    )
+    return out
 
 
-# ==================== 60-DAY WALK-FORWARD BACKTESTER (3-TIER RUNNER + CHANDELIER TRAIL) ====================
-def backtest_strategy_on_df(df: pd.DataFrame, st: dict, sym: str, turnover_usd: float) -> dict:
-    n = len(df)
-    if n < 150:
-        return {"trades": 0, "wins": 0, "losses": 0, "be": 0, "win_rate": 0.0, "pf": 0.0, "net_pct": 0.0, "exp_r": 0.0, "oos_wr": 0.0, "oos_trades": 0}
+def detect_candlestick_pattern(df: pd.DataFrame, i: int, side: str) -> tuple[bool, str]:
+    o, h, l, c = float(df["open"].values[i]), float(df["high"].values[i]), float(df["low"].values[i]), float(df["close"].values[i])
+    po, pc = float(df["open"].values[i - 1]), float(df["close"].values[i - 1])
+    rng = max(1e-9, h - l)
+    body = abs(c - o)
+    lo_wick = min(o, c) - l
+    up_wick = h - max(o, c)
 
-    highs = df["high"].values
-    lows = df["low"].values
-    closes = df["close"].values
-    atrs = df["atr"].values
-    rc = st["rule_code"]
-    rt_cost = get_round_trip_cost(sym, turnover_usd, maker_entry=True)
-    oos_split = n - min(720, n // 2)
+    if side == "LONG":
+        if c > o and pc < po and c >= po and o <= pc and body >= 0.45 * rng:
+            return True, "Bullish Engulfing"
+        if lo_wick >= 1.5 * max(1e-9, body) and (c - l) >= 0.60 * rng and c >= o:
+            return True, "Hammer / Pin Bar"
+        if c > o and body >= 0.56 * rng and up_wick <= 0.25 * rng:
+            return True, "Bullish Displacement Close"
+    else:
+        if c < o and pc > po and c <= po and o >= pc and body >= 0.45 * rng:
+            return True, "Bearish Engulfing"
+        if up_wick >= 1.5 * max(1e-9, body) and (h - c) >= 0.60 * rng and c <= o:
+            return True, "Shooting Star / Pin Bar"
+        if c < o and body >= 0.56 * rng and lo_wick <= 0.25 * rng:
+            return True, "Bearish Displacement Close"
+    return False, "No Rejection Pattern"
 
-    wins = losses = bes = 0
-    oos_wins = oos_total = 0
-    gross_win = gross_loss = net_sum = r_sum = 0.0
 
-    i = 65
-    end_idx = n - 3
-    while i < end_idx:
-        sigs = evaluate_signals_at_bar(df, i, mtf_zones=None, news_regime="NEUTRAL")
-        side = sigs.get(rc, "NEUTRAL")
-        if side not in ("LONG", "SHORT"):
-            i += 1
-            continue
+# ==================== CORE SNIPER STATE-MACHINE ANALYZER ====================
+def analyze_smc_sniper_at_bar(
+    df: pd.DataFrame,
+    i: int,
+    htf_zones: list[dict],
+    mode: str,
+    sym: str,
+) -> dict | None:
+    if i < 70 or i >= len(df):
+        return None
 
-        _, limit_px, sl_px, tp1_px, tp2_px, tp3_px, _, _ = compute_levels_at_bar(df, i, st, side, sym)
-        if limit_px <= 0 or sl_px <= 0 or tp3_px <= 0:
-            i += 1
-            continue
+    is_daily = (mode == "DAILY")
+    min_sl = DAILY_MIN_SL_PCT if is_daily else SWING_MIN_SL_PCT
+    max_sl = DAILY_MAX_SL_PCT if is_daily else SWING_MAX_SL_PCT
+    min_rr = DAILY_MIN_RR if is_daily else SWING_MIN_RR
+    max_rr = DAILY_MAX_RR if is_daily else SWING_MAX_RR
+    range_lb = 48 if is_daily else 64
 
-        fill_bar = -1
-        for k in range(i + 1, min(i + 3, n - 1)):
+    o, h, l, c = df["open"].values, df["high"].values, df["low"].values, df["close"].values
+    v, vavg = df["volume"].values, df["vol_avg"].values
+    atr = np.maximum(1e-9, df["atr"].values)
+    t_arr = df["time"].values
+
+    cur_px = float(c[i])
+    cur_atr = float(atr[i])
+    rng_box = detect_range_box(df, i, lookback=range_lb)
+    tlines = detect_trendline_liquidity(df, i, lookback=range_lb)
+
+    if abs(c[i] - o[i]) > 2.2 * cur_atr:
+        return None
+
+    def _compute_perfect_single_exit(side: str, entry_px: float, sl_px: float, setup_kind: str) -> tuple[float, float, str]:
+        risk_d = abs(entry_px - sl_px)
+        sl_pct = risk_d / max(1e-9, entry_px)
+        if sl_pct < min_sl or sl_pct > max_sl:
+            return 0.0, 0.0, "SL outside safe bounds"
+
+        s = 1 if side == "LONG" else -1
+        ext_look = 96 if is_daily else 168
+        ext_hi = float(np.max(h[max(0, i - ext_look):i + 1]))
+        ext_lo = float(np.min(l[max(0, i - ext_look):i + 1]))
+
+        candidates = []
+        if side == "LONG":
+            if rng_box["high"] > entry_px + risk_d * min_rr:
+                candidates.append((rng_box["high"] * 0.9985, "Opposing Range High (BSL)"))
+            if ext_hi > entry_px + risk_d * min_rr:
+                candidates.append((ext_hi * 0.998, "External BSL Swing High"))
+            meas_tp = rng_box["high"] + rng_box["height"] * (0.65 if setup_kind == "BREAKOUT_RETEST" else (0.25 if is_daily else 0.75))
+            if meas_tp > entry_px + risk_d * min_rr:
+                candidates.append((meas_tp, "Measured Range Expansion Target"))
+            opp_walls = [z["low"] for z in htf_zones if z["side"] == "SHORT" and z["low"] > entry_px]
+            nearest_wall = min(opp_walls) * 0.997 if opp_walls else None
+        else:
+            if rng_box["low"] < entry_px - risk_d * min_rr:
+                candidates.append((rng_box["low"] * 1.0015, "Opposing Range Low (SSL)"))
+            if ext_lo < entry_px - risk_d * min_rr:
+                candidates.append((ext_lo * 1.002, "External SSL Swing Low"))
+            meas_tp = rng_box["low"] - rng_box["height"] * (0.65 if setup_kind == "BREAKOUT_RETEST" else (0.25 if is_daily else 0.75))
+            if meas_tp > 0 and meas_tp < entry_px - risk_d * min_rr:
+                candidates.append((meas_tp, "Measured Range Expansion Target"))
+            opp_walls = [z["high"] for z in htf_zones if z["side"] == "LONG" and z["high"] < entry_px]
+            nearest_wall = max(opp_walls) * 1.003 if opp_walls else None
+
+        ideal_rr = 3.2 if is_daily else 5.2
+        valid_cands = []
+        for cand_px, cand_lbl in candidates:
+            if cand_px <= 0:
+                continue
+            if nearest_wall is not None:
+                if side == "LONG" and cand_px > nearest_wall:
+                    cand_px, cand_lbl = nearest_wall, "HTF Supply Wall (Front-Run)"
+                elif side == "SHORT" and cand_px < nearest_wall:
+                    cand_px, cand_lbl = nearest_wall, "HTF Demand Wall (Front-Run)"
+            cand_rr = abs(cand_px - entry_px) / max(1e-9, risk_d)
+            if min_rr <= cand_rr <= max_rr:
+                valid_cands.append((abs(cand_rr - ideal_rr), cand_px, cand_rr, cand_lbl))
+
+        if valid_cands:
+            valid_cands.sort(key=lambda x: x[0])
+            _, chosen_tp, rr_val, chosen_lbl = valid_cands[0]
+        else:
+            fallback_tp = entry_px + (risk_d * ideal_rr * s)
+            chosen_lbl = ""
+            if nearest_wall is not None:
+                wall_rr = abs(nearest_wall - entry_px) / max(1e-9, risk_d)
+                if wall_rr < min_rr:
+                    return 0.0, 0.0, f"Opposing HTF wall too close ({wall_rr:.1f}R)"
+                if (side == "LONG" and fallback_tp > nearest_wall) or (side == "SHORT" and fallback_tp < nearest_wall):
+                    fallback_tp = nearest_wall
+                    chosen_lbl = "HTF Opposing Zone Front-Run"
+            if fallback_tp <= 0:
+                return 0.0, 0.0, "Non-positive target"
+            chosen_tp = fallback_tp
+            rr_val = abs(chosen_tp - entry_px) / max(1e-9, risk_d)
+            if not chosen_lbl:
+                chosen_lbl = f"Structural {rr_val:.1f}R Liquidity Draw"
+
+        if chosen_tp <= 0 or rr_val < min_rr:
+            return 0.0, 0.0, "Insufficient R:R"
+        return round(chosen_tp, 8), round(rr_val, 2), chosen_lbl
+
+    # ==================== PATH 1: SWEEP / SL HUNT -> CHoCH -> OB/FVG -> CANDLESTICK ====================
+    for side in ("LONG", "SHORT"):
+        s = 1 if side == "LONG" else -1
+        sweep_idx = -1
+        sweep_extreme = 0.0
+        sweep_sources = []
+
+        tl_ref = tlines["rising"]["proj_now"] if (side == "LONG" and tlines["rising"]) else (
+            tlines["falling"]["proj_now"] if (side == "SHORT" and tlines["falling"]) else 0.0
+        )
+        sd_matches = [z for z in htf_zones if z["side"] == side]
+
+        look_sw_start = max(10, i - 12)
+        for k in range(i, look_sw_start - 1, -1):
+            local_lo16 = float(np.min(l[max(0, k - 16):k]))
+            local_hi16 = float(np.max(h[max(0, k - 16):k]))
+            srcs = []
             if side == "LONG":
-                if lows[k] <= limit_px:
-                    fill_bar = k
-                    break
-                if highs[k] >= tp1_px:
+                swept_range = l[k] < rng_box["low"] and c[k] > rng_box["low"] - 0.15 * atr[k]
+                swept_swing = l[k] < local_lo16 and c[k] > local_lo16
+                swept_tl = tl_ref > 0 and l[k] < tl_ref and c[k] > tl_ref * 0.998
+                in_htf_sd = any(l[k] <= z["high"] * 1.005 and c[k] >= z["low"] * 0.995 for z in sd_matches)
+                if swept_range:
+                    srcs.append("Range Low Spring")
+                if swept_swing:
+                    srcs.append("SSL Liquidity Sweep")
+                if swept_tl:
+                    srcs.append("Trendline SL Hunt")
+                if in_htf_sd:
+                    srcs.append("HTF Demand Zone")
+                if (swept_range or swept_swing or swept_tl) and c[k] >= l[k] + 0.35 * max(1e-9, h[k] - l[k]):
+                    sweep_idx = k
+                    sweep_extreme = float(l[k])
+                    sweep_sources = srcs
                     break
             else:
-                if highs[k] >= limit_px:
+                swept_range = h[k] > rng_box["high"] and c[k] < rng_box["high"] + 0.15 * atr[k]
+                swept_swing = h[k] > local_hi16 and c[k] < local_hi16
+                swept_tl = tl_ref > 0 and h[k] > tl_ref and c[k] < tl_ref * 1.002
+                in_htf_sd = any(h[k] >= z["low"] * 0.995 and c[k] <= z["high"] * 1.005 for z in sd_matches)
+                if swept_range:
+                    srcs.append("Range High UTAD")
+                if swept_swing:
+                    srcs.append("BSL Liquidity Sweep")
+                if swept_tl:
+                    srcs.append("Trendline SL Hunt")
+                if in_htf_sd:
+                    srcs.append("HTF Supply Zone")
+                if (swept_range or swept_swing or swept_tl) and c[k] <= h[k] - 0.35 * max(1e-9, h[k] - l[k]):
+                    sweep_idx = k
+                    sweep_extreme = float(h[k])
+                    sweep_sources = srcs
+                    break
+
+        if sweep_idx == -1:
+            continue
+
+        if side == "LONG" and np.any(c[sweep_idx + 1:i + 1] < sweep_extreme):
+            continue
+        if side == "SHORT" and np.any(c[sweep_idx + 1:i + 1] > sweep_extreme):
+            continue
+
+        choch_level = float(np.max(h[max(0, sweep_idx - 5):sweep_idx + 1])) if side == "LONG" else float(np.min(l[max(0, sweep_idx - 5):sweep_idx + 1]))
+        choch_idx = -1
+        for k in range(sweep_idx + 1, i + 1):
+            if side == "LONG" and c[k] > choch_level and c[k] > o[k]:
+                choch_idx = k
+                break
+            if side == "SHORT" and c[k] < choch_level and c[k] < o[k]:
+                choch_idx = k
+                break
+
+        if choch_idx == -1:
+            if (i - sweep_idx) <= 2 and len(sweep_sources) >= 2:
+                sl_est = (sweep_extreme - 0.15 * cur_atr) if side == "LONG" else (sweep_extreme + 0.15 * cur_atr)
+                tp_est, rr_est, tp_lbl = _compute_perfect_single_exit(side, cur_px, sl_est, "SWEEP_CHOCH")
+                if tp_est > 0:
+                    return {
+                        "mode": mode, "stage": "SWEEPING", "setup_type": "SWEEP_CHOCH_OB_FVG",
+                        "side": side, "entry_px": round(choch_level, 8), "sl_px": round(sl_est, 8),
+                        "tp_px": tp_est, "rr_ratio": rr_est, "tp_reason": tp_lbl,
+                        "sweep_px": round(sweep_extreme, 8), "choch_px": round(choch_level, 8),
+                        "choch_ts": int(safe_float(t_arr[sweep_idx])),
+                        "ob_low": round(sweep_extreme, 8), "ob_high": round(float(h[sweep_idx]), 8),
+                        "fvg_low": 0.0, "fvg_high": 0.0,
+                        "candle_pattern": "Watching for CHoCH Body Close",
+                        "concepts_hit": sweep_sources + ["Range Map"],
+                        "range_box": rng_box, "trendlines": tlines, "htf_zones": htf_zones,
+                        "trigger_ts": int(safe_float(t_arr[i])),
+                    }
+            continue
+
+        # OB & FVG Extraction from CHoCH leg
+        ob_lo = float(l[sweep_idx])
+        ob_hi = float(max(o[sweep_idx], c[sweep_idx]))
+        for k in range(choch_idx - 1, sweep_idx - 1, -1):
+            if side == "LONG" and c[k] < o[k]:
+                ob_lo, ob_hi = float(l[k]), float(o[k])
+                break
+            if side == "SHORT" and c[k] > o[k]:
+                ob_lo, ob_hi = float(o[k]), float(h[k])
+                break
+
+        fvg_lo, fvg_hi = 0.0, 0.0
+        for k in range(max(2, sweep_idx), min(choch_idx + 1, i)):
+            if side == "LONG" and l[k + 1] > h[k - 1] and (l[k + 1] - h[k - 1]) >= 0.15 * atr[k]:
+                fvg_lo, fvg_hi = float(h[k - 1]), float(l[k + 1])
+                break
+            if side == "SHORT" and h[k + 1] < l[k - 1] and (l[k - 1] - h[k + 1]) >= 0.15 * atr[k]:
+                fvg_lo, fvg_hi = float(h[k + 1]), float(l[k - 1])
+                break
+
+        if fvg_lo > 0 and fvg_hi > fvg_lo:
+            sniper_zone_mid = 0.5 * (fvg_lo + fvg_hi)
+            zone_lo, zone_hi = min(ob_lo, fvg_lo), max(ob_hi, fvg_hi)
+        else:
+            sniper_zone_mid = ob_hi if side == "LONG" else ob_lo
+            zone_lo, zone_hi = ob_lo, ob_hi
+
+        sl_px = (sweep_extreme - 0.16 * cur_atr) if side == "LONG" else (sweep_extreme + 0.16 * cur_atr)
+        if (side == "LONG" and sniper_zone_mid <= sl_px * 1.003) or (side == "SHORT" and sniper_zone_mid >= sl_px * 0.997):
+            sniper_zone_mid = 0.5 * (cur_px + sl_px)
+
+        pat_ok, pat_name = detect_candlestick_pattern(df, i, side)
+        tapped_zone = (
+            (l[i] <= zone_hi * 1.004 and c[i] >= zone_lo * 0.996)
+            if side == "LONG"
+            else (h[i] >= zone_lo * 0.996 and c[i] <= zone_hi * 1.004)
+        )
+
+        risk_from_zone = abs(sniper_zone_mid - sl_px)
+        if ((cur_px - sniper_zone_mid) * s) > (1.5 * risk_from_zone):
+            continue
+
+        concepts = list(sweep_sources) + ["Range Map", "CHoCH Body Close", "Order Block (OB)"]
+        if fvg_lo > 0:
+            concepts.append("Fair Value Gap (FVG)")
+
+        if tapped_zone and pat_ok and i >= choch_idx:
+            passive_off = min(cur_px * 0.0012, max(cur_px * 0.0004, 0.06 * cur_atr))
+            entry_px = round((cur_px - passive_off) if side == "LONG" else (cur_px + passive_off), 8)
+            tp_px, rr_val, tp_lbl = _compute_perfect_single_exit(side, entry_px, sl_px, "SWEEP_CHOCH")
+            if tp_px <= 0:
+                continue
+            concepts.append(f"Candle: {pat_name}")
+            return {
+                "mode": mode, "stage": "TRIGGERED", "setup_type": "SWEEP_CHOCH_OB_FVG",
+                "side": side, "entry_px": entry_px, "sl_px": round(sl_px, 8),
+                "tp_px": tp_px, "rr_ratio": rr_val, "tp_reason": tp_lbl,
+                "sweep_px": round(sweep_extreme, 8), "choch_px": round(choch_level, 8),
+                "choch_ts": int(safe_float(t_arr[choch_idx])),
+                "ob_low": round(ob_lo, 8), "ob_high": round(ob_hi, 8),
+                "fvg_low": round(fvg_lo, 8), "fvg_high": round(fvg_hi, 8),
+                "candle_pattern": pat_name, "concepts_hit": concepts,
+                "range_box": rng_box, "trendlines": tlines, "htf_zones": htf_zones,
+                "trigger_ts": int(safe_float(t_arr[i])),
+            }
+        elif (i - choch_idx) <= 4:
+            entry_px = round(sniper_zone_mid, 8)
+            if (side == "LONG" and cur_px > entry_px) or (side == "SHORT" and cur_px < entry_px):
+                tp_px, rr_val, tp_lbl = _compute_perfect_single_exit(side, entry_px, sl_px, "SWEEP_CHOCH")
+                if tp_px > 0:
+                    return {
+                        "mode": mode, "stage": "ARMED", "setup_type": "SWEEP_CHOCH_OB_FVG",
+                        "side": side, "entry_px": entry_px, "sl_px": round(sl_px, 8),
+                        "tp_px": tp_px, "rr_ratio": rr_val, "tp_reason": tp_lbl,
+                        "sweep_px": round(sweep_extreme, 8), "choch_px": round(choch_level, 8),
+                        "choch_ts": int(safe_float(t_arr[choch_idx])),
+                        "ob_low": round(ob_lo, 8), "ob_high": round(ob_hi, 8),
+                        "fvg_low": round(fvg_lo, 8), "fvg_high": round(fvg_hi, 8),
+                        "candle_pattern": "Limit Armed on OB/FVG", "concepts_hit": concepts,
+                        "range_box": rng_box, "trendlines": tlines, "htf_zones": htf_zones,
+                        "trigger_ts": int(safe_float(t_arr[i])),
+                    }
+
+    # ==================== PATH 2: TIGHT RANGE BREAKOUT -> BREAKER RETEST ====================
+    if rng_box["is_tight"]:
+        for side in ("LONG", "SHORT"):
+            brk_idx = -1
+            for k in range(max(5, i - 5), i):
+                if side == "LONG" and c[k] > rng_box["high"] and c[k - 1] <= rng_box["high"] and v[k] >= vavg[k] * 1.35:
+                    brk_idx = k
+                    break
+                if side == "SHORT" and c[k] < rng_box["low"] and c[k - 1] >= rng_box["low"] and v[k] >= vavg[k] * 1.35:
+                    brk_idx = k
+                    break
+            if brk_idx == -1:
+                continue
+
+            brk_lvl = rng_box["high"] if side == "LONG" else rng_box["low"]
+            retested = (l[i] <= brk_lvl * 1.004 and c[i] > brk_lvl) if side == "LONG" else (h[i] >= brk_lvl * 0.996 and c[i] < brk_lvl)
+            pat_ok, pat_name = detect_candlestick_pattern(df, i, side)
+            if retested and pat_ok:
+                sl_px = (min(float(l[i]), float(l[brk_idx])) - 0.20 * cur_atr) if side == "LONG" else (max(float(h[i]), float(h[brk_idx])) + 0.20 * cur_atr)
+                passive_off = min(cur_px * 0.0012, max(cur_px * 0.0004, 0.06 * cur_atr))
+                entry_px = round((cur_px - passive_off) if side == "LONG" else (cur_px + passive_off), 8)
+                tp_px, rr_val, tp_lbl = _compute_perfect_single_exit(side, entry_px, sl_px, "BREAKOUT_RETEST")
+                if tp_px > 0:
+                    return {
+                        "mode": mode, "stage": "TRIGGERED", "setup_type": "RANGE_BREAKOUT_RETEST",
+                        "side": side, "entry_px": entry_px, "sl_px": round(sl_px, 8),
+                        "tp_px": tp_px, "rr_ratio": rr_val, "tp_reason": tp_lbl,
+                        "sweep_px": round(brk_lvl, 8), "choch_px": round(brk_lvl, 8),
+                        "choch_ts": int(safe_float(t_arr[brk_idx])),
+                        "ob_low": round(brk_lvl * 0.998, 8), "ob_high": round(brk_lvl * 1.002, 8),
+                        "fvg_low": 0.0, "fvg_high": 0.0,
+                        "candle_pattern": pat_name,
+                        "concepts_hit": ["Tight Range", "Volume Breakout", "Breaker Retest", f"Candle: {pat_name}"],
+                        "range_box": rng_box, "trendlines": tlines, "htf_zones": htf_zones,
+                        "trigger_ts": int(safe_float(t_arr[i])),
+                    }
+
+    return None
+
+
+# ==================== SINGLE-EXIT BAR-BY-BAR BACKTESTER ====================
+def backtest_sniper_on_df(df: pd.DataFrame, htf_df: pd.DataFrame | None, mode: str, sym: str, turnover_usd: float) -> dict:
+    n = len(df)
+    if n < 120:
+        return {"trades": 0, "wins": 0, "losses": 0, "win_rate": 0.0, "pf": 0.0, "net_pct": 0.0, "exp_r": 0.0, "avg_win_spot": 0.0}
+
+    highs, lows, closes, times = df["high"].values, df["low"].values, df["close"].values, df["time"].values
+    max_hold = MAX_HOLD_BARS_15M if mode == "DAILY" else MAX_HOLD_BARS_1H
+    htf_label = "4H" if mode == "DAILY" else "1D"
+
+    slip = 0.00025 if turnover_usd >= 30_000_000 else 0.00050
+    cost_win = MAKER_FEE_PER_SIDE + MAKER_FEE_PER_SIDE + 0.0001
+    cost_loss = MAKER_FEE_PER_SIDE + TAKER_FEE_PER_SIDE + slip
+
+    wins = losses = 0
+    gross_win = gross_loss = net_sum = r_sum = win_spot_sum = 0.0
+
+    i = 75
+    end_idx = n - 4
+    while i < end_idx:
+        htf_zones = detect_htf_sd_zones(htf_df, htf_label, float(closes[i]), max_end_ts=int(times[i]))
+        setup = analyze_smc_sniper_at_bar(df, i, htf_zones, mode, sym)
+        if not setup or setup["stage"] not in ("TRIGGERED", "ARMED"):
+            i += 1
+            continue
+
+        side, entry, sl, tp = setup["side"], setup["entry_px"], setup["sl_px"], setup["tp_px"]
+        risk_pct = abs(entry - sl) / max(1e-9, entry)
+        s = 1 if side == "LONG" else -1
+
+        fill_bar = -1
+        wait_bars = 3 if setup["stage"] == "TRIGGERED" else 6
+        for k in range(i + 1, min(i + 1 + wait_bars, n - 1)):
+            if side == "LONG":
+                if lows[k] <= entry and lows[k] > sl:
                     fill_bar = k
                     break
-                if lows[k] <= tp1_px:
+                if highs[k] >= tp or lows[k] <= sl:
+                    break
+            else:
+                if highs[k] >= entry and highs[k] < sl:
+                    fill_bar = k
+                    break
+                if lows[k] <= tp or highs[k] >= sl:
                     break
 
         if fill_bar == -1:
-            i += 1
+            i += 2
             continue
 
-        s = 1 if side == "LONG" else -1
-        risk_pct = abs(limit_px - sl_px) / limit_px
-        tp1_hit = False
-        tp2_hit = False
-        active_sl = sl_px
-        peak_px = limit_px
-        realized_ret = 0.0
-        rem_weight = 1.0
-        exit_bar = min(fill_bar + MAX_TRADE_HOLD_HOURS, n - 2)
-
-        for k in range(fill_bar, exit_bar + 1):
-            hi_k, lo_k, atr_k = highs[k], lows[k], max(1e-9, atrs[k])
+        exit_bar = min(fill_bar + max_hold, n - 2)
+        outcome_ret = None
+        for k in range(fill_bar + 1, exit_bar + 1):
             if side == "LONG":
-                # Conservative: check stop before targets on same bar
-                if lo_k <= active_sl:
-                    realized_ret += rem_weight * ((active_sl - limit_px) / limit_px)
-                    rem_weight = 0.0
+                if lows[k] <= sl:
+                    outcome_ret = ((sl - entry) / entry) - cost_loss
                     exit_bar = k
                     break
-                if hi_k > peak_px:
-                    peak_px = hi_k
-                if not tp1_hit and hi_k >= tp1_px:
-                    tp1_hit = True
-                    realized_ret += TP1_WEIGHT * ((tp1_px - limit_px) / limit_px)
-                    rem_weight -= TP1_WEIGHT
-                    active_sl = max(active_sl, limit_px * (1.0 + rt_cost))
-                if not tp2_hit and hi_k >= tp2_px:
-                    tp2_hit = True
-                    realized_ret += TP2_WEIGHT * ((tp2_px - limit_px) / limit_px)
-                    rem_weight -= TP2_WEIGHT
-                    active_sl = max(active_sl, tp1_px)
-                if hi_k >= tp3_px:
-                    realized_ret += rem_weight * ((tp3_px - limit_px) / limit_px)
-                    rem_weight = 0.0
+                if highs[k] >= tp:
+                    outcome_ret = ((tp - entry) / entry) - cost_win
                     exit_bar = k
                     break
-                if tp2_hit:
-                    active_sl = max(active_sl, peak_px - RUNNER_TRAIL_ATR * atr_k)
             else:
-                if hi_k >= active_sl:
-                    realized_ret += rem_weight * ((limit_px - active_sl) / limit_px)
-                    rem_weight = 0.0
+                if highs[k] >= sl:
+                    outcome_ret = ((entry - sl) / entry) - cost_loss
                     exit_bar = k
                     break
-                if lo_k < peak_px:
-                    peak_px = lo_k
-                if not tp1_hit and lo_k <= tp1_px:
-                    tp1_hit = True
-                    realized_ret += TP1_WEIGHT * ((limit_px - tp1_px) / limit_px)
-                    rem_weight -= TP1_WEIGHT
-                    active_sl = min(active_sl, limit_px * (1.0 - rt_cost))
-                if not tp2_hit and lo_k <= tp2_px:
-                    tp2_hit = True
-                    realized_ret += TP2_WEIGHT * ((limit_px - tp2_px) / limit_px)
-                    rem_weight -= TP2_WEIGHT
-                    active_sl = min(active_sl, tp1_px)
-                if lo_k <= tp3_px:
-                    realized_ret += rem_weight * ((limit_px - tp3_px) / limit_px)
-                    rem_weight = 0.0
+                if lows[k] <= tp:
+                    outcome_ret = ((entry - tp) / entry) - cost_win
                     exit_bar = k
                     break
-                if tp2_hit:
-                    active_sl = min(active_sl, peak_px + RUNNER_TRAIL_ATR * atr_k)
 
-        if rem_weight > 0.0:
-            raw_r = ((closes[exit_bar] - limit_px) / limit_px) * s
-            realized_ret += rem_weight * raw_r
+        if outcome_ret is None:
+            raw_r = ((closes[exit_bar] - entry) / entry) * s
+            outcome_ret = raw_r - cost_loss
 
-        net_ret = realized_ret - rt_cost
-        pnl_pct = net_ret * 100.0
-        r_mult = net_ret / max(1e-6, risk_pct)
+        pnl_pct = outcome_ret * 100.0
         net_sum += pnl_pct
-        r_sum += r_mult
-
-        is_oos = fill_bar >= oos_split
-        if is_oos:
-            oos_total += 1
-        if pnl_pct > 0.08:
+        r_sum += outcome_ret / max(1e-6, risk_pct)
+        if pnl_pct > 0.0:
             wins += 1
             gross_win += pnl_pct
-            if is_oos:
-                oos_wins += 1
-        elif pnl_pct < -0.08:
+            win_spot_sum += pnl_pct
+        else:
             losses += 1
             gross_loss += abs(pnl_pct)
-        else:
-            bes += 1
 
         i = exit_bar + 1
 
-    total = wins + losses + bes
-    wr = round((wins / total) * 100.0, 1) if total > 0 else 0.0
+    total = wins + losses
+    wr = round((wins / total) * 100.0, 1) if total else 0.0
     pf = round(gross_win / gross_loss, 2) if gross_loss > 0 else (3.5 if gross_win > 0 else 0.0)
-    exp_r = round(r_sum / total, 2) if total > 0 else 0.0
-    oos_wr = round((oos_wins / oos_total) * 100.0, 1) if oos_total > 0 else wr
+    exp_r = round(r_sum / total, 2) if total else 0.0
+    avg_win_spot = round(win_spot_sum / wins, 2) if wins else 0.0
     return {
-        "trades": total,
-        "wins": wins,
-        "losses": losses,
-        "be": bes,
-        "win_rate": wr,
-        "pf": pf,
-        "net_pct": round(net_sum, 2),
-        "exp_r": exp_r,
-        "oos_wr": oos_wr,
-        "oos_trades": oos_total,
+        "trades": total, "wins": wins, "losses": losses,
+        "win_rate": wr, "pf": pf, "net_pct": round(net_sum, 2),
+        "exp_r": exp_r, "avg_win_spot": avg_win_spot,
     }
 
 
-def build_when_to_enter_text(df: pd.DataFrame, st: dict) -> str:
-    r = df.iloc[-2]
-    rc = st["rule_code"]
-    if rc == "RS_MOMENTUM_PULLBACK":
-        return f"Wait for RS leader dip into EMA21 ({fmt_price(r['ema21'])}) / VWAP ({fmt_price(r['vwap24'])}) inside 4H trend."
-    if rc == "SQUEEZE_IGNITION":
-        return f"Wait for TTM squeeze ignition past {fmt_price(r['hi12'])} / {fmt_price(r['lo12'])} with 1.35x+ volume."
-    if rc == "LIQ_SWEEP_RECLAIM":
-        return f"Wait for sweep beyond {fmt_price(r['lo16'])} / {fmt_price(r['hi16'])} snapping back inside with divergence."
-    if rc == "MACD_VWAP_SNIPER":
-        return f"Wait for pullback reclaiming 8 EMA ({fmt_price(r['ema8'])}) & VWAP ({fmt_price(r['vwap24'])}) aligned with 200 EMA ({fmt_price(r['ema200'])})."
-    if rc == "MTF_OB_FVG_RETEST":
-        return f"Wait for retest of unmitigated 1D/4H/1H OB/FVG near {fmt_price(r['close'])}."
-    return f"Wait for clean non-chased {st['name']} trigger near {fmt_price(r['close'])}."
+def evaluate_btc_and_squeeze_guards(ticker_map: dict, df_btc_1h: pd.DataFrame | None, fg: dict, news: dict) -> tuple[dict, dict]:
+    if df_btc_1h is None or len(df_btc_1h) < 30:
+        btc_g = {"status": "NEUTRAL", "label": "BTC Guard: Clear", "block_alt_longs": False, "block_alt_shorts": False, "btc_price": "--", "change_1h_pct": 0.0, "trend_4h": "NEUTRAL"}
+    else:
+        r, prev = df_btc_1h.iloc[-2], df_btc_1h.iloc[-3]
+        c_now = safe_float(r["close"])
+        c_prev = safe_float(prev["close"], c_now)
+        c_3h = safe_float(df_btc_1h.iloc[-5]["close"], c_now)
+        chg_1h = round(((c_now - c_prev) / max(1e-9, c_prev)) * 100.0, 2)
+        chg_3h = round(((c_now - c_3h) / max(1e-9, c_3h)) * 100.0, 2)
+        df4 = resample_tf(df_btc_1h, 14400)
+        t4h = "NEUTRAL"
+        if df4 is not None and len(df4) >= 25:
+            if df4["close"].iloc[-2] > df4["ema20"].iloc[-2] > df4["ema50"].iloc[-2]:
+                t4h = "BULL"
+            elif df4["close"].iloc[-2] < df4["ema20"].iloc[-2] < df4["ema50"].iloc[-2]:
+                t4h = "BEAR"
+        if chg_1h <= -1.2 or chg_3h <= -2.4:
+            btc_g = {"status": "BEAR_DUMP", "label": f"BTC Dump ({chg_1h:+.2f}% 1H) | Alt LONGs Paused", "block_alt_longs": True, "block_alt_shorts": False, "btc_price": fmt_price(c_now), "change_1h_pct": chg_1h, "trend_4h": t4h}
+        elif chg_1h >= 1.2 or chg_3h >= 2.4:
+            btc_g = {"status": "BULL_PUMP", "label": f"BTC Pump ({chg_1h:+.2f}% 1H) | Alt SHORTs Paused", "block_alt_longs": False, "block_alt_shorts": True, "btc_price": fmt_price(c_now), "change_1h_pct": chg_1h, "trend_4h": t4h}
+        else:
+            btc_g = {"status": "NEUTRAL", "label": f"BTC Clear ({t4h} 4H | {chg_1h:+.2f}% 1H)", "block_alt_longs": False, "block_alt_shorts": False, "btc_price": fmt_price(c_now), "change_1h_pct": chg_1h, "trend_4h": t4h}
+
+    fg_val = int(safe_float(fg.get("value"), 50))
+    nreg = news.get("regime", "NEUTRAL")
+    sq_g = {"block_shorts": False, "block_longs": False, "label": "Squeeze Guard: Clear"}
+    if fg_val <= 15 and (nreg == "FAST_MOMENTUM" or btc_g["change_1h_pct"] > -0.60):
+        sq_g = {"block_shorts": True, "block_longs": False, "label": f"Short-Squeeze Guard (F&G {fg_val} + {nreg}): Alt SHORTs Paused"}
+    elif fg_val >= 85 and (nreg == "MARKET_BREAK" or btc_g["change_1h_pct"] < 0.60):
+        sq_g = {"block_shorts": False, "block_longs": True, "label": f"Euphoria Guard (F&G {fg_val} + {nreg}): Alt LONGs Paused"}
+    return btc_g, sq_g
 
 
-def compute_margin_and_leverage(entry: float, sl: float) -> tuple[str, str]:
-    if entry <= 0 or sl <= 0:
-        return "Isolated 3x", "3x"
-    sl_pct = abs(entry - sl) / entry
-    if sl_pct <= 0:
-        return "Isolated 3x", "3x"
-    safe_lev = int(max(2, min(5, math.floor(0.25 / sl_pct))))
-    return f"Isolated {safe_lev}x (SL {sl_pct*100:.2f}%)", f"{safe_lev}x"
+def enrich_card(setup: dict, sym: str, tinfo: dict, bt: dict, btc_g: dict, sq_g: dict, session_info: dict) -> dict:
+    side, entry, sl, tp, rr = setup["side"], setup["entry_px"], setup["sl_px"], setup["tp_px"], setup["rr_ratio"]
+    sl_pct = abs(entry - sl) / max(1e-9, entry)
+    tp_pct = abs(tp - entry) / max(1e-9, entry)
+
+    lev = 3 if sl_pct <= 0.055 else 2
+    pos_usd = 10.0 * lev
+    fee_usd = pos_usd * (MAKER_FEE_PER_SIDE + MAKER_FEE_PER_SIDE)
+    est_profit_10 = max(0.0, (pos_usd * tp_pct) - fee_usd)
+    est_roe_pct = (est_profit_10 / 10.0) * 100.0
+
+    is_btc = sym.startswith("BTC")
+    btc_ok = is_btc or not ((side == "LONG" and btc_g["block_alt_longs"]) or (side == "SHORT" and btc_g["block_alt_shorts"]))
+    sq_ok = is_btc or not ((side == "SHORT" and sq_g["block_shorts"]) or (side == "LONG" and sq_g["block_longs"]))
+    bt_ok = (bt["trades"] < 2) or (bt["pf"] >= 1.15)
+    liq_min = MIN_DAILY_TURNOVER_USD if setup["mode"] == "DAILY" else MIN_SWING_TURNOVER_USD
+    liq_ok = tinfo["turnover_usd"] >= liq_min and tinfo["oi_usd"] >= MIN_OI_USD and tinfo["spread_pct"] <= MAX_SPREAD_PCT
+
+    checks = [
+        {"label": "Liquidity & Spread", "passed": liq_ok, "detail": f"Vol ${tinfo['turnover_usd']/1e6:.1f}M | OI ${tinfo['oi_usd']/1e6:.1f}M | Spread {tinfo['spread_pct']:.3f}%"},
+        {"label": "SMC Sequence", "passed": setup["stage"] in ("TRIGGERED", "ARMED"), "detail": " -> ".join(setup["concepts_hit"])},
+        {"label": "1 Perfect Exit (DOL)", "passed": rr >= (DAILY_MIN_RR if setup["mode"] == "DAILY" else SWING_MIN_RR), "detail": f"{setup['tp_reason']} (1:{rr} R:R | +{tp_pct*100:.1f}% Spot)"},
+        {"label": "Tight Sweep SL", "passed": True, "detail": f"SL {fmt_price(sl)} ({sl_pct*100:.2f}% beyond sweep wick)"},
+        {"label": "BTC & Squeeze Guards", "passed": (btc_ok and sq_ok), "detail": "Guards clear" if (btc_ok and sq_ok) else f"{btc_g['label']} / {sq_g['label']}"},
+        {"label": "Backtest Expectancy", "passed": bt_ok, "detail": f"{bt['wins']}W/{bt['losses']}L | WR {bt['win_rate']}% | PF {bt['pf']} | Exp {bt['exp_r']:+.2f}R"},
+    ]
+    score = sum(1 for ch in checks if ch["passed"])
+    qualified = bool(setup["stage"] in ("TRIGGERED", "ARMED") and liq_ok and btc_ok and sq_ok and bt_ok)
+
+    tf_label = "15m" if setup["mode"] == "DAILY" else "1H"
+    plan_steps = [
+        f"Place Post-Only Maker Limit {side} at {fmt_price(entry)} ({lev}x Isolated).",
+        f"Set hard Stop-Loss at {fmt_price(sl)} ({sl_pct*100:.2f}% risk beyond sweep wick).",
+        f"Set 1 Single Perfect Exit at {fmt_price(tp)} ({setup['tp_reason']}, +{tp_pct*100:.1f}% spot = +{est_roe_pct:.0f}% ROE at {lev}x). Optional: shift SL to entry halfway to TP.",
+    ]
+
+    return {
+        "id": f"{setup['mode']}_{sym}_{setup['trigger_ts']}",
+        "symbol": sym, "mode": setup["mode"], "tf": tf_label,
+        "stage": setup["stage"], "setup_type": setup["setup_type"], "side": side,
+        "qualified": qualified, "score": score, "score_str": f"{score}/6",
+        "price": fmt_price(tinfo["mark_price"]),
+        "entry_px": entry, "sl_px": sl, "tp_px": tp,
+        "entry_str": fmt_price(entry), "sl_str": fmt_price(sl), "tp_str": fmt_price(tp),
+        "sl_pct": round(sl_pct * 100.0, 2), "tp_pct": round(tp_pct * 100.0, 2),
+        "rr_ratio": rr, "tp_reason": setup["tp_reason"],
+        "leverage": lev, "leverage_str": f"{lev}x",
+        "est_profit_on_10": round(est_profit_10, 2), "est_roe_pct": round(est_roe_pct, 1),
+        "sweep_px": setup["sweep_px"], "choch_px": setup["choch_px"], "choch_ts": setup["choch_ts"],
+        "ob_low": setup["ob_low"], "ob_high": setup["ob_high"],
+        "fvg_low": setup["fvg_low"], "fvg_high": setup["fvg_high"],
+        "candle_pattern": setup["candle_pattern"], "concepts_hit": setup["concepts_hit"],
+        "range_box": setup["range_box"], "trendlines": setup["trendlines"], "htf_zones": setup["htf_zones"],
+        "checklist": checks, "plan_steps": plan_steps, "bt": bt,
+        "turnover_usd": tinfo["turnover_usd"], "oi_usd": tinfo["oi_usd"],
+        "spread_pct": tinfo["spread_pct"], "funding_pct": round(tinfo["funding_rate"] * 100.0, 4),
+        "trigger_ts": setup["trigger_ts"], "trigger_time_ist": ts_to_ist_str(setup["trigger_ts"]),
+        "why_sniper": (
+            f"{setup['stage']} {side} ({tf_label}): {' -> '.join(setup['concepts_hit'])}. "
+            f"1 Perfect Exit at {fmt_price(tp)} ({setup['tp_reason']}, 1:{rr} R:R, +{tp_pct*100:.1f}% spot / +{est_roe_pct:.0f}% ROE at {lev}x)."
+        ),
+    }
 
 
-# ==================== LIVE JOURNAL, CIRCUIT BREAKER & 30D ROTATION ====================
-def update_strategy_live_trades(journal: dict, ticker_map: dict):
-    journal.setdefault("strategy_live_trades", [])
+def update_backend_journal(journal: dict, ticker_map: dict, new_cards: list[dict]):
+    trades = journal.setdefault("sniper_trades", [])
     now_ts = int(time.time())
-    for tr in journal["strategy_live_trades"]:
+    for tr in trades:
         if tr.get("status") != "OPEN":
             continue
-        sym = tr["symbol"]
-        tinfo = ticker_map.get(sym, {})
+        tinfo = ticker_map.get(tr["symbol"], {})
         px = safe_float(tinfo.get("mark_price"))
-        entry = safe_float(tr.get("entry"))
-        sl = safe_float(tr.get("sl"))
-        tp1 = safe_float(tr.get("tp1"))
-        tp2 = safe_float(tr.get("tp"))
-        tp3 = safe_float(tr.get("tp3")) or tp2
+        entry, sl, tp = safe_float(tr["entry_px"]), safe_float(tr["sl_px"]), safe_float(tr["tp_px"])
         if px <= 0 or entry <= 0:
             continue
-
         s = 1 if tr["side"] == "LONG" else -1
-        rt_cost = get_round_trip_cost(sym, safe_float(tinfo.get("turnover_usd")), maker_entry=True)
-        tr["mark_price"] = round(px, 8)
-        tr["mark_str"] = fmt_price(px)
-        raw_flt = ((px - entry) / entry) * s
-        tr["floating_pnl_pct"] = round((raw_flt - rt_cost) * 100.0, 2)
+        raw_ret = ((px - entry) / entry) * s
+        tr["floating_pnl_pct"] = round((raw_ret - 0.00083) * 100.0, 2)
 
-        if tp1 > 0 and not tr.get("tp1_hit"):
-            if (px >= tp1) if s == 1 else (px <= tp1):
-                tr["tp1_hit"] = True
-                tr["sl"] = round(entry * (1.0 + rt_cost * s), 8)
-                sl = tr["sl"]
-
-        if tp2 > 0 and not tr.get("tp2_hit"):
-            if (px >= tp2) if s == 1 else (px <= tp2):
-                tr["tp2_hit"] = True
-                if tp1 > 0:
-                    tr["sl"] = round(tp1, 8)
-                    sl = tr["sl"]
-
-        opened_ts = int(safe_float(tr.get("opened_ts"), now_ts))
-        hold_hours = min(float(MAX_TRADE_HOLD_HOURS), max(0.0, (now_ts - opened_ts) / 3600.0))
-        funding_8h = safe_float(tinfo.get("funding_rate"))
-        signed_fund = (funding_8h * s) * (hold_hours / 8.0)
-
-        outcome = None
-        pnl_ret = 0.0
+        hit_tp = (px >= tp) if s == 1 else (px <= tp)
         hit_sl = (px <= sl) if s == 1 else (px >= sl)
-        hit_tp3 = (px >= tp3) if s == 1 else (px <= tp3)
+        max_h = 24.0 if tr.get("mode") == "DAILY" else 120.0
+        age_h = (now_ts - int(safe_float(tr.get("opened_ts"), now_ts))) / 3600.0
 
-        if hit_tp3:
-            r1 = ((tp1 - entry) / entry) * s if tp1 > 0 else ((tp3 - entry) / entry) * s
-            r2 = ((tp2 - entry) / entry) * s if tp2 > 0 else ((tp3 - entry) / entry) * s
-            r3 = ((tp3 - entry) / entry) * s
-            pnl_ret = (TP1_WEIGHT * r1 + TP2_WEIGHT * r2 + TP3_WEIGHT * r3) - rt_cost - signed_fund
-            outcome = "WIN"
-        elif hit_sl:
-            r_sl = ((sl - entry) / entry) * s
-            if tr.get("tp2_hit") and tp1 > 0 and tp2 > 0:
-                r1 = ((tp1 - entry) / entry) * s
-                r2 = ((tp2 - entry) / entry) * s
-                pnl_ret = (TP1_WEIGHT * r1 + TP2_WEIGHT * r2 + TP3_WEIGHT * r_sl) - rt_cost - signed_fund
-                outcome = "WIN"
-            elif tr.get("tp1_hit") and tp1 > 0:
-                r1 = ((tp1 - entry) / entry) * s
-                pnl_ret = (TP1_WEIGHT * r1 + (1.0 - TP1_WEIGHT) * r_sl) - rt_cost - signed_fund
-                outcome = "WIN" if pnl_ret > 0.0005 else "BE"
-            else:
-                pnl_ret = r_sl - rt_cost - signed_fund
-                outcome = "LOSS"
-        elif ((now_ts - opened_ts) / 3600.0) >= MAX_TRADE_HOLD_HOURS:
-            if tr.get("tp2_hit") and tp1 > 0 and tp2 > 0:
-                pnl_ret = (TP1_WEIGHT * ((tp1 - entry) / entry) * s + TP2_WEIGHT * ((tp2 - entry) / entry) * s + TP3_WEIGHT * raw_flt) - rt_cost - signed_fund
-            elif tr.get("tp1_hit") and tp1 > 0:
-                pnl_ret = (TP1_WEIGHT * ((tp1 - entry) / entry) * s + (1.0 - TP1_WEIGHT) * raw_flt) - rt_cost - signed_fund
-            else:
-                pnl_ret = raw_flt - rt_cost - signed_fund
-            outcome = "WIN" if pnl_ret > 0.0008 else ("LOSS" if pnl_ret < -0.0008 else "BE")
-
-        if outcome:
-            tr["status"] = outcome
-            tr["exit_price"] = round(px, 8)
-            tr["exit_str"] = fmt_price(px)
+        if hit_tp:
+            tr["status"] = "WIN"
+            tr["pnl_pct"] = round((((tp - entry) / entry) * s - 0.00057) * 100.0, 2)
             tr["closed_at"] = now_ist_str()
-            tr["closed_date"] = today_ist_date_str()
-            tr["pnl_pct"] = round(pnl_ret * 100.0, 2)
+        elif hit_sl:
+            tr["status"] = "LOSS"
+            tr["pnl_pct"] = round((((sl - entry) / entry) * s - 0.00120) * 100.0, 2)
+            tr["closed_at"] = now_ist_str()
+        elif age_h >= max_h:
+            tr["status"] = "WIN" if raw_ret > 0.001 else "LOSS"
+            tr["pnl_pct"] = round((raw_ret - 0.00110) * 100.0, 2)
+            tr["closed_at"] = now_ist_str()
 
-
-def record_new_top_signals_to_journal(journal: dict, final_trades: list[dict]):
-    live = journal.setdefault("strategy_live_trades", [])
-    open_trades = [t for t in live if t.get("status") == "OPEN"]
-    open_keys = {(t.get("symbol"), t.get("strategy_id")) for t in open_trades}
-    open_longs = sum(1 for t in open_trades if t.get("side") == "LONG")
-    open_shorts = sum(1 for t in open_trades if t.get("side") == "SHORT")
-    now_ts = int(time.time())
-
-    for ft in final_trades:
-        if len(open_trades) >= MAX_OPEN_JOURNAL_TRADES:
+    open_tr = [t for t in trades if t.get("status") == "OPEN"]
+    open_keys = {(t["symbol"], t["mode"]) for t in open_tr}
+    for card in new_cards:
+        if len(open_tr) >= 4:
             break
-        side = ft["suggested_side"]
-        if side == "LONG" and open_longs >= MAX_LONGS_PER_SCAN:
+        if not card["qualified"] or card["stage"] != "TRIGGERED":
             continue
-        if side == "SHORT" and open_shorts >= MAX_SHORTS_PER_SCAN:
-            continue
-        key = (ft["symbol"], ft["lead_strategy_id"])
+        key = (card["symbol"], card["mode"])
         if key in open_keys:
             continue
-        ent = safe_float(ft.get("limit_entry_px")) or safe_float(ft.get("entry_px"))
-        sl = safe_float(ft.get("sl_px"))
-        tp1 = safe_float(ft.get("tp1_px"))
-        tp2 = safe_float(ft.get("tp_px"))
-        tp3 = safe_float(ft.get("tp3_px")) or tp2
-        if ent <= 0 or sl <= 0 or tp2 <= 0:
-            continue
         rec = {
-            "id": f"slive_{ft['lead_strategy_id']}_{ft['symbol']}_{now_ts}",
-            "strategy_id": ft["lead_strategy_id"],
-            "strategy_name": ft["lead_strategy_name"],
-            "style": ft["lead_style"],
-            "symbol": ft["symbol"],
-            "side": side,
-            "entry": ent,
-            "entry_str": fmt_price(ent),
-            "sl": sl,
-            "sl_str": fmt_price(sl),
-            "tp1": tp1,
-            "tp1_str": fmt_price(tp1),
-            "tp": tp2,
-            "tp_str": fmt_price(tp2),
-            "tp3": tp3,
-            "tp3_str": fmt_price(tp3),
-            "mark_price": safe_float(ft.get("entry_px"), ent),
-            "mark_str": fmt_price(safe_float(ft.get("entry_px"), ent)),
-            "tp1_hit": False,
-            "tp2_hit": False,
-            "opened_ts": now_ts,
-            "opened_at": now_ist_str(),
-            "opened_date": today_ist_date_str(),
-            "status": "OPEN",
-            "floating_pnl_pct": 0.0,
-            "pnl_pct": 0.0,
-            "level_reason": (ft.get("plan_notes") or [""])[0],
+            "id": card["id"], "symbol": card["symbol"], "mode": card["mode"], "tf": card["tf"],
+            "side": card["side"], "entry_px": card["entry_px"], "sl_px": card["sl_px"], "tp_px": card["tp_px"],
+            "rr_ratio": card["rr_ratio"], "tp_reason": card["tp_reason"],
+            "opened_ts": now_ts, "opened_at": now_ist_str(), "opened_date": today_ist_date_str(),
+            "status": "OPEN", "floating_pnl_pct": 0.0, "pnl_pct": 0.0
         }
-        live.append(rec)
-        open_trades.append(rec)
+        trades.append(rec)
+        open_tr.append(rec)
         open_keys.add(key)
-        if side == "LONG":
-            open_longs += 1
-        else:
-            open_shorts += 1
 
 
-def evaluate_circuit_breaker(journal: dict) -> dict:
-    live = journal.get("strategy_live_trades", [])
-    closed = [t for t in live if t.get("status") in ("WIN", "LOSS", "BE")]
-    recent3 = closed[-3:]
-    consec_losses = len(recent3) == 3 and all(t.get("status") == "LOSS" for t in recent3)
-
-    now_ts = int(time.time())
-    day_closed = [t for t in closed if (now_ts - int(safe_float(t.get("opened_ts"), 0))) <= 86400]
-    day_pnl = round(sum(safe_float(t.get("pnl_pct")) for t in day_closed), 2)
-
-    if consec_losses or day_pnl <= -5.5:
-        reason = "3 consecutive stops" if consec_losses else f"24H drawdown {day_pnl:+.2f}%"
-        return {"tripped": True, "label": f"Circuit Breaker Active ({reason}): New Signals Paused"}
-    return {"tripped": False, "label": "Circuit Breaker: Clear"}
-
-
-def auto_replace_losing_strategies_30d(journal: dict):
-    now_ts = int(time.time())
-    cutoff_30d = now_ts - (AUTO_REPLACE_WINDOW_DAYS * 86400)
-    all_live = journal.get("strategy_live_trades", [])
-    active_ids = list(journal.get("active_strategy_ids") or DEFAULT_ACTIVE_IDS)
-    retired = journal.setdefault("retired_strategies", [])
-    retired_ids = {r.get("old_id") for r in retired}
-
-    available_standby = [sid for sid in STANDBY_IDS if sid not in active_ids and sid not in retired_ids]
-    if not available_standby:
-        return
-
-    updated_active = list(active_ids)
-    for idx, sid in enumerate(active_ids):
-        recs = [t for t in all_live if t.get("strategy_id") == sid and t.get("status") in ("WIN", "LOSS", "BE")]
-        if not recs:
-            continue
-        first_ts = min(int(safe_float(t.get("opened_ts"), now_ts)) for t in recs)
-        recs_30d = [t for t in recs if int(safe_float(t.get("opened_ts"), now_ts)) >= cutoff_30d]
-        net_30d = round(sum(safe_float(t.get("pnl_pct")) for t in recs_30d), 2)
-        age_days = (now_ts - first_ts) / 86400.0
-
-        if age_days >= AUTO_REPLACE_WINDOW_DAYS and len(recs_30d) >= AUTO_REPLACE_MIN_TRADES and net_30d < 0.0 and available_standby:
-            new_sid = available_standby.pop(0)
-            updated_active[idx] = new_sid
-            retired.append({
-                "old_id": sid,
-                "old_name": STRATEGY_CATALOG.get(sid, {}).get("name", sid),
-                "new_id": new_sid,
-                "new_name": STRATEGY_CATALOG.get(new_sid, {}).get("name", new_sid),
-                "reason": f"30-day live net PnL was {net_30d:+.2f}% across {len(recs_30d)} closed trades",
-                "replaced_at": now_ist_str(),
-            })
-
-    journal["active_strategy_ids"] = updated_active
-
-
-def build_strategy_accuracy_report(journal: dict, active_pool: list[dict], bt_global: dict) -> dict:
-    today_str = today_ist_date_str()
-    all_live = journal.get("strategy_live_trades", [])
-    strat_rows = []
-
-    for st in active_pool:
-        sid = st["id"]
-        recs = [t for t in all_live if t.get("strategy_id") == sid]
-        open_recs = [t for t in recs if t.get("status") == "OPEN"]
-        closed_recs = [t for t in recs if t.get("status") in ("WIN", "LOSS", "BE")]
-        wins = sum(1 for t in closed_recs if t.get("status") == "WIN")
-        losses = sum(1 for t in closed_recs if t.get("status") == "LOSS")
-        bes = sum(1 for t in closed_recs if t.get("status") == "BE")
-        g_w = sum(max(0.0, safe_float(t.get("pnl_pct"))) for t in closed_recs)
-        g_l = sum(abs(min(0.0, safe_float(t.get("pnl_pct")))) for t in closed_recs)
-        live_wr = round((wins / len(closed_recs)) * 100.0, 1) if closed_recs else 0.0
-        live_pf = round(g_w / g_l, 2) if g_l > 0 else (3.5 if g_w > 0 else 0.0)
-        live_net = round(sum(safe_float(t.get("pnl_pct")) for t in closed_recs), 2)
-
-        today_recs = [t for t in recs if t.get("opened_date") == today_str or t.get("closed_date") == today_str]
-        today_open = sum(1 for t in today_recs if t.get("status") == "OPEN")
-        today_w = sum(1 for t in today_recs if t.get("status") == "WIN" and t.get("closed_date") == today_str)
-        today_l = sum(1 for t in today_recs if t.get("status") == "LOSS" and t.get("closed_date") == today_str)
-        today_pnl = round(sum(safe_float(t.get("pnl_pct")) for t in today_recs if t.get("status") in ("WIN", "LOSS", "BE") and t.get("closed_date") == today_str), 2)
-
-        gbt = bt_global.get(sid, {"trades": 0, "wins": 0, "losses": 0, "win_rate": 0.0, "pf": 0.0, "net_pct": 0.0, "exp_r": 0.0})
-        verdict = "TESTING LIVE" if len(closed_recs) < 5 else ("PROVEN LIVE" if live_net >= 0 else "AT RISK (30D SWAP)")
-
-        strat_rows.append({
-            "id": sid,
-            "name": st["name"],
-            "style": st["style"],
-            "live_total": len(recs),
-            "live_open": len(open_recs),
-            "live_closed": len(closed_recs),
-            "live_wins": wins,
-            "live_losses": losses,
-            "live_be": bes,
-            "live_wr": live_wr,
-            "live_pf": live_pf,
-            "live_net_pnl_pct": live_net,
-            "bt_trades": gbt["trades"],
-            "bt_wr": gbt["win_rate"],
-            "bt_pf": gbt["pf"],
-            "bt_net_pct": gbt["net_pct"],
-            "bt_exp_r": gbt.get("exp_r", 0.0),
-            "today_total": len(today_recs),
-            "today_open": today_open,
-            "today_wins": today_w,
-            "today_losses": today_l,
-            "today_pnl_pct": today_pnl,
-            "verdict": verdict,
-        })
-
-    by_day = {}
-    for t in all_live:
-        dkey = t.get("opened_date") or today_str
-        row = by_day.setdefault(dkey, {"date": dkey, "total": 0, "open": 0, "wins": 0, "losses": 0, "be": 0, "pnl_pct": 0.0})
-        row["total"] += 1
-        st_v = t.get("status")
-        if st_v == "OPEN":
-            row["open"] += 1
-        elif st_v in ("WIN", "LOSS", "BE"):
-            if st_v == "WIN":
-                row["wins"] += 1
-            elif st_v == "LOSS":
-                row["losses"] += 1
-            else:
-                row["be"] += 1
-            row["pnl_pct"] += safe_float(t.get("pnl_pct"))
-
-    daily_log = []
-    for dkey, r in by_day.items():
-        cl = r["wins"] + r["losses"] + r["be"]
-        r["wr"] = round((r["wins"] / cl) * 100.0, 1) if cl else 0.0
-        r["pnl_pct"] = round(r["pnl_pct"], 2)
-        daily_log.append(r)
-    daily_log = daily_log[-30:][::-1]
-
-    all_closed = [t for t in all_live if t.get("status") in ("WIN", "LOSS", "BE")]
-    all_wins = sum(1 for t in all_closed if t.get("status") == "WIN")
-    today_all = [t for t in all_live if t.get("opened_date") == today_str]
-
-    equity_curve = []
-    cum = 0.0
-    for t in all_closed[-60:]:
-        cum = round(cum + safe_float(t.get("pnl_pct")), 2)
-        equity_curve.append({"date": t.get("closed_date") or today_str, "cum_pnl": cum})
-
-    return {
-        "updated_ist": now_ist_str(),
-        "today_date": today_str,
-        "summary": {
-            "total_setups": len(all_live),
-            "total_open": sum(1 for t in all_live if t.get("status") == "OPEN"),
-            "total_closed": len(all_closed),
-            "live_wr": round((all_wins / len(all_closed)) * 100.0, 1) if all_closed else 0.0,
-            "live_net_pnl_pct": round(sum(safe_float(t.get("pnl_pct")) for t in all_closed), 2),
-            "today_setups": len(today_all),
-        },
-        "strategies": strat_rows,
-        "retired_strategies": journal.get("retired_strategies", [])[-20:][::-1],
-        "daily_log": daily_log,
-        "recent_setups": list(reversed(all_live[-120:])),
-        "equity_curve": equity_curve,
-    }
-
-
-def build_quality_checklist(
-    sym: str, side: str, turnover_usd: float, oi_usd: float, spread_pct: float,
-    atr_pct: float, btc_ok: bool, squeeze_ok: bool, squeeze_label: str,
-    trend_4h: str, trend_ok: bool, rs_6h: float, rs_24h: float,
-    ext_ok: bool, ext_note: str, sl_pct: float, lead_bt: dict, funding_pct: float
-) -> tuple[list[dict], int]:
-    rs_ok = sym.startswith("BTC") or ((rs_6h >= 0 or rs_24h >= 0) if side == "LONG" else (rs_6h <= 0 or rs_24h <= 0))
-    liq_ok = (turnover_usd >= MIN_TOP_SIGNAL_TURNOVER_USD and oi_usd >= MIN_TOP_SIGNAL_OI_USD and spread_pct <= MAX_TOP_SIGNAL_SPREAD_PCT)
-    checks = [
-        {"label": "Tier-1 Liquidity & Spread", "passed": liq_ok, "detail": f"Vol ${turnover_usd/1e6:.1f}M | OI ${oi_usd/1e6:.1f}M | Spread {spread_pct:.3f}%"},
-        {"label": "Relative Strength vs BTC", "passed": rs_ok, "detail": f"6H {rs_6h:+.2f}% | 24H {rs_24h:+.2f}% vs BTC"},
-        {"label": "Anti-Chase Gate", "passed": ext_ok, "detail": ext_note},
-        {"label": "4H Trend Alignment", "passed": trend_ok, "detail": f"4H {trend_4h} vs {side}"},
-        {"label": "BTC Market Guard", "passed": btc_ok, "detail": "Aligned with BTC regime" if btc_ok else "Blocked by BTC impulse guard"},
-        {"label": "Contrarian Squeeze Guard", "passed": squeeze_ok, "detail": squeeze_label},
-        {"label": "Healthy Movement ATR", "passed": MIN_TOP_SIGNAL_ATR_PCT <= atr_pct <= MAX_TOP_SIGNAL_ATR_PCT, "detail": f"{atr_pct:.2f}% 1H ATR"},
-        {"label": "Tight Safe Stop-Loss", "passed": (MIN_SL_PCT <= sl_pct <= MAX_SL_PCT_SWING), "detail": f"SL {sl_pct*100:.2f}% (3-Tier Runner 4R)"},
-        {"label": "60D Backtest Edge", "passed": (lead_bt["trades"] < 3 or (lead_bt["pf"] >= 1.25 and lead_bt["win_rate"] >= 48.0)), "detail": f"{lead_bt['wins']}W/{lead_bt['losses']}L | WR {lead_bt['win_rate']}% | PF {lead_bt['pf']} | Exp {lead_bt.get('exp_r', 0):+.2f}R"},
-        {"label": "Funding Rate Fair", "passed": not ((side == "LONG" and funding_pct > 0.05) or (side == "SHORT" and funding_pct < -0.05)), "detail": f"Funding {funding_pct:+.4f}%"},
-    ]
-    passed = sum(1 for c in checks if c["passed"])
-    return checks, passed
-
-
-def run_cli_backtest(top_n: int = 25):
-    print(f"Running 60-day bar-by-bar 3-tier runner backtest across top {top_n} liquid crypto perpetuals...")
+def run_cli_backtest(top_n: int = 20):
+    print(f"Running Dual-Section Single-Exit SMC Backtest across top {top_n} liquid crypto pairs...")
     symbols, ticker_map = fetch_delta_universe(top_n)
-    df_btc = fetch_candles("BTCUSD", LOOKBACK_HOURS) if "BTCUSD" in ticker_map else None
-    pool = [STRATEGY_CATALOG[sid] for sid in DEFAULT_ACTIVE_IDS]
-    agg = {st["id"]: {"name": st["name"], "trades": 0, "wins": 0, "losses": 0, "be": 0, "gw": 0.0, "gl": 0.0, "net": 0.0, "r_sum": 0.0} for st in pool}
-
+    agg = {
+        "DAILY": {"trades": 0, "wins": 0, "losses": 0, "net": 0.0, "r_sum": 0.0, "w_spot": 0.0},
+        "SWING": {"trades": 0, "wins": 0, "losses": 0, "net": 0.0, "r_sum": 0.0, "w_spot": 0.0},
+    }
     scanned = 0
     for sym in symbols:
         tinfo = ticker_map[sym]
-        if tinfo["turnover_usd"] < MIN_TOP_SIGNAL_TURNOVER_USD:
+        if tinfo["turnover_usd"] < MIN_SWING_TURNOVER_USD:
             continue
-        df = df_btc.copy() if (sym == "BTCUSD" and df_btc is not None) else fetch_candles(sym, LOOKBACK_HOURS)
-        if df is None:
+        df15 = fetch_candles(sym, "15m", DAILY_15M_HOURS, min_bars=180)
+        df1h = fetch_candles(sym, "1h", SWING_1H_HOURS, min_bars=240)
+        if df15 is None or df1h is None:
             continue
-        df = attach_btc_relative_strength(df, df_btc, is_btc=sym.startswith("BTC"))
         scanned += 1
-        for st in pool:
-            res = backtest_strategy_on_df(df, st, sym, tinfo["turnover_usd"])
-            a = agg[st["id"]]
+        df4h = resample_tf(df1h, 14400)
+        df1d = resample_tf(df1h, 86400)
+
+        res_d = backtest_sniper_on_df(df15, df4h, "DAILY", sym, tinfo["turnover_usd"])
+        res_s = backtest_sniper_on_df(df1h, df1d, "SWING", sym, tinfo["turnover_usd"])
+        for key, res in (("DAILY", res_d), ("SWING", res_s)):
+            a = agg[key]
             a["trades"] += res["trades"]
             a["wins"] += res["wins"]
             a["losses"] += res["losses"]
-            a["be"] += res["be"]
             a["net"] += res["net_pct"]
             a["r_sum"] += res["exp_r"] * res["trades"]
-            if res["net_pct"] > 0:
-                a["gw"] += res["net_pct"]
-            else:
-                a["gl"] += abs(res["net_pct"])
-        time.sleep(0.03)
+            a["w_spot"] += res["avg_win_spot"] * res["wins"]
+        time.sleep(0.04)
 
-    print(f"\n60D Backtest Summary ({scanned} Tier-1 liquid crypto pairs | 50% TP1->BE, 30% TP2, 20% 4R Chandelier Runner):")
-    print(f"{'Strategy':38s} | {'Trades':6s} | {'W/L/BE':11s} | {'WinRate':7s} | {'Exp(R)':7s} | {'NetPnL%':8s}")
-    print("-" * 92)
-    for sid, a in agg.items():
+    print(f"\nAPEX SNIPER v2 Backtest ({scanned} liquid pairs | 1 Entry -> 1 SL -> 1 Perfect Exit):")
+    print(f"{'Section':28s} | {'Trades':6s} | {'W / L':9s} | {'WinRate':7s} | {'Exp(R)':7s} | {'AvgWin(3x)':10s} | {'NetSpot%':8s}")
+    print("-" * 94)
+    for key, label in (("DAILY", "Section 1: Daily Sniper 15m"), ("SWING", "Section 2: Big Rally 1H")):
+        a = agg[key]
         wr = (a["wins"] / a["trades"] * 100.0) if a["trades"] else 0.0
         exp_r = (a["r_sum"] / a["trades"]) if a["trades"] else 0.0
-        print(f"{a['name'][:38]:38s} | {a['trades']:6d} | {a['wins']:3d}/{a['losses']:3d}/{a['be']:3d} | {wr:6.1f}% | {exp_r:+6.2f}R | {a['net']:+7.2f}%")
+        avg_w_3x = ((a["w_spot"] / a["wins"]) * 3.0) if a["wins"] else 0.0
+        print(f"{label:28s} | {a['trades']:6d} | {a['wins']:3d} / {a['losses']:3d} | {wr:6.1f}% | {exp_r:+6.2f}R | +{avg_w_3x:7.1f}%  | {a['net']:+7.2f}%")
 
 
 def main():
-    parser = argparse.ArgumentParser(description="APEX HQ Momentum + High-WR Crypto Engine")
-    parser.add_argument("--backtest", action="store_true", help="Run 60D backtest report and exit")
-    parser.add_argument("--top", type=int, default=25, help="Number of coins for --backtest")
+    parser = argparse.ArgumentParser(description="APEX SNIPER v2 — Dual-Section Single-Exit SMC Engine")
+    parser.add_argument("--backtest", action="store_true", help="Run 15m Daily & 1H Big Rally backtest report")
+    parser.add_argument("--top", type=int, default=20, help="Number of coins to backtest")
     args = parser.parse_args()
 
     if args.backtest:
@@ -1645,356 +1182,139 @@ def main():
     session_info = get_session_info()
     symbols, ticker_map = fetch_delta_universe(MAX_COINS_TO_SCAN)
 
-    df_btc = fetch_candles("BTCUSD", LOOKBACK_HOURS) if "BTCUSD" in ticker_map else None
-    btc_guard = evaluate_btc_guard(ticker_map, df_btc=df_btc)
-    squeeze_guard = evaluate_contrarian_squeeze_guard(fg, news, btc_guard)
+    df_btc_1h = fetch_candles("BTCUSD", "1h", SWING_1H_HOURS, min_bars=120) if "BTCUSD" in ticker_map else None
+    btc_guard, squeeze_guard = evaluate_btc_and_squeeze_guards(ticker_map, df_btc_1h, fg, news)
 
-    update_strategy_live_trades(journal, ticker_map)
-    auto_replace_losing_strategies_30d(journal)
-    circuit_breaker = evaluate_circuit_breaker(journal)
-    active_pool = get_active_strategy_pool(journal)
+    daily_cards, swing_cards, radar_watch, all_coins_summary = [], [], [], []
+    coin_charts_15m, coin_charts_1h = {}, {}
 
-    bt_global_acc = {
-        st["id"]: {"trades": 0, "wins": 0, "losses": 0, "be": 0, "gw": 0.0, "gl": 0.0, "net_pct": 0.0, "r_sum": 0.0}
-        for st in active_pool
+    bt_summary = {
+        "DAILY": {"trades": 0, "wins": 0, "losses": 0, "net_pct": 0.0, "r_sum": 0.0},
+        "SWING": {"trades": 0, "wins": 0, "losses": 0, "net_pct": 0.0, "r_sum": 0.0},
     }
 
-    watchlist = []
-    coin_charts = {}
-
     for sym in symbols:
-        df = df_btc.copy() if (sym == "BTCUSD" and df_btc is not None) else fetch_candles(sym, LOOKBACK_HOURS)
-        if df is None:
+        tinfo = ticker_map[sym]
+        df1h = df_btc_1h.copy() if (sym == "BTCUSD" and df_btc_1h is not None) else fetch_candles(sym, "1h", SWING_1H_HOURS, min_bars=180)
+        df15 = fetch_candles(sym, "15m", DAILY_15M_HOURS, min_bars=150)
+        if df1h is None or df15 is None:
             continue
 
-        is_btc = sym.startswith("BTC")
-        df = attach_btc_relative_strength(df, df_btc, is_btc=is_btc)
+        df4h = resample_tf(df1h, 14400)
+        df1d = resample_tf(df1h, 86400)
 
-        tinfo = ticker_map[sym]
-        recent_bars = extract_recent_bars(df, 100)
-        coin_charts[sym] = recent_bars
+        coin_charts_15m[sym] = extract_recent_bars(df15, 110)
+        coin_charts_1h[sym] = extract_recent_bars(df1h, 110)
 
-        i_closed = len(df) - 2
-        r = df.iloc[i_closed]
-        entry_row = df.iloc[-1]
-        entry_ts = int(safe_float(entry_row["time"], time.time()))
-        cur_px = safe_float(entry_row["open"]) or tinfo["mark_price"]
-        atr_val = safe_float(r["atr"])
-        atr_pct = round((atr_val / max(1e-9, cur_px)) * 100.0, 2)
-        turnover_usd = round(safe_float(tinfo.get("turnover_usd")), 0)
-        oi_usd = round(safe_float(tinfo.get("oi_usd")), 0)
-        spread_pct = safe_float(tinfo.get("spread_pct"), 0.05)
-        funding_pct = round(safe_float(tinfo.get("funding_rate")) * 100.0, 4)
-        rs_6h = safe_float(r["rs_6h"])
-        rs_24h = safe_float(r["rs_24h"])
-        adx_val = round(safe_float(r["adx"]), 1)
-        vol_surge_x = round(safe_float(r["volume"]) / max(1e-9, safe_float(r["vol_avg"])), 2)
-        entry_ist = ts_to_ist_str(entry_ts)
-        mtf_zones = extract_mtf_zones(df, cur_px)
-        trend_4h = str(r["trend_4h"])
+        i15, i1h = len(df15) - 2, len(df1h) - 2
+        cur_px = safe_float(df15["close"].iloc[i15]) or tinfo["mark_price"]
 
-        sig_map = evaluate_signals_at_bar(df, i_closed, mtf_zones=mtf_zones, news_regime=news["regime"])
-        coin_strats = []
+        htf_daily_zones = detect_htf_sd_zones(df4h, "4H", cur_px) + detect_htf_sd_zones(df1h.tail(160), "1H", cur_px)
+        htf_swing_zones = detect_htf_sd_zones(df1d, "1D", cur_px) + detect_htf_sd_zones(df4h, "4H", cur_px)
 
-        for idx, st in enumerate(active_pool, start=1):
-            live_vote = sig_map.get(st["rule_code"], "NEUTRAL")
-            s_entry, s_limit, s_sl, s_tp1, s_tp2, s_tp3, s_rr, s_reason = compute_levels_at_bar(df, i_closed, st, live_vote, sym)
-            if live_vote in ("LONG", "SHORT") and s_limit <= 0:
-                live_vote = "NEUTRAL"
+        setup_d = analyze_smc_sniper_at_bar(df15, i15, htf_daily_zones, "DAILY", sym)
+        setup_s = analyze_smc_sniper_at_bar(df1h, i1h, htf_swing_zones, "SWING", sym)
 
-            # Full 60D backtest on Tier-1 liquid coins
-            is_tier1 = turnover_usd >= MIN_TOP_SIGNAL_TURNOVER_USD and oi_usd >= MIN_TOP_SIGNAL_OI_USD
-            bt = backtest_strategy_on_df(df, st, sym, turnover_usd) if is_tier1 else {
-                "trades": 0, "wins": 0, "losses": 0, "be": 0, "win_rate": 0.0, "pf": 0.0, "net_pct": 0.0, "exp_r": 0.0, "oos_wr": 0.0, "oos_trades": 0
-            }
-            ga = bt_global_acc[st["id"]]
-            ga["trades"] += bt["trades"]
-            ga["wins"] += bt["wins"]
-            ga["losses"] += bt["losses"]
-            ga["be"] += bt["be"]
-            ga["net_pct"] += bt["net_pct"]
-            ga["r_sum"] += bt["exp_r"] * bt["trades"]
-            if bt["net_pct"] > 0:
-                ga["gw"] += bt["net_pct"]
+        run_bt = (setup_d is not None) or (setup_s is not None) or (len(all_coins_summary) < 12)
+        bt_d = backtest_sniper_on_df(df15, df4h, "DAILY", sym, tinfo["turnover_usd"]) if run_bt else {"trades": 0, "wins": 0, "losses": 0, "win_rate": 0.0, "pf": 0.0, "net_pct": 0.0, "exp_r": 0.0, "avg_win_spot": 0.0}
+        bt_s = backtest_sniper_on_df(df1h, df1d, "SWING", sym, tinfo["turnover_usd"]) if run_bt else {"trades": 0, "wins": 0, "losses": 0, "win_rate": 0.0, "pf": 0.0, "net_pct": 0.0, "exp_r": 0.0, "avg_win_spot": 0.0}
+
+        for k_mode, bt_obj in (("DAILY", bt_d), ("SWING", bt_s)):
+            b = bt_summary[k_mode]
+            b["trades"] += bt_obj["trades"]
+            b["wins"] += bt_obj["wins"]
+            b["losses"] += bt_obj["losses"]
+            b["net_pct"] += bt_obj["net_pct"]
+            b["r_sum"] += bt_obj["exp_r"] * bt_obj["trades"]
+
+        card_d = enrich_card(setup_d, sym, tinfo, bt_d, btc_guard, squeeze_guard, session_info) if setup_d else None
+        card_s = enrich_card(setup_s, sym, tinfo, bt_s, btc_guard, squeeze_guard, session_info) if setup_s else None
+
+        if card_d:
+            if card_d["stage"] in ("TRIGGERED", "ARMED"):
+                daily_cards.append(card_d)
             else:
-                ga["gl"] += abs(bt["net_pct"])
+                radar_watch.append(card_d)
+        if card_s:
+            if card_s["stage"] in ("TRIGGERED", "ARMED"):
+                swing_cards.append(card_s)
+            else:
+                radar_watch.append(card_s)
 
-            coin_strats.append({
-                "rank": idx,
-                "coin": sym,
-                "id": st["id"],
-                "name": st["name"],
-                "style": st["style"],
-                "category_priority": st["priority"],
-                "rule_code": st["rule_code"],
-                "indicator_type": st["indicator_type"],
-                "entry_px": s_entry,
-                "limit_entry_px": s_limit,
-                "limit_entry_str": fmt_price(s_limit) if s_limit > 0 else "--",
-                "sl_px": s_sl,
-                "tp1_px": s_tp1,
-                "tp_px": s_tp2,
-                "tp3_px": s_tp3,
-                "rr_ratio": s_rr,
-                "level_reason": s_reason,
-                "easy_how_it_works": st["easy_how_it_works"],
-                "when_to_enter": build_when_to_enter_text(df, st),
-                "live_signal": live_vote,
-                "win_rate_6m": bt["win_rate"],
-                "pf_6m": bt["pf"],
-                "net_pct_6m": bt["net_pct"],
-                "exp_r_60d": bt["exp_r"],
-                "wins_6m": bt["wins"],
-                "losses_6m": bt["losses"],
-                "trades_6m": bt["trades"],
-                "wr_30d_oos": bt["oos_wr"],
-            })
-
-        long_list = [s for s in coin_strats if s["live_signal"] == "LONG"]
-        short_list = [s for s in coin_strats if s["live_signal"] == "SHORT"]
-        if long_list and not short_list:
-            side, agreeing = "LONG", long_list
-        elif short_list and not long_list:
-            side, agreeing = "SHORT", short_list
-        elif len(long_list) > len(short_list):
-            side, agreeing = "LONG", long_list
-        elif len(short_list) > len(long_list):
-            side, agreeing = "SHORT", short_list
-        else:
-            side, agreeing = "NEUTRAL", []
-
-        if agreeing:
-            agreeing.sort(key=lambda s: (s["pf_6m"] >= 1.25, s["exp_r_60d"], s["pf_6m"], -s["category_priority"]), reverse=True)
-            lead = agreeing[0]
-            limit_px = lead["limit_entry_px"]
-            sl_px, tp1_px, tp2_px, tp3_px, rr_ratio = lead["sl_px"], lead["tp1_px"], lead["tp_px"], lead["tp3_px"], lead["rr_ratio"]
-            lead_strat_id, lead_strat_name, lead_style = lead["id"], lead["name"], lead["style"]
-            lead_bt = {
-                "trades": lead["trades_6m"], "wins": lead["wins_6m"], "losses": lead["losses_6m"],
-                "win_rate": lead["win_rate_6m"], "pf": lead["pf_6m"], "net_pct": lead["net_pct_6m"], "exp_r": lead["exp_r_60d"]
-            }
-            plan_notes = [lead["level_reason"]]
-        else:
-            limit_px = sl_px = tp1_px = tp2_px = tp3_px = rr_ratio = 0.0
-            lead_strat_id, lead_strat_name, lead_style = coin_strats[0]["id"], coin_strats[0]["name"], coin_strats[0]["style"]
-            lead_bt = {"trades": 0, "wins": 0, "losses": 0, "win_rate": 0.0, "pf": 0.0, "net_pct": 0.0, "exp_r": 0.0}
-            plan_notes = []
-
-        overext, dist_ema_atr, ext_note = check_extension_at(df, i_closed, side) if side in ("LONG", "SHORT") else (False, 0.0, "Waiting for pullback")
-        sl_pct = abs(limit_px - sl_px) / max(1e-9, limit_px) if (limit_px > 0 and sl_px > 0) else 0.0
-        margin_label, lev_str = compute_margin_and_leverage(limit_px or cur_px, sl_px)
-
-        btc_ok = is_btc or not ((side == "LONG" and btc_guard["block_alt_longs"]) or (side == "SHORT" and btc_guard["block_alt_shorts"]))
-        squeeze_ok = is_btc or not ((side == "SHORT" and squeeze_guard["block_shorts"]) or (side == "LONG" and squeeze_guard["block_longs"]))
-        trend_ok = (side == "LONG" and trend_4h != "BEAR") or (side == "SHORT" and trend_4h != "BULL")
-        bt_edge_ok = (lead_bt["trades"] < 3) or (lead_bt["pf"] >= 1.25 and lead_bt["win_rate"] >= 48.0)
-
-        checklist, chk_passed = build_quality_checklist(
-            sym, side, turnover_usd, oi_usd, spread_pct, atr_pct,
-            btc_ok, squeeze_ok, squeeze_guard["label"], trend_4h, trend_ok,
-            rs_6h, rs_24h, not overext, ext_note, sl_pct, lead_bt, funding_pct
-        )
-
-        # Momentum Power Score (rewards RS leadership + ADX + volume expansion + checklist quality)
-        dir_rs = (rs_6h + 0.5 * rs_24h) if side == "LONG" else (-(rs_6h + 0.5 * rs_24h) if side == "SHORT" else 0.0)
-        momentum_score = round(min(99.0, max(10.0, 45.0 + dir_rs * 5.0 + max(0.0, adx_val - 15.0) * 0.8 + min(15.0, vol_surge_x * 6.0))), 1) if side != "NEUTRAL" else 0.0
-
-        if side in ("LONG", "SHORT"):
-            base_wr = lead_bt["win_rate"] if lead_bt["trades"] >= 3 else 56.0
-            setup_score = round(min(94.0, max(40.0, 0.45 * base_wr + 3.4 * chk_passed + min(10.0, len(agreeing) * 3.5) + min(6.0, max(0.0, dir_rs)))), 1)
-        else:
-            setup_score = 0.0
-
-        min_chk_required = 9 if session_info["tighten_gate"] else 8
-        top_signal_ok = bool(
-            side in ("LONG", "SHORT")
-            and not circuit_breaker["tripped"]
-            and turnover_usd >= MIN_TOP_SIGNAL_TURNOVER_USD
-            and oi_usd >= MIN_TOP_SIGNAL_OI_USD
-            and spread_pct <= MAX_TOP_SIGNAL_SPREAD_PCT
-            and MIN_TOP_SIGNAL_ATR_PCT <= atr_pct <= MAX_TOP_SIGNAL_ATR_PCT
-            and btc_ok
-            and squeeze_ok
-            and trend_ok
-            and not overext
-            and bt_edge_ok
-            and chk_passed >= min_chk_required
-            and limit_px > 0
-        )
-
-        why_text = (
-            f"{lead_strat_name} ({side}) on Tier-1 pair (${turnover_usd/1e6:.1f}M vol, ${oi_usd/1e6:.1f}M OI). "
-            f"RS vs BTC: {rs_6h:+.2f}% (6H) / {rs_24h:+.2f}% (24H) | {ext_note}. "
-            f"3-Tier Exit: 50% TP1 ({fmt_price(tp1_px)}) + BE, 30% TP2 ({fmt_price(tp2_px)}), 20% Runner ({fmt_price(tp3_px)}). "
-            f"60D Backtest: {lead_bt['wins']}W/{lead_bt['losses']}L (WR {lead_bt['win_rate']}%, PF {lead_bt['pf']}, Exp {lead_bt['exp_r']:+.2f}R)."
-            if side in ("LONG", "SHORT")
-            else f"No clean early setup on {sym}. {coin_strats[0]['when_to_enter']}"
-        )
-
-        top_proof = [
-            {"name": s["name"], "wr": s["win_rate_6m"], "pf": s["pf_6m"], "trades": s["trades_6m"], "oos": s["wr_30d_oos"], "exp_r": s["exp_r_60d"]}
-            for s in agreeing[:3]
-        ]
-
-        plan_steps = [
-            f"Place Post-Only Maker Limit {side} at {fmt_price(limit_px)} (Isolated {lev_str}, cancel if unfilled in 2H).",
-            f"Hard Stop-Loss at {fmt_price(sl_px)} ({sl_pct*100:.2f}% risk).",
-            f"TP1 ({fmt_price(tp1_px)}): book 50% and move SL to Breakeven + fees.",
-            f"TP2 ({fmt_price(tp2_px)}): book 30% and move SL to TP1. Let final 20% run to TP3 ({fmt_price(tp3_px)}) trailing 2.2 ATR.",
-        ] if side in ("LONG", "SHORT") else []
-
-        watchlist.append({
-            "symbol": sym,
-            "timeframe": "1H",
-            "atr_pct": atr_pct,
-            "turnover_usd": turnover_usd,
-            "oi_usd": oi_usd,
-            "spread_pct": spread_pct,
-            "rs_6h": rs_6h,
-            "rs_24h": rs_24h,
-            "momentum_score": momentum_score,
-            "trend_4h": trend_4h,
-            "top_signal_ok": top_signal_ok,
-            "ext_note": ext_note,
-            "dist_ema_atr": dist_ema_atr,
-            "price": fmt_price(tinfo["mark_price"]),
-            "funding_pct": funding_pct,
-            "suggested_side": side,
-            "lead_strategy_id": lead_strat_id,
-            "lead_strategy_name": lead_strat_name,
-            "lead_style": lead_style,
-            "consensus_ratio": f"{len(agreeing)}/{len(coin_strats)}",
-            "agree_count": len(agreeing),
-            "total_strategies": len(coin_strats),
-            "win_prob": setup_score,
-            "checklist_score": f"{chk_passed}/10",
-            "checklist_passed": chk_passed,
-            "trade_checklist": checklist,
-            "top_strats_proof": top_proof,
-            "why_prob_high": why_text,
-            "plan_steps": plan_steps,
-            "bt_summary_30d": f"{lead_bt['wins']}W / {lead_bt['losses']}L ({lead_bt['net_pct']:+.1f}%)",
-            "bt_summary_6m": f"WR {lead_bt['win_rate']}% | PF {lead_bt['pf']} | {lead_bt['exp_r']:+.2f}R",
-            "grade": "A+" if chk_passed >= 10 else ("A" if chk_passed >= 9 else ("B" if chk_passed >= 8 else "WAIT")),
-            "grade_label": f"{chk_passed}/10 | RS {rs_6h:+.1f}% | {ext_note}" if side != "NEUTRAL" else f"WAIT | 4H {trend_4h}",
-            "entry_candle_ts": entry_ts,
-            "entry_time_ist": entry_ist,
-            "entry_px": round(cur_px, 8),
-            "limit_entry_px": round(limit_px, 8) if limit_px > 0 else 0.0,
-            "sl_px": sl_px,
-            "tp1_px": tp1_px,
-            "tp_px": tp2_px,
-            "tp3_px": tp3_px,
-            "entry_str": fmt_price(cur_px),
-            "limit_entry_str": fmt_price(limit_px) if limit_px > 0 else "--",
-            "sl_str": fmt_price(sl_px) if sl_px > 0 else "--",
-            "tp1_str": fmt_price(tp1_px) if tp1_px > 0 else "--",
-            "tp_str": fmt_price(tp2_px) if tp2_px > 0 else "--",
-            "tp3_str": fmt_price(tp3_px) if tp3_px > 0 else "--",
-            "rr_ratio": rr_ratio,
-            "margin_info": margin_label,
-            "leverage_str": lev_str,
-            "plan_notes": plan_notes,
-            "when_to_enter": (agreeing[0]["when_to_enter"] if agreeing else coin_strats[0]["when_to_enter"]),
-            "mtf_zones": mtf_zones,
-            "sweep_low": round(safe_float(r["lo16"]), 8),
-            "sweep_high": round(safe_float(r["hi16"]), 8),
-            "strategies_6m": coin_strats,
-            "candles": recent_bars,
+        rng_1h = detect_range_box(df1h, i1h, lookback=64)
+        tl_1h = detect_trendline_liquidity(df1h, i1h, lookback=64)
+        best_card = card_d or card_s
+        all_coins_summary.append({
+            "symbol": sym, "price": fmt_price(tinfo["mark_price"]),
+            "turnover_usd": tinfo["turnover_usd"], "oi_usd": tinfo["oi_usd"],
+            "stage": best_card["stage"] if best_card else "WAIT",
+            "mode": best_card["mode"] if best_card else "DAILY",
+            "side": best_card["side"] if best_card else "NEUTRAL",
+            "rr_ratio": best_card["rr_ratio"] if best_card else 0.0,
+            "est_roe_pct": best_card["est_roe_pct"] if best_card else 0.0,
+            "summary": best_card["why_sniper"] if best_card else f"1H Range {fmt_price(rng_1h['low'])} - {fmt_price(rng_1h['high'])} ({rng_1h['range_pct']}%). Watching for Sweep + CHoCH.",
+            "active_card": best_card, "range_box": rng_1h, "trendlines": tl_1h, "htf_zones": htf_swing_zones,
         })
         time.sleep(0.03)
 
-    # Sort by qualification, checklist quality, momentum leadership, setup score, and liquidity
-    watchlist.sort(
-        key=lambda x: (x["top_signal_ok"], x["suggested_side"] != "NEUTRAL", x["checklist_passed"], x["momentum_score"], x["win_prob"], x["turnover_usd"]),
-        reverse=True,
-    )
-    for idx, c in enumerate(watchlist, start=1):
-        c["rank"] = idx
+    def _cap_section(cards: list[dict], max_total: int) -> list[dict]:
+        cards.sort(key=lambda x: (x["qualified"], x["stage"] == "TRIGGERED", x["score"], x["rr_ratio"], x["turnover_usd"]), reverse=True)
+        out = []
+        lc = sc = 0
+        for c in cards:
+            if len(out) >= max_total:
+                break
+            if c["side"] == "LONG" and lc < MAX_PER_DIR:
+                out.append(c)
+                lc += 1
+            elif c["side"] == "SHORT" and sc < MAX_PER_DIR:
+                out.append(c)
+                sc += 1
+        return out
 
-    qualified = [c for c in watchlist if c["top_signal_ok"]]
-    final_trades = []
-    l_cnt = s_cnt = 0
-    for c in qualified:
-        if len(final_trades) >= MAX_DAILY_FINAL_TRADES:
-            break
-        if c["suggested_side"] == "LONG" and l_cnt < MAX_LONGS_PER_SCAN:
-            final_trades.append(c)
-            l_cnt += 1
-        elif c["suggested_side"] == "SHORT" and s_cnt < MAX_SHORTS_PER_SCAN:
-            final_trades.append(c)
-            s_cnt += 1
+    final_daily = _cap_section(daily_cards, MAX_DAILY_ACTIVE_CARDS)
+    final_swing = _cap_section(swing_cards, MAX_SWING_ACTIVE_CARDS)
+    radar_watch.sort(key=lambda x: (x["score"], x["rr_ratio"], x["turnover_usd"]), reverse=True)
+    radar_watch = radar_watch[:8]
 
-    corr_warn = {
-        "high_corr": (l_cnt >= 2 or s_cnt >= 2),
-        "warning": (
-            f"Correlation Cap Active: Showing top {l_cnt} LONG / {s_cnt} SHORT Tier-1 setups (max 2 per direction)."
-            if (l_cnt >= 2 or s_cnt >= 2)
-            else ""
-        ),
-    }
+    all_coins_summary.sort(key=lambda x: (x["stage"] == "TRIGGERED", x["stage"] == "ARMED", x["stage"] == "SWEEPING", x["turnover_usd"]), reverse=True)
 
-    record_new_top_signals_to_journal(journal, final_trades)
+    update_backend_journal(journal, ticker_map, final_daily + final_swing)
     save_journal(journal)
 
-    bt_global = {}
-    for sid, ga in bt_global_acc.items():
-        wr = round((ga["wins"] / ga["trades"]) * 100.0, 1) if ga["trades"] else 0.0
-        pf = round(ga["gw"] / ga["gl"], 2) if ga["gl"] > 0 else (3.5 if ga["gw"] > 0 else 0.0)
-        exp_r = round(ga["r_sum"] / ga["trades"], 2) if ga["trades"] else 0.0
-        bt_global[sid] = {
-            "trades": ga["trades"], "wins": ga["wins"], "losses": ga["losses"],
-            "win_rate": wr, "pf": pf, "net_pct": round(ga["net_pct"], 2), "exp_r": exp_r
+    bt_stats = {}
+    for k_mode, b in bt_summary.items():
+        wr = round((b["wins"] / b["trades"]) * 100.0, 1) if b["trades"] else 0.0
+        exp_r = round(b["r_sum"] / b["trades"], 2) if b["trades"] else 0.0
+        bt_stats[k_mode] = {
+            "trades": b["trades"], "wins": b["wins"], "losses": b["losses"],
+            "win_rate": wr, "exp_r": exp_r, "net_pct": round(b["net_pct"], 2)
         }
 
-    strategy_accuracy = build_strategy_accuracy_report(journal, active_pool, bt_global)
-    open_backend = [t for t in journal.get("strategy_live_trades", []) if t.get("status") == "OPEN"]
-
-    any_caution = (
-        btc_guard["block_alt_longs"]
-        or btc_guard["block_alt_shorts"]
-        or squeeze_guard["block_shorts"]
-        or squeeze_guard["block_longs"]
-        or session_info["tighten_gate"]
-    )
+    any_warn = btc_guard["block_alt_longs"] or btc_guard["block_alt_shorts"] or squeeze_guard["block_shorts"] or squeeze_guard["block_longs"]
     market_status = {
-        "level": "PAUSED" if (news["regime"] == "MARKET_BREAK" or circuit_breaker["tripped"]) else ("CAUTION" if any_caution else "READY"),
-        "title": circuit_breaker["label"] if circuit_breaker["tripped"] else (
-            squeeze_guard["label"] if (squeeze_guard["block_shorts"] or squeeze_guard["block_longs"]) else news["regime_label"]
-        ),
-        "detail": f"{btc_guard['label']} | {session_info['session']} | News: {news['fast_momentum_count']} Fast / {news['market_break_count']} Break",
+        "level": "PAUSED" if news["regime"] == "MARKET_BREAK" else ("CAUTION" if any_warn else "READY"),
+        "title": squeeze_guard["label"] if (squeeze_guard["block_shorts"] or squeeze_guard["block_longs"]) else news["regime_label"],
+        "detail": f"{btc_guard['label']} | {session_info['session']} | F&G: {fg['value']} ({fg['label']})",
     }
 
     dashboard = {
+        "engine": "APEX SNIPER v2",
         "updated_ist": now_ist_str(),
-        "pool_size_tested": len(active_pool),
-        "scanned_coins": len(watchlist),
-        "fear_greed": fg,
-        "news_guard": news,
-        "btc_guard": btc_guard,
-        "squeeze_guard": squeeze_guard,
-        "session_info": session_info,
-        "circuit_breaker": circuit_breaker,
-        "correlation_guard": corr_warn,
-        "market_status": market_status,
-        "active_trades": open_backend,
-        "coin_charts": coin_charts,
-        "big_rally_radar": [],
-        "final_confirmed_trades": final_trades,
-        "qualified_coins": watchlist,
-        "strategy_accuracy": strategy_accuracy,
-        "equity_curve": strategy_accuracy["equity_curve"],
-        "muted_families": [],
-        "stats": {
-            "total_closed": strategy_accuracy["summary"]["total_closed"],
-            "actual_wr": strategy_accuracy["summary"]["live_wr"],
-            "net_base_pnl_pct": strategy_accuracy["summary"]["live_net_pnl_pct"],
-        },
+        "scanned_coins": len(all_coins_summary),
+        "fear_greed": fg, "news_guard": news, "btc_guard": btc_guard,
+        "squeeze_guard": squeeze_guard, "session_info": session_info, "market_status": market_status,
+        "daily_sniper": final_daily, "big_rally_swing": final_swing,
+        "radar_watching": radar_watch, "all_coins": all_coins_summary,
+        "coin_charts_15m": coin_charts_15m, "coin_charts_1h": coin_charts_1h,
+        "backtest_summary": bt_stats,
+        "journal_trades": list(reversed(journal.get("sniper_trades", [])[-60:])),
     }
+
     DASHBOARD_FILE.write_text(json.dumps(dashboard, indent=2, default=_json_default), encoding="utf-8")
     print(
-        f"Done. Active Strategies: {len(active_pool)} | Tier-1+ Crypto Coins: {len(watchlist)} "
-        f"| Top Momentum Signals: {len(final_trades)} ({l_cnt}L/{s_cnt}S) | Squeeze Guard: {squeeze_guard['label']}"
+        f"Done [APEX SNIPER v2]. Scanned: {len(all_coins_summary)} clean crypto pairs | "
+        f"Daily Sniper (15m): {len(final_daily)} | Big Rally Swing (1H): {len(final_swing)} | Watching Sweeps: {len(radar_watch)}"
     )
 
 
