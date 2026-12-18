@@ -1,0 +1,57 @@
+name: APEX SNIPER v2 Auto Scan
+
+on:
+  schedule:
+    # Runs every 15 minutes to catch 15m Daily Sniper & 1H Big Rally setups before the move
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Run live scan or backtest"
+        required: false
+        default: "scan"
+        type: choice
+        options:
+          - scan
+          - backtest
+
+permissions:
+  contents: write
+
+jobs:
+  run-sniper:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run APEX SNIPER v2
+        run: |
+          if [ -f "scripts/scan_and_build.py" ]; then
+            SCRIPT="scripts/scan_and_build.py"
+          elif [ -f "build.py" ]; then
+            SCRIPT="build.py"
+          else
+            SCRIPT="scan_and_build.py"
+          fi
+          echo "Using $SCRIPT"
+          if [ "${{ github.event.inputs.mode }}" = "backtest" ]; then
+            python "$SCRIPT" --backtest --top 20
+          else
+            python "$SCRIPT"
+          fi
+
+      - name: Commit updated dashboard & journal
+        if: github.event.inputs.mode != 'backtest'
+        run: |
+          git config user.name "APEX Sniper Bot"
+          git config user.email "actions@github.com"
+          git add data/dashboard.json data/journal.json
+          git diff --staged --quiet || git commit -m "chore: live APEX SNIPER v2 scan"
+          git push
