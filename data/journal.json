@@ -15,7 +15,7 @@
       "opened_at": "19 Dec 2026, 12:02 PM IST",
       "opened_date": "19 Dec 2026",
       "status": "OPEN",
-      "floating_pnl_pct": -0.01,
+      "floating_pnl_pct": -0.19,
       "pnl_pct": 0.0
     },
     {
@@ -33,7 +33,7 @@
       "opened_at": "19 Dec 2026, 08:26 PM IST",
       "opened_date": "19 Dec 2026",
       "status": "OPEN",
-      "floating_pnl_pct": -0.34,
+      "floating_pnl_pct": -0.52,
       "pnl_pct": 0.0
     },
     {
@@ -51,7 +51,7 @@
       "opened_at": "19 Dec 2026, 08:26 PM IST",
       "opened_date": "19 Dec 2026",
       "status": "OPEN",
-      "floating_pnl_pct": -0.22,
+      "floating_pnl_pct": -0.27,
       "pnl_pct": 0.0
     }
   ]
