@@ -14,9 +14,10 @@
       "opened_ts": 1797661922,
       "opened_at": "19 Dec 2026, 12:02 PM IST",
       "opened_date": "19 Dec 2026",
-      "status": "OPEN",
-      "floating_pnl_pct": -0.19,
-      "pnl_pct": 0.0
+      "status": "LOSS",
+      "floating_pnl_pct": -0.7,
+      "pnl_pct": -0.73,
+      "closed_at": "19 Dec 2026, 10:54 PM IST"
     },
     {
       "id": "DAILY_BTCUSD_1797690600",
@@ -32,9 +33,10 @@
       "opened_ts": 1797692205,
       "opened_at": "19 Dec 2026, 08:26 PM IST",
       "opened_date": "19 Dec 2026",
-      "status": "OPEN",
-      "floating_pnl_pct": -0.52,
-      "pnl_pct": 0.0
+      "status": "LOSS",
+      "floating_pnl_pct": -0.83,
+      "pnl_pct": -0.62,
+      "closed_at": "19 Dec 2026, 10:54 PM IST"
     },
     {
       "id": "DAILY_XRPUSD_1797690600",
@@ -51,7 +53,7 @@
       "opened_at": "19 Dec 2026, 08:26 PM IST",
       "opened_date": "19 Dec 2026",
       "status": "OPEN",
-      "floating_pnl_pct": -0.27,
+      "floating_pnl_pct": -0.67,
       "pnl_pct": 0.0
     }
   ]
