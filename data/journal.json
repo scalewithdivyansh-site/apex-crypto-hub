@@ -56,6 +56,24 @@
       "floating_pnl_pct": -1.55,
       "pnl_pct": -0.89,
       "closed_at": "19 Dec 2026, 11:22 PM IST"
+    },
+    {
+      "id": "DAILY_BTCUSD_1797747300",
+      "symbol": "BTCUSD",
+      "mode": "DAILY",
+      "tf": "15m",
+      "side": "LONG",
+      "entry_px": 46610.8482,
+      "sl_px": 46243.49237394,
+      "tp_px": 47611.0,
+      "rr_ratio": 2.72,
+      "tp_reason": "Measured Range Expansion Target",
+      "opened_ts": 1797748379,
+      "opened_at": "20 Dec 2026, 12:02 PM IST",
+      "opened_date": "20 Dec 2026",
+      "status": "OPEN",
+      "floating_pnl_pct": 0.0,
+      "pnl_pct": 0.0
     }
   ]
 }
