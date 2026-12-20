@@ -1,7 +1,7 @@
 {
   "engine": "APEX SNIPER v2",
-  "updated_ist": "20 Dec 2026, 10:54 AM IST",
-  "scanned_coins": 24,
+  "updated_ist": "20 Dec 2026, 11:26 AM IST",
+  "scanned_coins": 25,
   "fear_greed": {
     "value": 13,
     "label": "Extreme Fear"
@@ -103,71 +103,74 @@
   },
   "daily_sniper": [
     {
-      "id": "DAILY_INITUSD_1797742800",
-      "symbol": "INITUSD",
+      "id": "DAILY_TAOUSD_1797744600",
+      "symbol": "TAOUSD",
       "mode": "DAILY",
       "tf": "15m",
-      "stage": "ARMED",
+      "stage": "TRIGGERED",
       "setup_type": "SWEEP_CHOCH_OB_FVG",
       "side": "LONG",
       "qualified": false,
       "score": 5,
       "score_str": "5/6",
-      "price": "0.28465",
-      "entry_px": 0.28586,
-      "sl_px": 0.27908841,
-      "tp_px": 0.30268023,
-      "entry_str": "0.28586",
-      "sl_str": "0.27909",
-      "tp_str": "0.30268",
-      "sl_pct": 2.37,
-      "tp_pct": 5.88,
-      "rr_ratio": 2.48,
-      "tp_reason": "HTF Supply Wall (Front-Run)",
+      "price": "175.8334",
+      "entry_px": 175.97958,
+      "sl_px": 174.35953076,
+      "tp_px": 181.2475,
+      "entry_str": "175.9796",
+      "sl_str": "174.3595",
+      "tp_str": "181.2475",
+      "sl_pct": 0.92,
+      "tp_pct": 2.99,
+      "rr_ratio": 3.25,
+      "tp_reason": "Measured Range Expansion Target",
       "leverage": 3,
       "leverage_str": "3x",
-      "est_profit_on_10": 1.75,
-      "est_roe_pct": 17.5,
-      "sweep_px": 0.2806,
-      "choch_px": 0.2916,
-      "choch_ts": 1797741000,
-      "ob_low": 0.2806,
-      "ob_high": 0.28586,
-      "fvg_low": 0.0,
-      "fvg_high": 0.0,
-      "candle_pattern": "Limit Armed on OB/FVG",
+      "est_profit_on_10": 0.88,
+      "est_roe_pct": 8.8,
+      "sweep_px": 174.47,
+      "choch_px": 175.46,
+      "choch_ts": 1797744600,
+      "ob_low": 174.73,
+      "ob_high": 174.93,
+      "fvg_low": 175.12,
+      "fvg_high": 175.6,
+      "candle_pattern": "Bullish Displacement Close",
       "concepts_hit": [
-        "Trendline SL Hunt",
+        "Range Low Spring",
+        "SSL Liquidity Sweep",
         "Range Map",
         "CHoCH Body Close",
-        "Order Block (OB)"
+        "Order Block (OB)",
+        "Fair Value Gap (FVG)",
+        "Candle: Bullish Displacement Close"
       ],
       "range_box": {
-        "high": 0.33506,
-        "low": 0.21532,
-        "mid": 0.27519,
-        "height": 0.11974,
-        "range_pct": 43.51,
-        "eq_highs": 1,
-        "eq_lows": 1,
+        "high": 179.93,
+        "low": 174.66,
+        "mid": 177.295,
+        "height": 5.27,
+        "range_pct": 2.97,
+        "eq_highs": 6,
+        "eq_lows": 4,
         "is_tight": true,
-        "start_ts": 1797699600,
-        "end_ts": 1797742800
+        "start_ts": 1797701400,
+        "end_ts": 1797744600
       },
       "trendlines": {
         "rising": {
-          "t1": 1797724800,
-          "p1": 0.26707,
-          "t2": 1797742800,
-          "p2": 0.28298765,
-          "proj_now": 0.28298764705882357
+          "t1": 1797710400,
+          "p1": 176.32,
+          "t2": 1797744600,
+          "p2": 180.28625,
+          "proj_now": 180.28625000000002
         },
         "falling": {
-          "t1": 1797707700,
-          "p1": 0.31641,
-          "t2": 1797742800,
-          "p2": 0.28708909,
-          "proj_now": 0.28708909090909096
+          "t1": 1797726600,
+          "p1": 179.74,
+          "t2": 1797744600,
+          "p2": 173.62571429,
+          "proj_now": 173.62571428571428
         }
       },
       "htf_zones": [
@@ -175,55 +178,39 @@
           "tf": "4H",
           "side": "LONG",
           "kind": "DEMAND",
-          "low": 0.1894,
-          "high": 0.2147,
+          "low": 144.73,
+          "high": 146.76,
           "label": "4H DEMAND"
-        },
-        {
-          "tf": "4H",
-          "side": "LONG",
-          "kind": "DEMAND",
-          "low": 0.1522,
-          "high": 0.162485,
-          "label": "4H DEMAND"
-        },
-        {
-          "tf": "4H",
-          "side": "SHORT",
-          "kind": "SUPPLY",
-          "low": 0.303591,
-          "high": 0.327,
-          "label": "4H SUPPLY"
         },
         {
           "tf": "1H",
-          "side": "SHORT",
-          "kind": "SUPPLY",
-          "low": 0.31557,
-          "high": 0.36347,
-          "label": "1H SUPPLY"
+          "side": "LONG",
+          "kind": "DEMAND",
+          "low": 155.95,
+          "high": 156.8,
+          "label": "1H DEMAND"
         }
       ],
       "checklist": [
         {
           "label": "Liquidity & Spread",
           "passed": false,
-          "detail": "Vol $58.6M | OI $0.3M | Spread 0.011%"
+          "detail": "Vol $0.6M | OI $0.1M | Spread 0.011%"
         },
         {
           "label": "SMC Sequence",
           "passed": true,
-          "detail": "Trendline SL Hunt -> Range Map -> CHoCH Body Close -> Order Block (OB)"
+          "detail": "Range Low Spring -> SSL Liquidity Sweep -> Range Map -> CHoCH Body Close -> Order Block (OB) -> Fair Value Gap (FVG) -> Candle: Bullish Displacement Close"
         },
         {
           "label": "1 Perfect Exit (DOL)",
           "passed": true,
-          "detail": "HTF Supply Wall (Front-Run) (1:2.48 R:R | +5.9% Spot)"
+          "detail": "Measured Range Expansion Target (1:3.25 R:R | +3.0% Spot)"
         },
         {
           "label": "Tight Sweep SL",
           "passed": true,
-          "detail": "SL 0.27909 (2.37% beyond sweep wick)"
+          "detail": "SL 174.3595 (0.92% beyond sweep wick)"
         },
         {
           "label": "BTC & Squeeze Guards",
@@ -233,31 +220,166 @@
         {
           "label": "Backtest Expectancy",
           "passed": true,
-          "detail": "8W/16L | WR 33.3% | PF 1.55 | Exp +0.33R"
+          "detail": "4W/9L | WR 30.8% | PF 2.21 | Exp +0.19R"
         }
       ],
       "plan_steps": [
-        "Place Post-Only Maker Limit LONG at 0.28586 (3x Isolated).",
-        "Set hard Stop-Loss at 0.27909 (2.37% risk beyond sweep wick).",
-        "Set 1 Single Perfect Exit at 0.30268 (HTF Supply Wall (Front-Run), +5.9% spot = +18% ROE at 3x). Optional: shift SL to entry halfway to TP."
+        "Place Post-Only Maker Limit LONG at 175.9796 (3x Isolated).",
+        "Set hard Stop-Loss at 174.3595 (0.92% risk beyond sweep wick).",
+        "Set 1 Single Perfect Exit at 181.2475 (Measured Range Expansion Target, +3.0% spot = +9% ROE at 3x). Optional: shift SL to entry halfway to TP."
       ],
       "bt": {
-        "trades": 24,
-        "wins": 8,
-        "losses": 16,
-        "win_rate": 33.3,
-        "pf": 1.55,
-        "net_pct": 19.57,
-        "exp_r": 0.33,
-        "avg_win_spot": 6.93
+        "trades": 13,
+        "wins": 4,
+        "losses": 9,
+        "win_rate": 30.8,
+        "pf": 2.21,
+        "net_pct": 9.22,
+        "exp_r": 0.19,
+        "avg_win_spot": 4.22
       },
-      "turnover_usd": 58580587.322900146,
-      "oi_usd": 255449.0,
-      "spread_pct": 0.0105,
-      "funding_pct": -0.0931,
-      "trigger_ts": 1797742800,
-      "trigger_time_ist": "20 Dec 2026, 10:30 AM IST",
-      "why_sniper": "ARMED LONG (15m): Trendline SL Hunt -> Range Map -> CHoCH Body Close -> Order Block (OB). 1 Perfect Exit at 0.30268 (HTF Supply Wall (Front-Run), 1:2.48 R:R, +5.9% spot / +18% ROE at 3x)."
+      "turnover_usd": 584185.6075000002,
+      "oi_usd": 147812.0,
+      "spread_pct": 0.0114,
+      "funding_pct": 0.0399,
+      "trigger_ts": 1797744600,
+      "trigger_time_ist": "20 Dec 2026, 11:00 AM IST",
+      "why_sniper": "TRIGGERED LONG (15m): Range Low Spring -> SSL Liquidity Sweep -> Range Map -> CHoCH Body Close -> Order Block (OB) -> Fair Value Gap (FVG) -> Candle: Bullish Displacement Close. 1 Perfect Exit at 181.2475 (Measured Range Expansion Target, 1:3.25 R:R, +3.0% spot / +9% ROE at 3x)."
+    },
+    {
+      "id": "DAILY_ARIAUSD_1797744600",
+      "symbol": "ARIAUSD",
+      "mode": "DAILY",
+      "tf": "15m",
+      "stage": "TRIGGERED",
+      "setup_type": "SWEEP_CHOCH_OB_FVG",
+      "side": "SHORT",
+      "qualified": false,
+      "score": 3,
+      "score_str": "3/6",
+      "price": "0.16523",
+      "entry_px": 0.16518605,
+      "sl_px": 0.16676206,
+      "tp_px": 0.157725,
+      "entry_str": "0.16519",
+      "sl_str": "0.16676",
+      "tp_str": "0.15773",
+      "sl_pct": 0.95,
+      "tp_pct": 4.52,
+      "rr_ratio": 4.73,
+      "tp_reason": "Measured Range Expansion Target",
+      "leverage": 3,
+      "leverage_str": "3x",
+      "est_profit_on_10": 1.34,
+      "est_roe_pct": 13.4,
+      "sweep_px": 0.16663,
+      "choch_px": 0.16538,
+      "choch_ts": 1797740100,
+      "ob_low": 0.16546,
+      "ob_high": 0.16572,
+      "fvg_low": 0.16505,
+      "fvg_high": 0.16534,
+      "candle_pattern": "Shooting Star / Pin Bar",
+      "concepts_hit": [
+        "Trendline SL Hunt",
+        "Range Map",
+        "CHoCH Body Close",
+        "Order Block (OB)",
+        "Fair Value Gap (FVG)",
+        "Candle: Shooting Star / Pin Bar"
+      ],
+      "range_box": {
+        "high": 0.175,
+        "low": 0.16118,
+        "mid": 0.16809,
+        "height": 0.01382,
+        "range_pct": 8.22,
+        "eq_highs": 1,
+        "eq_lows": 4,
+        "is_tight": true,
+        "start_ts": 1797701400,
+        "end_ts": 1797744600
+      },
+      "trendlines": {
+        "rising": {
+          "t1": 1797724800,
+          "p1": 0.16798,
+          "t2": 1797744600,
+          "p2": 0.16889667,
+          "proj_now": 0.16889666666666667
+        },
+        "falling": {
+          "t1": 1797717600,
+          "p1": 0.175,
+          "t2": 1797744600,
+          "p2": 0.16642857,
+          "proj_now": 0.16642857142857148
+        }
+      },
+      "htf_zones": [
+        {
+          "tf": "4H",
+          "side": "SHORT",
+          "kind": "SUPPLY",
+          "low": 0.1914295,
+          "high": 0.20123,
+          "label": "4H SUPPLY"
+        }
+      ],
+      "checklist": [
+        {
+          "label": "Liquidity & Spread",
+          "passed": false,
+          "detail": "Vol $0.5M | OI $0.3M | Spread 0.054%"
+        },
+        {
+          "label": "SMC Sequence",
+          "passed": true,
+          "detail": "Trendline SL Hunt -> Range Map -> CHoCH Body Close -> Order Block (OB) -> Fair Value Gap (FVG) -> Candle: Shooting Star / Pin Bar"
+        },
+        {
+          "label": "1 Perfect Exit (DOL)",
+          "passed": true,
+          "detail": "Measured Range Expansion Target (1:4.73 R:R | +4.5% Spot)"
+        },
+        {
+          "label": "Tight Sweep SL",
+          "passed": true,
+          "detail": "SL 0.16676 (0.95% beyond sweep wick)"
+        },
+        {
+          "label": "BTC & Squeeze Guards",
+          "passed": false,
+          "detail": "BTC Clear (NEUTRAL 4H | -0.22% 1H) / Short-Squeeze Guard (F&G 13 + FAST_MOMENTUM): Alt SHORTs Paused"
+        },
+        {
+          "label": "Backtest Expectancy",
+          "passed": false,
+          "detail": "6W/22L | WR 21.4% | PF 0.76 | Exp -0.22R"
+        }
+      ],
+      "plan_steps": [
+        "Place Post-Only Maker Limit SHORT at 0.16519 (3x Isolated).",
+        "Set hard Stop-Loss at 0.16676 (0.95% risk beyond sweep wick).",
+        "Set 1 Single Perfect Exit at 0.15773 (Measured Range Expansion Target, +4.5% spot = +13% ROE at 3x). Optional: shift SL to entry halfway to TP."
+      ],
+      "bt": {
+        "trades": 28,
+        "wins": 6,
+        "losses": 22,
+        "win_rate": 21.4,
+        "pf": 0.76,
+        "net_pct": -8.03,
+        "exp_r": -0.22,
+        "avg_win_spot": 4.35
+      },
+      "turnover_usd": 463557.57600000006,
+      "oi_usd": 287605.0,
+      "spread_pct": 0.0545,
+      "funding_pct": 0.0244,
+      "trigger_ts": 1797744600,
+      "trigger_time_ist": "20 Dec 2026, 11:00 AM IST",
+      "why_sniper": "TRIGGERED SHORT (15m): Trendline SL Hunt -> Range Map -> CHoCH Body Close -> Order Block (OB) -> Fair Value Gap (FVG) -> Candle: Shooting Star / Pin Bar. 1 Perfect Exit at 0.15773 (Measured Range Expansion Target, 1:4.73 R:R, +4.5% spot / +13% ROE at 3x)."
     }
   ],
   "big_rally_swing": [
@@ -272,7 +394,7 @@
       "qualified": false,
       "score": 4,
       "score_str": "4/6",
-      "price": "0.25513",
+      "price": "0.25773",
       "entry_px": 0.261,
       "sl_px": 0.26651726,
       "tp_px": 0.2254092,
@@ -412,9 +534,9 @@
         "exp_r": 0.44,
         "avg_win_spot": 8.98
       },
-      "turnover_usd": 1194143.9666999995,
-      "oi_usd": 59889.0,
-      "spread_pct": 0.0784,
+      "turnover_usd": 1177353.3147999996,
+      "oi_usd": 60749.0,
+      "spread_pct": 0.0776,
       "funding_pct": 0.01,
       "trigger_ts": 1797739200,
       "trigger_time_ist": "20 Dec 2026, 09:30 AM IST",
@@ -433,7 +555,7 @@
       "qualified": false,
       "score": 4,
       "score_str": "4/6",
-      "price": "2.8639",
+      "price": "2.9062",
       "entry_px": 3.32,
       "sl_px": 2.81750121,
       "tp_px": 3.76923765,
@@ -503,7 +625,7 @@
         {
           "label": "Liquidity & Spread",
           "passed": false,
-          "detail": "Vol $1.9M | OI $0.1M | Spread 0.028%"
+          "detail": "Vol $2.0M | OI $0.1M | Spread 0.017%"
         },
         {
           "label": "SMC Sequence",
@@ -546,374 +668,128 @@
         "exp_r": 0.11,
         "avg_win_spot": 16.54
       },
-      "turnover_usd": 1949083.7419999999,
-      "oi_usd": 93507.0,
-      "spread_pct": 0.0279,
-      "funding_pct": -0.4315,
+      "turnover_usd": 2003333.7249999982,
+      "oi_usd": 96495.0,
+      "spread_pct": 0.0172,
+      "funding_pct": -0.3454,
       "trigger_ts": 1797739200,
       "trigger_time_ist": "20 Dec 2026, 09:30 AM IST",
       "why_sniper": "SWEEPING LONG (1H): Range Low Spring -> HTF Demand Zone -> Range Map. 1 Perfect Exit at 3.7692 (Opposing Range High (BSL), 1:8.12 R:R, +13.5% spot / +27% ROE at 2x)."
     },
     {
-      "id": "DAILY_EVAAUSD_1797742800",
-      "symbol": "EVAAUSD",
+      "id": "DAILY_LTCUSD_1797744600",
+      "symbol": "LTCUSD",
       "mode": "DAILY",
       "tf": "15m",
       "stage": "SWEEPING",
       "setup_type": "SWEEP_CHOCH_OB_FVG",
       "side": "LONG",
       "qualified": false,
-      "score": 3,
-      "score_str": "3/6",
-      "price": "0.49801",
-      "entry_px": 0.5095,
-      "sl_px": 0.49645565,
-      "tp_px": 0.51596191,
-      "entry_str": "0.50950",
-      "sl_str": "0.49646",
-      "tp_str": "0.51596",
-      "sl_pct": 2.56,
-      "tp_pct": 1.27,
-      "rr_ratio": 3.2,
-      "tp_reason": "Structural 3.2R Liquidity Draw",
+      "score": 4,
+      "score_str": "4/6",
+      "price": "42.5376",
+      "entry_px": 42.59,
+      "sl_px": 42.32393839,
+      "tp_px": 43.5414825,
+      "entry_str": "42.5900",
+      "sl_str": "42.3239",
+      "tp_str": "43.5415",
+      "sl_pct": 0.62,
+      "tp_pct": 2.23,
+      "rr_ratio": 3.95,
+      "tp_reason": "HTF Supply Wall (Front-Run)",
       "leverage": 3,
       "leverage_str": "3x",
-      "est_profit_on_10": 0.37,
-      "est_roe_pct": 3.7,
-      "sweep_px": 0.4973,
-      "choch_px": 0.5095,
-      "choch_ts": 1797742800,
-      "ob_low": 0.4973,
-      "ob_high": 0.5028,
+      "est_profit_on_10": 0.66,
+      "est_roe_pct": 6.6,
+      "sweep_px": 42.35,
+      "choch_px": 42.59,
+      "choch_ts": 1797744600,
+      "ob_low": 42.35,
+      "ob_high": 42.57,
       "fvg_low": 0.0,
       "fvg_high": 0.0,
       "candle_pattern": "Watching for CHoCH Body Close",
       "concepts_hit": [
         "Range Low Spring",
         "SSL Liquidity Sweep",
-        "Range Map"
-      ],
-      "range_box": {
-        "high": 0.5429,
-        "low": 0.4995,
-        "mid": 0.5212,
-        "height": 0.0434,
-        "range_pct": 8.33,
-        "eq_highs": 1,
-        "eq_lows": 1,
-        "is_tight": true,
-        "start_ts": 1797699600,
-        "end_ts": 1797742800
-      },
-      "trendlines": {
-        "rising": {
-          "t1": 1797710400,
-          "p1": 0.5075,
-          "t2": 1797742800,
-          "p2": 0.51046471,
-          "proj_now": 0.510464705882353
-        },
-        "falling": {
-          "t1": 1797719400,
-          "p1": 0.5264,
-          "t2": 1797742800,
-          "p2": 0.5121,
-          "proj_now": 0.5121
-        }
-      },
-      "htf_zones": [
-        {
-          "tf": "1H",
-          "side": "SHORT",
-          "kind": "SUPPLY",
-          "low": 0.5826,
-          "high": 0.6047,
-          "label": "1H SUPPLY"
-        }
-      ],
-      "checklist": [
-        {
-          "label": "Liquidity & Spread",
-          "passed": false,
-          "detail": "Vol $7.6M | OI $0.7M | Spread 0.060%"
-        },
-        {
-          "label": "SMC Sequence",
-          "passed": false,
-          "detail": "Range Low Spring -> SSL Liquidity Sweep -> Range Map"
-        },
-        {
-          "label": "1 Perfect Exit (DOL)",
-          "passed": true,
-          "detail": "Structural 3.2R Liquidity Draw (1:3.2 R:R | +1.3% Spot)"
-        },
-        {
-          "label": "Tight Sweep SL",
-          "passed": true,
-          "detail": "SL 0.49646 (2.56% beyond sweep wick)"
-        },
-        {
-          "label": "BTC & Squeeze Guards",
-          "passed": true,
-          "detail": "Guards clear"
-        },
-        {
-          "label": "Backtest Expectancy",
-          "passed": false,
-          "detail": "5W/19L | WR 20.8% | PF 0.74 | Exp -0.22R"
-        }
-      ],
-      "plan_steps": [
-        "Place Post-Only Maker Limit LONG at 0.50950 (3x Isolated).",
-        "Set hard Stop-Loss at 0.49646 (2.56% risk beyond sweep wick).",
-        "Set 1 Single Perfect Exit at 0.51596 (Structural 3.2R Liquidity Draw, +1.3% spot = +4% ROE at 3x). Optional: shift SL to entry halfway to TP."
-      ],
-      "bt": {
-        "trades": 24,
-        "wins": 5,
-        "losses": 19,
-        "win_rate": 20.8,
-        "pf": 0.74,
-        "net_pct": -12.0,
-        "exp_r": -0.22,
-        "avg_win_spot": 6.75
-      },
-      "turnover_usd": 7620946.355000006,
-      "oi_usd": 669212.0,
-      "spread_pct": 0.0602,
-      "funding_pct": 0.0506,
-      "trigger_ts": 1797742800,
-      "trigger_time_ist": "20 Dec 2026, 10:30 AM IST",
-      "why_sniper": "SWEEPING LONG (15m): Range Low Spring -> SSL Liquidity Sweep -> Range Map. 1 Perfect Exit at 0.51596 (Structural 3.2R Liquidity Draw, 1:3.2 R:R, +1.3% spot / +4% ROE at 3x)."
-    },
-    {
-      "id": "DAILY_AKEUSD_1797742800",
-      "symbol": "AKEUSD",
-      "mode": "DAILY",
-      "tf": "15m",
-      "stage": "SWEEPING",
-      "setup_type": "SWEEP_CHOCH_OB_FVG",
-      "side": "LONG",
-      "qualified": false,
-      "score": 3,
-      "score_str": "3/6",
-      "price": "0.00054451",
-      "entry_px": 0.0005669,
-      "sl_px": 0.0005405,
-      "tp_px": 0.00056065,
-      "entry_str": "0.00056690",
-      "sl_str": "0.00054050",
-      "tp_str": "0.00056065",
-      "sl_pct": 4.66,
-      "tp_pct": 1.1,
-      "rr_ratio": 3.2,
-      "tp_reason": "Structural 3.2R Liquidity Draw",
-      "leverage": 3,
-      "leverage_str": "3x",
-      "est_profit_on_10": 0.32,
-      "est_roe_pct": 3.2,
-      "sweep_px": 0.0005414,
-      "choch_px": 0.0005669,
-      "choch_ts": 1797742800,
-      "ob_low": 0.0005414,
-      "ob_high": 0.0005466,
-      "fvg_low": 0.0,
-      "fvg_high": 0.0,
-      "candle_pattern": "Watching for CHoCH Body Close",
-      "concepts_hit": [
-        "Range Low Spring",
-        "SSL Liquidity Sweep",
-        "Range Map"
-      ],
-      "range_box": {
-        "high": 0.0006069,
-        "low": 0.000542,
-        "mid": 0.00057445,
-        "height": 6.49e-05,
-        "range_pct": 11.3,
-        "eq_highs": 1,
-        "eq_lows": 1,
-        "is_tight": true,
-        "start_ts": 1797699600,
-        "end_ts": 1797742800
-      },
-      "trendlines": {
-        "rising": {
-          "t1": 1797715800,
-          "p1": 0.000546,
-          "t2": 1797742800,
-          "p2": 0.00054818,
-          "proj_now": 0.0005481818181818181
-        },
-        "falling": {
-          "t1": 1797727500,
-          "p1": 0.0005693,
-          "t2": 1797742800,
-          "p2": 0.0005659,
-          "proj_now": 0.0005658999999999999
-        }
-      },
-      "htf_zones": [],
-      "checklist": [
-        {
-          "label": "Liquidity & Spread",
-          "passed": false,
-          "detail": "Vol $2.1M | OI $0.4M | Spread 0.055%"
-        },
-        {
-          "label": "SMC Sequence",
-          "passed": false,
-          "detail": "Range Low Spring -> SSL Liquidity Sweep -> Range Map"
-        },
-        {
-          "label": "1 Perfect Exit (DOL)",
-          "passed": true,
-          "detail": "Structural 3.2R Liquidity Draw (1:3.2 R:R | +1.1% Spot)"
-        },
-        {
-          "label": "Tight Sweep SL",
-          "passed": true,
-          "detail": "SL 0.00054050 (4.66% beyond sweep wick)"
-        },
-        {
-          "label": "BTC & Squeeze Guards",
-          "passed": true,
-          "detail": "Guards clear"
-        },
-        {
-          "label": "Backtest Expectancy",
-          "passed": false,
-          "detail": "8W/22L | WR 26.7% | PF 1.01 | Exp +0.09R"
-        }
-      ],
-      "plan_steps": [
-        "Place Post-Only Maker Limit LONG at 0.00056690 (3x Isolated).",
-        "Set hard Stop-Loss at 0.00054050 (4.66% risk beyond sweep wick).",
-        "Set 1 Single Perfect Exit at 0.00056065 (Structural 3.2R Liquidity Draw, +1.1% spot = +3% ROE at 3x). Optional: shift SL to entry halfway to TP."
-      ],
-      "bt": {
-        "trades": 30,
-        "wins": 8,
-        "losses": 22,
-        "win_rate": 26.7,
-        "pf": 1.01,
-        "net_pct": 0.34,
-        "exp_r": 0.09,
-        "avg_win_spot": 5.69
-      },
-      "turnover_usd": 2062785.0390000003,
-      "oi_usd": 356482.0,
-      "spread_pct": 0.0551,
-      "funding_pct": 0.0386,
-      "trigger_ts": 1797742800,
-      "trigger_time_ist": "20 Dec 2026, 10:30 AM IST",
-      "why_sniper": "SWEEPING LONG (15m): Range Low Spring -> SSL Liquidity Sweep -> Range Map. 1 Perfect Exit at 0.00056065 (Structural 3.2R Liquidity Draw, 1:3.2 R:R, +1.1% spot / +3% ROE at 3x)."
-    },
-    {
-      "id": "DAILY_BTWUSD_1797742800",
-      "symbol": "BTWUSD",
-      "mode": "DAILY",
-      "tf": "15m",
-      "stage": "SWEEPING",
-      "setup_type": "SWEEP_CHOCH_OB_FVG",
-      "side": "LONG",
-      "qualified": false,
-      "score": 3,
-      "score_str": "3/6",
-      "price": "2.8639",
-      "entry_px": 3.1032,
-      "sl_px": 2.83692742,
-      "tp_px": 3.07705226,
-      "entry_str": "3.1032",
-      "sl_str": "2.8369",
-      "tp_str": "3.0771",
-      "sl_pct": 8.58,
-      "tp_pct": 0.84,
-      "rr_ratio": 3.2,
-      "tp_reason": "Structural 3.2R Liquidity Draw",
-      "leverage": 2,
-      "leverage_str": "2x",
-      "est_profit_on_10": 0.16,
-      "est_roe_pct": 1.6,
-      "sweep_px": 2.8496,
-      "choch_px": 3.1032,
-      "choch_ts": 1797741000,
-      "ob_low": 2.8496,
-      "ob_high": 2.9057,
-      "fvg_low": 0.0,
-      "fvg_high": 0.0,
-      "candle_pattern": "Watching for CHoCH Body Close",
-      "concepts_hit": [
-        "Trendline SL Hunt",
         "HTF Demand Zone",
         "Range Map"
       ],
       "range_box": {
-        "high": 3.4553,
-        "low": 2.6982,
-        "mid": 3.07675,
-        "height": 0.7571,
-        "range_pct": 24.61,
-        "eq_highs": 4,
+        "high": 44.31,
+        "low": 42.36,
+        "mid": 43.335,
+        "height": 1.95,
+        "range_pct": 4.5,
+        "eq_highs": 2,
         "eq_lows": 1,
         "is_tight": true,
-        "start_ts": 1797699600,
-        "end_ts": 1797742800
+        "start_ts": 1797701400,
+        "end_ts": 1797744600
       },
       "trendlines": {
         "rising": {
-          "t1": 1797728400,
-          "p1": 2.6982,
-          "t2": 1797742800,
-          "p2": 2.87604615,
-          "proj_now": 2.8760461538461537
+          "t1": 1797717600,
+          "p1": 43.8,
+          "t2": 1797744600,
+          "p2": 43.92,
+          "proj_now": 43.920000000000016
         },
         "falling": {
-          "t1": 1797725700,
-          "p1": 3.32,
-          "t2": 1797742800,
-          "p2": 3.16694444,
-          "proj_now": 3.166944444444445
+          "t1": 1797718500,
+          "p1": 44.18,
+          "t2": 1797744600,
+          "p2": 42.47222222,
+          "proj_now": 42.47222222222223
         }
       },
       "htf_zones": [
         {
           "tf": "4H",
-          "side": "LONG",
-          "kind": "DEMAND",
-          "low": 2.7863,
-          "high": 4.096,
-          "label": "4H DEMAND"
+          "side": "SHORT",
+          "kind": "SUPPLY",
+          "low": 43.6725,
+          "high": 44.31,
+          "label": "4H SUPPLY"
         },
         {
           "tf": "1H",
-          "side": "SHORT",
-          "kind": "SUPPLY",
-          "low": 3.418495,
-          "high": 3.4553,
-          "label": "1H SUPPLY"
+          "side": "LONG",
+          "kind": "DEMAND",
+          "low": 41.83,
+          "high": 42.238,
+          "label": "1H DEMAND"
+        },
+        {
+          "tf": "1H",
+          "side": "LONG",
+          "kind": "DEMAND",
+          "low": 40.14,
+          "high": 40.38,
+          "label": "1H DEMAND"
         }
       ],
       "checklist": [
         {
           "label": "Liquidity & Spread",
           "passed": false,
-          "detail": "Vol $1.9M | OI $0.1M | Spread 0.028%"
+          "detail": "Vol $2.3M | OI $0.3M | Spread 0.047%"
         },
         {
           "label": "SMC Sequence",
           "passed": false,
-          "detail": "Trendline SL Hunt -> HTF Demand Zone -> Range Map"
+          "detail": "Range Low Spring -> SSL Liquidity Sweep -> HTF Demand Zone -> Range Map"
         },
         {
           "label": "1 Perfect Exit (DOL)",
           "passed": true,
-          "detail": "Structural 3.2R Liquidity Draw (1:3.2 R:R | +0.8% Spot)"
+          "detail": "HTF Supply Wall (Front-Run) (1:3.95 R:R | +2.2% Spot)"
         },
         {
           "label": "Tight Sweep SL",
           "passed": true,
-          "detail": "SL 2.8369 (8.58% beyond sweep wick)"
+          "detail": "SL 42.3239 (0.62% beyond sweep wick)"
         },
         {
           "label": "BTC & Squeeze Guards",
@@ -922,112 +798,115 @@
         },
         {
           "label": "Backtest Expectancy",
-          "passed": false,
-          "detail": "6W/19L | WR 24.0% | PF 1.03 | Exp -0.02R"
+          "passed": true,
+          "detail": "7W/16L | WR 30.4% | PF 1.36 | Exp +0.03R"
         }
       ],
       "plan_steps": [
-        "Place Post-Only Maker Limit LONG at 3.1032 (2x Isolated).",
-        "Set hard Stop-Loss at 2.8369 (8.58% risk beyond sweep wick).",
-        "Set 1 Single Perfect Exit at 3.0771 (Structural 3.2R Liquidity Draw, +0.8% spot = +2% ROE at 2x). Optional: shift SL to entry halfway to TP."
+        "Place Post-Only Maker Limit LONG at 42.5900 (3x Isolated).",
+        "Set hard Stop-Loss at 42.3239 (0.62% risk beyond sweep wick).",
+        "Set 1 Single Perfect Exit at 43.5415 (HTF Supply Wall (Front-Run), +2.2% spot = +7% ROE at 3x). Optional: shift SL to entry halfway to TP."
       ],
       "bt": {
-        "trades": 25,
-        "wins": 6,
-        "losses": 19,
-        "win_rate": 24.0,
-        "pf": 1.03,
-        "net_pct": 1.29,
-        "exp_r": -0.02,
-        "avg_win_spot": 7.53
+        "trades": 23,
+        "wins": 7,
+        "losses": 16,
+        "win_rate": 30.4,
+        "pf": 1.36,
+        "net_pct": 6.49,
+        "exp_r": 0.03,
+        "avg_win_spot": 3.48
       },
-      "turnover_usd": 1949083.7419999999,
-      "oi_usd": 93507.0,
-      "spread_pct": 0.0279,
-      "funding_pct": -0.4315,
-      "trigger_ts": 1797742800,
-      "trigger_time_ist": "20 Dec 2026, 10:30 AM IST",
-      "why_sniper": "SWEEPING LONG (15m): Trendline SL Hunt -> HTF Demand Zone -> Range Map. 1 Perfect Exit at 3.0771 (Structural 3.2R Liquidity Draw, 1:3.2 R:R, +0.8% spot / +2% ROE at 2x)."
+      "turnover_usd": 2257810.4850000013,
+      "oi_usd": 268818.0,
+      "spread_pct": 0.047,
+      "funding_pct": 0.0219,
+      "trigger_ts": 1797744600,
+      "trigger_time_ist": "20 Dec 2026, 11:00 AM IST",
+      "why_sniper": "SWEEPING LONG (15m): Range Low Spring -> SSL Liquidity Sweep -> HTF Demand Zone -> Range Map. 1 Perfect Exit at 43.5415 (HTF Supply Wall (Front-Run), 1:3.95 R:R, +2.2% spot / +7% ROE at 3x)."
     }
   ],
   "all_coins": [
     {
-      "symbol": "INITUSD",
-      "price": "0.28465",
-      "turnover_usd": 58580587.322900146,
-      "oi_usd": 255449.0,
-      "stage": "ARMED",
+      "symbol": "TAOUSD",
+      "price": "175.8334",
+      "turnover_usd": 584185.6075000002,
+      "oi_usd": 147812.0,
+      "stage": "TRIGGERED",
       "mode": "DAILY",
       "side": "LONG",
-      "rr_ratio": 2.48,
-      "est_roe_pct": 17.5,
-      "summary": "ARMED LONG (15m): Trendline SL Hunt -> Range Map -> CHoCH Body Close -> Order Block (OB). 1 Perfect Exit at 0.30268 (HTF Supply Wall (Front-Run), 1:2.48 R:R, +5.9% spot / +18% ROE at 3x).",
+      "rr_ratio": 3.25,
+      "est_roe_pct": 8.8,
+      "summary": "TRIGGERED LONG (15m): Range Low Spring -> SSL Liquidity Sweep -> Range Map -> CHoCH Body Close -> Order Block (OB) -> Fair Value Gap (FVG) -> Candle: Bullish Displacement Close. 1 Perfect Exit at 181.2475 (Measured Range Expansion Target, 1:3.25 R:R, +3.0% spot / +9% ROE at 3x).",
       "active_card": {
-        "id": "DAILY_INITUSD_1797742800",
-        "symbol": "INITUSD",
+        "id": "DAILY_TAOUSD_1797744600",
+        "symbol": "TAOUSD",
         "mode": "DAILY",
         "tf": "15m",
-        "stage": "ARMED",
+        "stage": "TRIGGERED",
         "setup_type": "SWEEP_CHOCH_OB_FVG",
         "side": "LONG",
         "qualified": false,
         "score": 5,
         "score_str": "5/6",
-        "price": "0.28465",
-        "entry_px": 0.28586,
-        "sl_px": 0.27908841,
-        "tp_px": 0.30268023,
-        "entry_str": "0.28586",
-        "sl_str": "0.27909",
-        "tp_str": "0.30268",
-        "sl_pct": 2.37,
-        "tp_pct": 5.88,
-        "rr_ratio": 2.48,
-        "tp_reason": "HTF Supply Wall (Front-Run)",
+        "price": "175.8334",
+        "entry_px": 175.97958,
+        "sl_px": 174.35953076,
+        "tp_px": 181.2475,
+        "entry_str": "175.9796",
+        "sl_str": "174.3595",
+        "tp_str": "181.2475",
+        "sl_pct": 0.92,
+        "tp_pct": 2.99,
+        "rr_ratio": 3.25,
+        "tp_reason": "Measured Range Expansion Target",
         "leverage": 3,
         "leverage_str": "3x",
-        "est_profit_on_10": 1.75,
-        "est_roe_pct": 17.5,
-        "sweep_px": 0.2806,
-        "choch_px": 0.2916,
-        "choch_ts": 1797741000,
-        "ob_low": 0.2806,
-        "ob_high": 0.28586,
-        "fvg_low": 0.0,
-        "fvg_high": 0.0,
-        "candle_pattern": "Limit Armed on OB/FVG",
+        "est_profit_on_10": 0.88,
+        "est_roe_pct": 8.8,
+        "sweep_px": 174.47,
+        "choch_px": 175.46,
+        "choch_ts": 1797744600,
+        "ob_low": 174.73,
+        "ob_high": 174.93,
+        "fvg_low": 175.12,
+        "fvg_high": 175.6,
+        "candle_pattern": "Bullish Displacement Close",
         "concepts_hit": [
-          "Trendline SL Hunt",
+          "Range Low Spring",
+          "SSL Liquidity Sweep",
           "Range Map",
           "CHoCH Body Close",
-          "Order Block (OB)"
+          "Order Block (OB)",
+          "Fair Value Gap (FVG)",
+          "Candle: Bullish Displacement Close"
         ],
         "range_box": {
-          "high": 0.33506,
-          "low": 0.21532,
-          "mid": 0.27519,
-          "height": 0.11974,
-          "range_pct": 43.51,
-          "eq_highs": 1,
-          "eq_lows": 1,
+          "high": 179.93,
+          "low": 174.66,
+          "mid": 177.295,
+          "height": 5.27,
+          "range_pct": 2.97,
+          "eq_highs": 6,
+          "eq_lows": 4,
           "is_tight": true,
-          "start_ts": 1797699600,
-          "end_ts": 1797742800
+          "start_ts": 1797701400,
+          "end_ts": 1797744600
         },
         "trendlines": {
           "rising": {
-            "t1": 1797724800,
-            "p1": 0.26707,
-            "t2": 1797742800,
-            "p2": 0.28298765,
-            "proj_now": 0.28298764705882357
+            "t1": 1797710400,
+            "p1": 176.32,
+            "t2": 1797744600,
+            "p2": 180.28625,
+            "proj_now": 180.28625000000002
           },
           "falling": {
-            "t1": 1797707700,
-            "p1": 0.31641,
-            "t2": 1797742800,
-            "p2": 0.28708909,
-            "proj_now": 0.28708909090909096
+            "t1": 1797726600,
+            "p1": 179.74,
+            "t2": 1797744600,
+            "p2": 173.62571429,
+            "proj_now": 173.62571428571428
           }
         },
         "htf_zones": [
@@ -1035,55 +914,39 @@
             "tf": "4H",
             "side": "LONG",
             "kind": "DEMAND",
-            "low": 0.1894,
-            "high": 0.2147,
+            "low": 144.73,
+            "high": 146.76,
             "label": "4H DEMAND"
-          },
-          {
-            "tf": "4H",
-            "side": "LONG",
-            "kind": "DEMAND",
-            "low": 0.1522,
-            "high": 0.162485,
-            "label": "4H DEMAND"
-          },
-          {
-            "tf": "4H",
-            "side": "SHORT",
-            "kind": "SUPPLY",
-            "low": 0.303591,
-            "high": 0.327,
-            "label": "4H SUPPLY"
           },
           {
             "tf": "1H",
-            "side": "SHORT",
-            "kind": "SUPPLY",
-            "low": 0.31557,
-            "high": 0.36347,
-            "label": "1H SUPPLY"
+            "side": "LONG",
+            "kind": "DEMAND",
+            "low": 155.95,
+            "high": 156.8,
+            "label": "1H DEMAND"
           }
         ],
         "checklist": [
           {
             "label": "Liquidity & Spread",
             "passed": false,
-            "detail": "Vol $58.6M | OI $0.3M | Spread 0.011%"
+            "detail": "Vol $0.6M | OI $0.1M | Spread 0.011%"
           },
           {
             "label": "SMC Sequence",
             "passed": true,
-            "detail": "Trendline SL Hunt -> Range Map -> CHoCH Body Close -> Order Block (OB)"
+            "detail": "Range Low Spring -> SSL Liquidity Sweep -> Range Map -> CHoCH Body Close -> Order Block (OB) -> Fair Value Gap (FVG) -> Candle: Bullish Displacement Close"
           },
           {
             "label": "1 Perfect Exit (DOL)",
             "passed": true,
-            "detail": "HTF Supply Wall (Front-Run) (1:2.48 R:R | +5.9% Spot)"
+            "detail": "Measured Range Expansion Target (1:3.25 R:R | +3.0% Spot)"
           },
           {
             "label": "Tight Sweep SL",
             "passed": true,
-            "detail": "SL 0.27909 (2.37% beyond sweep wick)"
+            "detail": "SL 174.3595 (0.92% beyond sweep wick)"
           },
           {
             "label": "BTC & Squeeze Guards",
@@ -1093,58 +956,259 @@
           {
             "label": "Backtest Expectancy",
             "passed": true,
-            "detail": "8W/16L | WR 33.3% | PF 1.55 | Exp +0.33R"
+            "detail": "4W/9L | WR 30.8% | PF 2.21 | Exp +0.19R"
           }
         ],
         "plan_steps": [
-          "Place Post-Only Maker Limit LONG at 0.28586 (3x Isolated).",
-          "Set hard Stop-Loss at 0.27909 (2.37% risk beyond sweep wick).",
-          "Set 1 Single Perfect Exit at 0.30268 (HTF Supply Wall (Front-Run), +5.9% spot = +18% ROE at 3x). Optional: shift SL to entry halfway to TP."
+          "Place Post-Only Maker Limit LONG at 175.9796 (3x Isolated).",
+          "Set hard Stop-Loss at 174.3595 (0.92% risk beyond sweep wick).",
+          "Set 1 Single Perfect Exit at 181.2475 (Measured Range Expansion Target, +3.0% spot = +9% ROE at 3x). Optional: shift SL to entry halfway to TP."
         ],
         "bt": {
-          "trades": 24,
-          "wins": 8,
-          "losses": 16,
-          "win_rate": 33.3,
-          "pf": 1.55,
-          "net_pct": 19.57,
-          "exp_r": 0.33,
-          "avg_win_spot": 6.93
+          "trades": 13,
+          "wins": 4,
+          "losses": 9,
+          "win_rate": 30.8,
+          "pf": 2.21,
+          "net_pct": 9.22,
+          "exp_r": 0.19,
+          "avg_win_spot": 4.22
         },
-        "turnover_usd": 58580587.322900146,
-        "oi_usd": 255449.0,
-        "spread_pct": 0.0105,
-        "funding_pct": -0.0931,
-        "trigger_ts": 1797742800,
-        "trigger_time_ist": "20 Dec 2026, 10:30 AM IST",
-        "why_sniper": "ARMED LONG (15m): Trendline SL Hunt -> Range Map -> CHoCH Body Close -> Order Block (OB). 1 Perfect Exit at 0.30268 (HTF Supply Wall (Front-Run), 1:2.48 R:R, +5.9% spot / +18% ROE at 3x)."
+        "turnover_usd": 584185.6075000002,
+        "oi_usd": 147812.0,
+        "spread_pct": 0.0114,
+        "funding_pct": 0.0399,
+        "trigger_ts": 1797744600,
+        "trigger_time_ist": "20 Dec 2026, 11:00 AM IST",
+        "why_sniper": "TRIGGERED LONG (15m): Range Low Spring -> SSL Liquidity Sweep -> Range Map -> CHoCH Body Close -> Order Block (OB) -> Fair Value Gap (FVG) -> Candle: Bullish Displacement Close. 1 Perfect Exit at 181.2475 (Measured Range Expansion Target, 1:3.25 R:R, +3.0% spot / +9% ROE at 3x)."
       },
       "range_box": {
-        "high": 0.36347,
-        "low": 0.1922,
-        "mid": 0.277835,
-        "height": 0.17127,
-        "range_pct": 61.64,
-        "eq_highs": 1,
-        "eq_lows": 1,
+        "high": 183.0,
+        "low": 155.95,
+        "mid": 169.475,
+        "height": 27.05,
+        "range_pct": 15.96,
+        "eq_highs": 2,
+        "eq_lows": 2,
         "is_tight": false,
         "start_ts": 1797508800,
         "end_ts": 1797739200
       },
       "trendlines": {
         "rising": {
-          "t1": 1797559200,
-          "p1": 0.2257,
+          "t1": 1797624000,
+          "p1": 161.14,
           "t2": 1797739200,
-          "p2": 0.24914872,
-          "proj_now": 0.24914871794871796
+          "p2": 181.38,
+          "proj_now": 181.38
         },
         "falling": {
-          "t1": 1797696000,
-          "p1": 0.36347,
+          "t1": 1797692400,
+          "p1": 183.0,
           "t2": 1797739200,
-          "p2": 0.23851571,
-          "proj_now": 0.23851571428571428
+          "p2": 177.29857143,
+          "proj_now": 177.29857142857145
+        }
+      },
+      "htf_zones": [
+        {
+          "tf": "1D",
+          "side": "SHORT",
+          "kind": "SUPPLY",
+          "low": 203.7495,
+          "high": 219.33,
+          "label": "1D SUPPLY"
+        },
+        {
+          "tf": "1D",
+          "side": "SHORT",
+          "kind": "SUPPLY",
+          "low": 221.626,
+          "high": 240.36,
+          "label": "1D SUPPLY"
+        },
+        {
+          "tf": "4H",
+          "side": "LONG",
+          "kind": "DEMAND",
+          "low": 144.73,
+          "high": 146.76,
+          "label": "4H DEMAND"
+        }
+      ]
+    },
+    {
+      "symbol": "ARIAUSD",
+      "price": "0.16523",
+      "turnover_usd": 463557.57600000006,
+      "oi_usd": 287605.0,
+      "stage": "TRIGGERED",
+      "mode": "DAILY",
+      "side": "SHORT",
+      "rr_ratio": 4.73,
+      "est_roe_pct": 13.4,
+      "summary": "TRIGGERED SHORT (15m): Trendline SL Hunt -> Range Map -> CHoCH Body Close -> Order Block (OB) -> Fair Value Gap (FVG) -> Candle: Shooting Star / Pin Bar. 1 Perfect Exit at 0.15773 (Measured Range Expansion Target, 1:4.73 R:R, +4.5% spot / +13% ROE at 3x).",
+      "active_card": {
+        "id": "DAILY_ARIAUSD_1797744600",
+        "symbol": "ARIAUSD",
+        "mode": "DAILY",
+        "tf": "15m",
+        "stage": "TRIGGERED",
+        "setup_type": "SWEEP_CHOCH_OB_FVG",
+        "side": "SHORT",
+        "qualified": false,
+        "score": 3,
+        "score_str": "3/6",
+        "price": "0.16523",
+        "entry_px": 0.16518605,
+        "sl_px": 0.16676206,
+        "tp_px": 0.157725,
+        "entry_str": "0.16519",
+        "sl_str": "0.16676",
+        "tp_str": "0.15773",
+        "sl_pct": 0.95,
+        "tp_pct": 4.52,
+        "rr_ratio": 4.73,
+        "tp_reason": "Measured Range Expansion Target",
+        "leverage": 3,
+        "leverage_str": "3x",
+        "est_profit_on_10": 1.34,
+        "est_roe_pct": 13.4,
+        "sweep_px": 0.16663,
+        "choch_px": 0.16538,
+        "choch_ts": 1797740100,
+        "ob_low": 0.16546,
+        "ob_high": 0.16572,
+        "fvg_low": 0.16505,
+        "fvg_high": 0.16534,
+        "candle_pattern": "Shooting Star / Pin Bar",
+        "concepts_hit": [
+          "Trendline SL Hunt",
+          "Range Map",
+          "CHoCH Body Close",
+          "Order Block (OB)",
+          "Fair Value Gap (FVG)",
+          "Candle: Shooting Star / Pin Bar"
+        ],
+        "range_box": {
+          "high": 0.175,
+          "low": 0.16118,
+          "mid": 0.16809,
+          "height": 0.01382,
+          "range_pct": 8.22,
+          "eq_highs": 1,
+          "eq_lows": 4,
+          "is_tight": true,
+          "start_ts": 1797701400,
+          "end_ts": 1797744600
+        },
+        "trendlines": {
+          "rising": {
+            "t1": 1797724800,
+            "p1": 0.16798,
+            "t2": 1797744600,
+            "p2": 0.16889667,
+            "proj_now": 0.16889666666666667
+          },
+          "falling": {
+            "t1": 1797717600,
+            "p1": 0.175,
+            "t2": 1797744600,
+            "p2": 0.16642857,
+            "proj_now": 0.16642857142857148
+          }
+        },
+        "htf_zones": [
+          {
+            "tf": "4H",
+            "side": "SHORT",
+            "kind": "SUPPLY",
+            "low": 0.1914295,
+            "high": 0.20123,
+            "label": "4H SUPPLY"
+          }
+        ],
+        "checklist": [
+          {
+            "label": "Liquidity & Spread",
+            "passed": false,
+            "detail": "Vol $0.5M | OI $0.3M | Spread 0.054%"
+          },
+          {
+            "label": "SMC Sequence",
+            "passed": true,
+            "detail": "Trendline SL Hunt -> Range Map -> CHoCH Body Close -> Order Block (OB) -> Fair Value Gap (FVG) -> Candle: Shooting Star / Pin Bar"
+          },
+          {
+            "label": "1 Perfect Exit (DOL)",
+            "passed": true,
+            "detail": "Measured Range Expansion Target (1:4.73 R:R | +4.5% Spot)"
+          },
+          {
+            "label": "Tight Sweep SL",
+            "passed": true,
+            "detail": "SL 0.16676 (0.95% beyond sweep wick)"
+          },
+          {
+            "label": "BTC & Squeeze Guards",
+            "passed": false,
+            "detail": "BTC Clear (NEUTRAL 4H | -0.22% 1H) / Short-Squeeze Guard (F&G 13 + FAST_MOMENTUM): Alt SHORTs Paused"
+          },
+          {
+            "label": "Backtest Expectancy",
+            "passed": false,
+            "detail": "6W/22L | WR 21.4% | PF 0.76 | Exp -0.22R"
+          }
+        ],
+        "plan_steps": [
+          "Place Post-Only Maker Limit SHORT at 0.16519 (3x Isolated).",
+          "Set hard Stop-Loss at 0.16676 (0.95% risk beyond sweep wick).",
+          "Set 1 Single Perfect Exit at 0.15773 (Measured Range Expansion Target, +4.5% spot = +13% ROE at 3x). Optional: shift SL to entry halfway to TP."
+        ],
+        "bt": {
+          "trades": 28,
+          "wins": 6,
+          "losses": 22,
+          "win_rate": 21.4,
+          "pf": 0.76,
+          "net_pct": -8.03,
+          "exp_r": -0.22,
+          "avg_win_spot": 4.35
+        },
+        "turnover_usd": 463557.57600000006,
+        "oi_usd": 287605.0,
+        "spread_pct": 0.0545,
+        "funding_pct": 0.0244,
+        "trigger_ts": 1797744600,
+        "trigger_time_ist": "20 Dec 2026, 11:00 AM IST",
+        "why_sniper": "TRIGGERED SHORT (15m): Trendline SL Hunt -> Range Map -> CHoCH Body Close -> Order Block (OB) -> Fair Value Gap (FVG) -> Candle: Shooting Star / Pin Bar. 1 Perfect Exit at 0.15773 (Measured Range Expansion Target, 1:4.73 R:R, +4.5% spot / +13% ROE at 3x)."
+      },
+      "range_box": {
+        "high": 0.182,
+        "low": 0.16118,
+        "mid": 0.17159,
+        "height": 0.02082,
+        "range_pct": 12.13,
+        "eq_highs": 3,
+        "eq_lows": 4,
+        "is_tight": true,
+        "start_ts": 1797508800,
+        "end_ts": 1797739200
+      },
+      "trendlines": {
+        "rising": {
+          "t1": 1797602400,
+          "p1": 0.171,
+          "t2": 1797739200,
+          "p2": 0.17476833,
+          "proj_now": 0.17476833333333333
+        },
+        "falling": {
+          "t1": 1797631200,
+          "p1": 0.17565,
+          "t2": 1797739200,
+          "p2": 0.1748375,
+          "proj_now": 0.17483749999999998
         }
       },
       "htf_zones": [
@@ -1152,49 +1216,25 @@
           "tf": "1D",
           "side": "LONG",
           "kind": "DEMAND",
-          "low": 0.08393,
-          "high": 0.091121,
+          "low": 0.08071,
+          "high": 0.0893375,
           "label": "1D DEMAND"
         },
         {
-          "tf": "1D",
-          "side": "SHORT",
-          "kind": "SUPPLY",
-          "low": 0.181821,
-          "high": 0.30162,
-          "label": "1D SUPPLY"
-        },
-        {
-          "tf": "4H",
-          "side": "LONG",
-          "kind": "DEMAND",
-          "low": 0.1894,
-          "high": 0.2147,
-          "label": "4H DEMAND"
-        },
-        {
-          "tf": "4H",
-          "side": "LONG",
-          "kind": "DEMAND",
-          "low": 0.1522,
-          "high": 0.162485,
-          "label": "4H DEMAND"
-        },
-        {
           "tf": "4H",
           "side": "SHORT",
           "kind": "SUPPLY",
-          "low": 0.303591,
-          "high": 0.327,
+          "low": 0.1914295,
+          "high": 0.20123,
           "label": "4H SUPPLY"
         }
       ]
     },
     {
       "symbol": "WLDUSD",
-      "price": "0.25513",
-      "turnover_usd": 1194143.9666999995,
-      "oi_usd": 59889.0,
+      "price": "0.25773",
+      "turnover_usd": 1177353.3147999996,
+      "oi_usd": 60749.0,
       "stage": "ARMED",
       "mode": "SWING",
       "side": "SHORT",
@@ -1212,7 +1252,7 @@
         "qualified": false,
         "score": 4,
         "score_str": "4/6",
-        "price": "0.25513",
+        "price": "0.25773",
         "entry_px": 0.261,
         "sl_px": 0.26651726,
         "tp_px": 0.2254092,
@@ -1352,9 +1392,9 @@
           "exp_r": 0.44,
           "avg_win_spot": 8.98
         },
-        "turnover_usd": 1194143.9666999995,
-        "oi_usd": 59889.0,
-        "spread_pct": 0.0784,
+        "turnover_usd": 1177353.3147999996,
+        "oi_usd": 60749.0,
+        "spread_pct": 0.0776,
         "funding_pct": 0.01,
         "trigger_ts": 1797739200,
         "trigger_time_ist": "20 Dec 2026, 09:30 AM IST",
@@ -1424,418 +1464,296 @@
       ]
     },
     {
-      "symbol": "EVAAUSD",
-      "price": "0.49801",
-      "turnover_usd": 7620946.355000006,
-      "oi_usd": 669212.0,
+      "symbol": "LTCUSD",
+      "price": "42.5376",
+      "turnover_usd": 2257810.4850000013,
+      "oi_usd": 268818.0,
       "stage": "SWEEPING",
       "mode": "DAILY",
       "side": "LONG",
-      "rr_ratio": 3.2,
-      "est_roe_pct": 3.7,
-      "summary": "SWEEPING LONG (15m): Range Low Spring -> SSL Liquidity Sweep -> Range Map. 1 Perfect Exit at 0.51596 (Structural 3.2R Liquidity Draw, 1:3.2 R:R, +1.3% spot / +4% ROE at 3x).",
+      "rr_ratio": 3.95,
+      "est_roe_pct": 6.6,
+      "summary": "SWEEPING LONG (15m): Range Low Spring -> SSL Liquidity Sweep -> HTF Demand Zone -> Range Map. 1 Perfect Exit at 43.5415 (HTF Supply Wall (Front-Run), 1:3.95 R:R, +2.2% spot / +7% ROE at 3x).",
       "active_card": {
-        "id": "DAILY_EVAAUSD_1797742800",
-        "symbol": "EVAAUSD",
+        "id": "DAILY_LTCUSD_1797744600",
+        "symbol": "LTCUSD",
         "mode": "DAILY",
         "tf": "15m",
         "stage": "SWEEPING",
         "setup_type": "SWEEP_CHOCH_OB_FVG",
         "side": "LONG",
         "qualified": false,
-        "score": 3,
-        "score_str": "3/6",
-        "price": "0.49801",
-        "entry_px": 0.5095,
-        "sl_px": 0.49645565,
-        "tp_px": 0.51596191,
-        "entry_str": "0.50950",
-        "sl_str": "0.49646",
-        "tp_str": "0.51596",
-        "sl_pct": 2.56,
-        "tp_pct": 1.27,
-        "rr_ratio": 3.2,
-        "tp_reason": "Structural 3.2R Liquidity Draw",
+        "score": 4,
+        "score_str": "4/6",
+        "price": "42.5376",
+        "entry_px": 42.59,
+        "sl_px": 42.32393839,
+        "tp_px": 43.5414825,
+        "entry_str": "42.5900",
+        "sl_str": "42.3239",
+        "tp_str": "43.5415",
+        "sl_pct": 0.62,
+        "tp_pct": 2.23,
+        "rr_ratio": 3.95,
+        "tp_reason": "HTF Supply Wall (Front-Run)",
         "leverage": 3,
         "leverage_str": "3x",
-        "est_profit_on_10": 0.37,
-        "est_roe_pct": 3.7,
-        "sweep_px": 0.4973,
-        "choch_px": 0.5095,
-        "choch_ts": 1797742800,
-        "ob_low": 0.4973,
-        "ob_high": 0.5028,
+        "est_profit_on_10": 0.66,
+        "est_roe_pct": 6.6,
+        "sweep_px": 42.35,
+        "choch_px": 42.59,
+        "choch_ts": 1797744600,
+        "ob_low": 42.35,
+        "ob_high": 42.57,
         "fvg_low": 0.0,
         "fvg_high": 0.0,
         "candle_pattern": "Watching for CHoCH Body Close",
         "concepts_hit": [
           "Range Low Spring",
           "SSL Liquidity Sweep",
-          "Range Map"
-        ],
-        "range_box": {
-          "high": 0.5429,
-          "low": 0.4995,
-          "mid": 0.5212,
-          "height": 0.0434,
-          "range_pct": 8.33,
-          "eq_highs": 1,
-          "eq_lows": 1,
-          "is_tight": true,
-          "start_ts": 1797699600,
-          "end_ts": 1797742800
-        },
-        "trendlines": {
-          "rising": {
-            "t1": 1797710400,
-            "p1": 0.5075,
-            "t2": 1797742800,
-            "p2": 0.51046471,
-            "proj_now": 0.510464705882353
-          },
-          "falling": {
-            "t1": 1797719400,
-            "p1": 0.5264,
-            "t2": 1797742800,
-            "p2": 0.5121,
-            "proj_now": 0.5121
-          }
-        },
-        "htf_zones": [
-          {
-            "tf": "1H",
-            "side": "SHORT",
-            "kind": "SUPPLY",
-            "low": 0.5826,
-            "high": 0.6047,
-            "label": "1H SUPPLY"
-          }
-        ],
-        "checklist": [
-          {
-            "label": "Liquidity & Spread",
-            "passed": false,
-            "detail": "Vol $7.6M | OI $0.7M | Spread 0.060%"
-          },
-          {
-            "label": "SMC Sequence",
-            "passed": false,
-            "detail": "Range Low Spring -> SSL Liquidity Sweep -> Range Map"
-          },
-          {
-            "label": "1 Perfect Exit (DOL)",
-            "passed": true,
-            "detail": "Structural 3.2R Liquidity Draw (1:3.2 R:R | +1.3% Spot)"
-          },
-          {
-            "label": "Tight Sweep SL",
-            "passed": true,
-            "detail": "SL 0.49646 (2.56% beyond sweep wick)"
-          },
-          {
-            "label": "BTC & Squeeze Guards",
-            "passed": true,
-            "detail": "Guards clear"
-          },
-          {
-            "label": "Backtest Expectancy",
-            "passed": false,
-            "detail": "5W/19L | WR 20.8% | PF 0.74 | Exp -0.22R"
-          }
-        ],
-        "plan_steps": [
-          "Place Post-Only Maker Limit LONG at 0.50950 (3x Isolated).",
-          "Set hard Stop-Loss at 0.49646 (2.56% risk beyond sweep wick).",
-          "Set 1 Single Perfect Exit at 0.51596 (Structural 3.2R Liquidity Draw, +1.3% spot = +4% ROE at 3x). Optional: shift SL to entry halfway to TP."
-        ],
-        "bt": {
-          "trades": 24,
-          "wins": 5,
-          "losses": 19,
-          "win_rate": 20.8,
-          "pf": 0.74,
-          "net_pct": -12.0,
-          "exp_r": -0.22,
-          "avg_win_spot": 6.75
-        },
-        "turnover_usd": 7620946.355000006,
-        "oi_usd": 669212.0,
-        "spread_pct": 0.0602,
-        "funding_pct": 0.0506,
-        "trigger_ts": 1797742800,
-        "trigger_time_ist": "20 Dec 2026, 10:30 AM IST",
-        "why_sniper": "SWEEPING LONG (15m): Range Low Spring -> SSL Liquidity Sweep -> Range Map. 1 Perfect Exit at 0.51596 (Structural 3.2R Liquidity Draw, 1:3.2 R:R, +1.3% spot / +4% ROE at 3x)."
-      },
-      "range_box": {
-        "high": 0.6551,
-        "low": 0.503,
-        "mid": 0.57905,
-        "height": 0.1521,
-        "range_pct": 26.27,
-        "eq_highs": 1,
-        "eq_lows": 5,
-        "is_tight": true,
-        "start_ts": 1797508800,
-        "end_ts": 1797739200
-      },
-      "trendlines": {
-        "rising": {
-          "t1": 1797548400,
-          "p1": 0.5039,
-          "t2": 1797739200,
-          "p2": 0.50814,
-          "proj_now": 0.5081399999999999
-        },
-        "falling": {
-          "t1": 1797523200,
-          "p1": 0.544,
-          "t2": 1797739200,
-          "p2": 0.479,
-          "proj_now": 0.4789999999999994
-        }
-      },
-      "htf_zones": []
-    },
-    {
-      "symbol": "AKEUSD",
-      "price": "0.00054451",
-      "turnover_usd": 2062785.0390000003,
-      "oi_usd": 356482.0,
-      "stage": "SWEEPING",
-      "mode": "DAILY",
-      "side": "LONG",
-      "rr_ratio": 3.2,
-      "est_roe_pct": 3.2,
-      "summary": "SWEEPING LONG (15m): Range Low Spring -> SSL Liquidity Sweep -> Range Map. 1 Perfect Exit at 0.00056065 (Structural 3.2R Liquidity Draw, 1:3.2 R:R, +1.1% spot / +3% ROE at 3x).",
-      "active_card": {
-        "id": "DAILY_AKEUSD_1797742800",
-        "symbol": "AKEUSD",
-        "mode": "DAILY",
-        "tf": "15m",
-        "stage": "SWEEPING",
-        "setup_type": "SWEEP_CHOCH_OB_FVG",
-        "side": "LONG",
-        "qualified": false,
-        "score": 3,
-        "score_str": "3/6",
-        "price": "0.00054451",
-        "entry_px": 0.0005669,
-        "sl_px": 0.0005405,
-        "tp_px": 0.00056065,
-        "entry_str": "0.00056690",
-        "sl_str": "0.00054050",
-        "tp_str": "0.00056065",
-        "sl_pct": 4.66,
-        "tp_pct": 1.1,
-        "rr_ratio": 3.2,
-        "tp_reason": "Structural 3.2R Liquidity Draw",
-        "leverage": 3,
-        "leverage_str": "3x",
-        "est_profit_on_10": 0.32,
-        "est_roe_pct": 3.2,
-        "sweep_px": 0.0005414,
-        "choch_px": 0.0005669,
-        "choch_ts": 1797742800,
-        "ob_low": 0.0005414,
-        "ob_high": 0.0005466,
-        "fvg_low": 0.0,
-        "fvg_high": 0.0,
-        "candle_pattern": "Watching for CHoCH Body Close",
-        "concepts_hit": [
-          "Range Low Spring",
-          "SSL Liquidity Sweep",
-          "Range Map"
-        ],
-        "range_box": {
-          "high": 0.0006069,
-          "low": 0.000542,
-          "mid": 0.00057445,
-          "height": 6.49e-05,
-          "range_pct": 11.3,
-          "eq_highs": 1,
-          "eq_lows": 1,
-          "is_tight": true,
-          "start_ts": 1797699600,
-          "end_ts": 1797742800
-        },
-        "trendlines": {
-          "rising": {
-            "t1": 1797715800,
-            "p1": 0.000546,
-            "t2": 1797742800,
-            "p2": 0.00054818,
-            "proj_now": 0.0005481818181818181
-          },
-          "falling": {
-            "t1": 1797727500,
-            "p1": 0.0005693,
-            "t2": 1797742800,
-            "p2": 0.0005659,
-            "proj_now": 0.0005658999999999999
-          }
-        },
-        "htf_zones": [],
-        "checklist": [
-          {
-            "label": "Liquidity & Spread",
-            "passed": false,
-            "detail": "Vol $2.1M | OI $0.4M | Spread 0.055%"
-          },
-          {
-            "label": "SMC Sequence",
-            "passed": false,
-            "detail": "Range Low Spring -> SSL Liquidity Sweep -> Range Map"
-          },
-          {
-            "label": "1 Perfect Exit (DOL)",
-            "passed": true,
-            "detail": "Structural 3.2R Liquidity Draw (1:3.2 R:R | +1.1% Spot)"
-          },
-          {
-            "label": "Tight Sweep SL",
-            "passed": true,
-            "detail": "SL 0.00054050 (4.66% beyond sweep wick)"
-          },
-          {
-            "label": "BTC & Squeeze Guards",
-            "passed": true,
-            "detail": "Guards clear"
-          },
-          {
-            "label": "Backtest Expectancy",
-            "passed": false,
-            "detail": "8W/22L | WR 26.7% | PF 1.01 | Exp +0.09R"
-          }
-        ],
-        "plan_steps": [
-          "Place Post-Only Maker Limit LONG at 0.00056690 (3x Isolated).",
-          "Set hard Stop-Loss at 0.00054050 (4.66% risk beyond sweep wick).",
-          "Set 1 Single Perfect Exit at 0.00056065 (Structural 3.2R Liquidity Draw, +1.1% spot = +3% ROE at 3x). Optional: shift SL to entry halfway to TP."
-        ],
-        "bt": {
-          "trades": 30,
-          "wins": 8,
-          "losses": 22,
-          "win_rate": 26.7,
-          "pf": 1.01,
-          "net_pct": 0.34,
-          "exp_r": 0.09,
-          "avg_win_spot": 5.69
-        },
-        "turnover_usd": 2062785.0390000003,
-        "oi_usd": 356482.0,
-        "spread_pct": 0.0551,
-        "funding_pct": 0.0386,
-        "trigger_ts": 1797742800,
-        "trigger_time_ist": "20 Dec 2026, 10:30 AM IST",
-        "why_sniper": "SWEEPING LONG (15m): Range Low Spring -> SSL Liquidity Sweep -> Range Map. 1 Perfect Exit at 0.00056065 (Structural 3.2R Liquidity Draw, 1:3.2 R:R, +1.1% spot / +3% ROE at 3x)."
-      },
-      "range_box": {
-        "high": 0.000625,
-        "low": 0.0004704,
-        "mid": 0.0005477,
-        "height": 0.0001546,
-        "range_pct": 28.23,
-        "eq_highs": 3,
-        "eq_lows": 2,
-        "is_tight": true,
-        "start_ts": 1797508800,
-        "end_ts": 1797739200
-      },
-      "trendlines": {
-        "rising": {
-          "t1": 1797696000,
-          "p1": 0.0005363,
-          "t2": 1797739200,
-          "p2": 0.00055958,
-          "proj_now": 0.0005595800000000002
-        },
-        "falling": {
-          "t1": 1797555600,
-          "p1": 0.000625,
-          "t2": 1797739200,
-          "p2": 0.00060249,
-          "proj_now": 0.0006024853658536585
-        }
-      },
-      "htf_zones": []
-    },
-    {
-      "symbol": "BTWUSD",
-      "price": "2.8639",
-      "turnover_usd": 1949083.7419999999,
-      "oi_usd": 93507.0,
-      "stage": "SWEEPING",
-      "mode": "DAILY",
-      "side": "LONG",
-      "rr_ratio": 3.2,
-      "est_roe_pct": 1.6,
-      "summary": "SWEEPING LONG (15m): Trendline SL Hunt -> HTF Demand Zone -> Range Map. 1 Perfect Exit at 3.0771 (Structural 3.2R Liquidity Draw, 1:3.2 R:R, +0.8% spot / +2% ROE at 2x).",
-      "active_card": {
-        "id": "DAILY_BTWUSD_1797742800",
-        "symbol": "BTWUSD",
-        "mode": "DAILY",
-        "tf": "15m",
-        "stage": "SWEEPING",
-        "setup_type": "SWEEP_CHOCH_OB_FVG",
-        "side": "LONG",
-        "qualified": false,
-        "score": 3,
-        "score_str": "3/6",
-        "price": "2.8639",
-        "entry_px": 3.1032,
-        "sl_px": 2.83692742,
-        "tp_px": 3.07705226,
-        "entry_str": "3.1032",
-        "sl_str": "2.8369",
-        "tp_str": "3.0771",
-        "sl_pct": 8.58,
-        "tp_pct": 0.84,
-        "rr_ratio": 3.2,
-        "tp_reason": "Structural 3.2R Liquidity Draw",
-        "leverage": 2,
-        "leverage_str": "2x",
-        "est_profit_on_10": 0.16,
-        "est_roe_pct": 1.6,
-        "sweep_px": 2.8496,
-        "choch_px": 3.1032,
-        "choch_ts": 1797741000,
-        "ob_low": 2.8496,
-        "ob_high": 2.9057,
-        "fvg_low": 0.0,
-        "fvg_high": 0.0,
-        "candle_pattern": "Watching for CHoCH Body Close",
-        "concepts_hit": [
-          "Trendline SL Hunt",
           "HTF Demand Zone",
           "Range Map"
         ],
         "range_box": {
-          "high": 3.4553,
-          "low": 2.6982,
-          "mid": 3.07675,
-          "height": 0.7571,
-          "range_pct": 24.61,
-          "eq_highs": 4,
+          "high": 44.31,
+          "low": 42.36,
+          "mid": 43.335,
+          "height": 1.95,
+          "range_pct": 4.5,
+          "eq_highs": 2,
           "eq_lows": 1,
           "is_tight": true,
-          "start_ts": 1797699600,
-          "end_ts": 1797742800
+          "start_ts": 1797701400,
+          "end_ts": 1797744600
         },
         "trendlines": {
           "rising": {
-            "t1": 1797728400,
-            "p1": 2.6982,
-            "t2": 1797742800,
-            "p2": 2.87604615,
-            "proj_now": 2.8760461538461537
+            "t1": 1797717600,
+            "p1": 43.8,
+            "t2": 1797744600,
+            "p2": 43.92,
+            "proj_now": 43.920000000000016
           },
           "falling": {
-            "t1": 1797725700,
-            "p1": 3.32,
-            "t2": 1797742800,
-            "p2": 3.16694444,
-            "proj_now": 3.166944444444445
+            "t1": 1797718500,
+            "p1": 44.18,
+            "t2": 1797744600,
+            "p2": 42.47222222,
+            "proj_now": 42.47222222222223
+          }
+        },
+        "htf_zones": [
+          {
+            "tf": "4H",
+            "side": "SHORT",
+            "kind": "SUPPLY",
+            "low": 43.6725,
+            "high": 44.31,
+            "label": "4H SUPPLY"
+          },
+          {
+            "tf": "1H",
+            "side": "LONG",
+            "kind": "DEMAND",
+            "low": 41.83,
+            "high": 42.238,
+            "label": "1H DEMAND"
+          },
+          {
+            "tf": "1H",
+            "side": "LONG",
+            "kind": "DEMAND",
+            "low": 40.14,
+            "high": 40.38,
+            "label": "1H DEMAND"
+          }
+        ],
+        "checklist": [
+          {
+            "label": "Liquidity & Spread",
+            "passed": false,
+            "detail": "Vol $2.3M | OI $0.3M | Spread 0.047%"
+          },
+          {
+            "label": "SMC Sequence",
+            "passed": false,
+            "detail": "Range Low Spring -> SSL Liquidity Sweep -> HTF Demand Zone -> Range Map"
+          },
+          {
+            "label": "1 Perfect Exit (DOL)",
+            "passed": true,
+            "detail": "HTF Supply Wall (Front-Run) (1:3.95 R:R | +2.2% Spot)"
+          },
+          {
+            "label": "Tight Sweep SL",
+            "passed": true,
+            "detail": "SL 42.3239 (0.62% beyond sweep wick)"
+          },
+          {
+            "label": "BTC & Squeeze Guards",
+            "passed": true,
+            "detail": "Guards clear"
+          },
+          {
+            "label": "Backtest Expectancy",
+            "passed": true,
+            "detail": "7W/16L | WR 30.4% | PF 1.36 | Exp +0.03R"
+          }
+        ],
+        "plan_steps": [
+          "Place Post-Only Maker Limit LONG at 42.5900 (3x Isolated).",
+          "Set hard Stop-Loss at 42.3239 (0.62% risk beyond sweep wick).",
+          "Set 1 Single Perfect Exit at 43.5415 (HTF Supply Wall (Front-Run), +2.2% spot = +7% ROE at 3x). Optional: shift SL to entry halfway to TP."
+        ],
+        "bt": {
+          "trades": 23,
+          "wins": 7,
+          "losses": 16,
+          "win_rate": 30.4,
+          "pf": 1.36,
+          "net_pct": 6.49,
+          "exp_r": 0.03,
+          "avg_win_spot": 3.48
+        },
+        "turnover_usd": 2257810.4850000013,
+        "oi_usd": 268818.0,
+        "spread_pct": 0.047,
+        "funding_pct": 0.0219,
+        "trigger_ts": 1797744600,
+        "trigger_time_ist": "20 Dec 2026, 11:00 AM IST",
+        "why_sniper": "SWEEPING LONG (15m): Range Low Spring -> SSL Liquidity Sweep -> HTF Demand Zone -> Range Map. 1 Perfect Exit at 43.5415 (HTF Supply Wall (Front-Run), 1:3.95 R:R, +2.2% spot / +7% ROE at 3x)."
+      },
+      "range_box": {
+        "high": 44.31,
+        "low": 40.14,
+        "mid": 42.225,
+        "height": 4.17,
+        "range_pct": 9.88,
+        "eq_highs": 3,
+        "eq_lows": 3,
+        "is_tight": true,
+        "start_ts": 1797508800,
+        "end_ts": 1797739200
+      },
+      "trendlines": {
+        "rising": {
+          "t1": 1797598800,
+          "p1": 40.14,
+          "t2": 1797739200,
+          "p2": 43.76142857,
+          "proj_now": 43.761428571428574
+        },
+        "falling": {
+          "t1": 1797534000,
+          "p1": 42.05,
+          "t2": 1797739200,
+          "p2": 40.4,
+          "proj_now": 40.400000000000006
+        }
+      },
+      "htf_zones": [
+        {
+          "tf": "1D",
+          "side": "SHORT",
+          "kind": "SUPPLY",
+          "low": 52.921,
+          "high": 57.12,
+          "label": "1D SUPPLY"
+        },
+        {
+          "tf": "1D",
+          "side": "SHORT",
+          "kind": "SUPPLY",
+          "low": 57.24,
+          "high": 59.9,
+          "label": "1D SUPPLY"
+        },
+        {
+          "tf": "4H",
+          "side": "SHORT",
+          "kind": "SUPPLY",
+          "low": 43.6725,
+          "high": 44.31,
+          "label": "4H SUPPLY"
+        }
+      ]
+    },
+    {
+      "symbol": "BTWUSD",
+      "price": "2.9062",
+      "turnover_usd": 2003333.7249999982,
+      "oi_usd": 96495.0,
+      "stage": "SWEEPING",
+      "mode": "SWING",
+      "side": "LONG",
+      "rr_ratio": 8.12,
+      "est_roe_pct": 27.0,
+      "summary": "SWEEPING LONG (1H): Range Low Spring -> HTF Demand Zone -> Range Map. 1 Perfect Exit at 3.7692 (Opposing Range High (BSL), 1:8.12 R:R, +13.5% spot / +27% ROE at 2x).",
+      "active_card": {
+        "id": "SWING_BTWUSD_1797739200",
+        "symbol": "BTWUSD",
+        "mode": "SWING",
+        "tf": "1H",
+        "stage": "SWEEPING",
+        "setup_type": "SWEEP_CHOCH_OB_FVG",
+        "side": "LONG",
+        "qualified": false,
+        "score": 4,
+        "score_str": "4/6",
+        "price": "2.9062",
+        "entry_px": 3.32,
+        "sl_px": 2.81750121,
+        "tp_px": 3.76923765,
+        "entry_str": "3.3200",
+        "sl_str": "2.8175",
+        "tp_str": "3.7692",
+        "sl_pct": 15.14,
+        "tp_pct": 13.53,
+        "rr_ratio": 8.12,
+        "tp_reason": "Opposing Range High (BSL)",
+        "leverage": 2,
+        "leverage_str": "2x",
+        "est_profit_on_10": 2.7,
+        "est_roe_pct": 27.0,
+        "sweep_px": 2.8427,
+        "choch_px": 3.32,
+        "choch_ts": 1797739200,
+        "ob_low": 2.8427,
+        "ob_high": 2.9997,
+        "fvg_low": 0.0,
+        "fvg_high": 0.0,
+        "candle_pattern": "Watching for CHoCH Body Close",
+        "concepts_hit": [
+          "Range Low Spring",
+          "HTF Demand Zone",
+          "Range Map"
+        ],
+        "range_box": {
+          "high": 3.7749,
+          "low": 2.8894,
+          "mid": 3.33215,
+          "height": 0.8855,
+          "range_pct": 26.57,
+          "eq_highs": 2,
+          "eq_lows": 2,
+          "is_tight": true,
+          "start_ts": 1797508800,
+          "end_ts": 1797739200
+        },
+        "trendlines": {
+          "rising": {
+            "t1": 1797667200,
+            "p1": 3.3522,
+            "t2": 1797739200,
+            "p2": 3.6754,
+            "proj_now": 3.6754
+          },
+          "falling": {
+            "t1": 1797696000,
+            "p1": 3.4969,
+            "t2": 1797739200,
+            "p2": 3.23155,
+            "proj_now": 3.2315499999999995
           }
         },
         "htf_zones": [
@@ -1846,36 +1764,28 @@
             "low": 2.7863,
             "high": 4.096,
             "label": "4H DEMAND"
-          },
-          {
-            "tf": "1H",
-            "side": "SHORT",
-            "kind": "SUPPLY",
-            "low": 3.418495,
-            "high": 3.4553,
-            "label": "1H SUPPLY"
           }
         ],
         "checklist": [
           {
             "label": "Liquidity & Spread",
             "passed": false,
-            "detail": "Vol $1.9M | OI $0.1M | Spread 0.028%"
+            "detail": "Vol $2.0M | OI $0.1M | Spread 0.017%"
           },
           {
             "label": "SMC Sequence",
             "passed": false,
-            "detail": "Trendline SL Hunt -> HTF Demand Zone -> Range Map"
+            "detail": "Range Low Spring -> HTF Demand Zone -> Range Map"
           },
           {
             "label": "1 Perfect Exit (DOL)",
             "passed": true,
-            "detail": "Structural 3.2R Liquidity Draw (1:3.2 R:R | +0.8% Spot)"
+            "detail": "Opposing Range High (BSL) (1:8.12 R:R | +13.5% Spot)"
           },
           {
             "label": "Tight Sweep SL",
             "passed": true,
-            "detail": "SL 2.8369 (8.58% beyond sweep wick)"
+            "detail": "SL 2.8175 (15.14% beyond sweep wick)"
           },
           {
             "label": "BTC & Squeeze Guards",
@@ -1884,32 +1794,32 @@
           },
           {
             "label": "Backtest Expectancy",
-            "passed": false,
-            "detail": "6W/19L | WR 24.0% | PF 1.03 | Exp -0.02R"
+            "passed": true,
+            "detail": "4W/15L | WR 21.1% | PF 1.25 | Exp +0.11R"
           }
         ],
         "plan_steps": [
-          "Place Post-Only Maker Limit LONG at 3.1032 (2x Isolated).",
-          "Set hard Stop-Loss at 2.8369 (8.58% risk beyond sweep wick).",
-          "Set 1 Single Perfect Exit at 3.0771 (Structural 3.2R Liquidity Draw, +0.8% spot = +2% ROE at 2x). Optional: shift SL to entry halfway to TP."
+          "Place Post-Only Maker Limit LONG at 3.3200 (2x Isolated).",
+          "Set hard Stop-Loss at 2.8175 (15.14% risk beyond sweep wick).",
+          "Set 1 Single Perfect Exit at 3.7692 (Opposing Range High (BSL), +13.5% spot = +27% ROE at 2x). Optional: shift SL to entry halfway to TP."
         ],
         "bt": {
-          "trades": 25,
-          "wins": 6,
-          "losses": 19,
-          "win_rate": 24.0,
-          "pf": 1.03,
-          "net_pct": 1.29,
-          "exp_r": -0.02,
-          "avg_win_spot": 7.53
+          "trades": 19,
+          "wins": 4,
+          "losses": 15,
+          "win_rate": 21.1,
+          "pf": 1.25,
+          "net_pct": 13.11,
+          "exp_r": 0.11,
+          "avg_win_spot": 16.54
         },
-        "turnover_usd": 1949083.7419999999,
-        "oi_usd": 93507.0,
-        "spread_pct": 0.0279,
-        "funding_pct": -0.4315,
-        "trigger_ts": 1797742800,
-        "trigger_time_ist": "20 Dec 2026, 10:30 AM IST",
-        "why_sniper": "SWEEPING LONG (15m): Trendline SL Hunt -> HTF Demand Zone -> Range Map. 1 Perfect Exit at 3.0771 (Structural 3.2R Liquidity Draw, 1:3.2 R:R, +0.8% spot / +2% ROE at 2x)."
+        "turnover_usd": 2003333.7249999982,
+        "oi_usd": 96495.0,
+        "spread_pct": 0.0172,
+        "funding_pct": -0.3454,
+        "trigger_ts": 1797739200,
+        "trigger_time_ist": "20 Dec 2026, 09:30 AM IST",
+        "why_sniper": "SWEEPING LONG (1H): Range Low Spring -> HTF Demand Zone -> Range Map. 1 Perfect Exit at 3.7692 (Opposing Range High (BSL), 1:8.12 R:R, +13.5% spot / +27% ROE at 2x)."
       },
       "range_box": {
         "high": 3.7749,
@@ -1952,9 +1862,9 @@
     },
     {
       "symbol": "BTCUSD",
-      "price": "46286.43",
-      "turnover_usd": 988639627.6389993,
-      "oi_usd": 38004702.0,
+      "price": "46416.36",
+      "turnover_usd": 976262619.6380063,
+      "oi_usd": 39346660.0,
       "stage": "WAIT",
       "mode": "DAILY",
       "side": "NEUTRAL",
@@ -2027,9 +1937,9 @@
     },
     {
       "symbol": "ETHUSD",
-      "price": "1539.55",
-      "turnover_usd": 448781669.9325006,
-      "oi_usd": 22366776.0,
+      "price": "1545.79",
+      "turnover_usd": 439462219.2699983,
+      "oi_usd": 23302415.0,
       "stage": "WAIT",
       "mode": "DAILY",
       "side": "NEUTRAL",
@@ -2094,9 +2004,9 @@
     },
     {
       "symbol": "SOLUSD",
-      "price": "59.1120",
-      "turnover_usd": 66624741.58710004,
-      "oi_usd": 9653825.0,
+      "price": "59.2972",
+      "turnover_usd": 64427910.15510014,
+      "oi_usd": 9944483.0,
       "stage": "WAIT",
       "mode": "DAILY",
       "side": "NEUTRAL",
@@ -2160,10 +2070,93 @@
       ]
     },
     {
+      "symbol": "INITUSD",
+      "price": "0.28799",
+      "turnover_usd": 57335502.724500075,
+      "oi_usd": 273661.0,
+      "stage": "WAIT",
+      "mode": "DAILY",
+      "side": "NEUTRAL",
+      "rr_ratio": 0.0,
+      "est_roe_pct": 0.0,
+      "summary": "1H Range 0.19220 - 0.36347 (61.64%). Watching for Sweep + CHoCH.",
+      "active_card": null,
+      "range_box": {
+        "high": 0.36347,
+        "low": 0.1922,
+        "mid": 0.277835,
+        "height": 0.17127,
+        "range_pct": 61.64,
+        "eq_highs": 1,
+        "eq_lows": 1,
+        "is_tight": false,
+        "start_ts": 1797508800,
+        "end_ts": 1797739200
+      },
+      "trendlines": {
+        "rising": {
+          "t1": 1797559200,
+          "p1": 0.2257,
+          "t2": 1797739200,
+          "p2": 0.24914872,
+          "proj_now": 0.24914871794871796
+        },
+        "falling": {
+          "t1": 1797696000,
+          "p1": 0.36347,
+          "t2": 1797739200,
+          "p2": 0.23851571,
+          "proj_now": 0.23851571428571428
+        }
+      },
+      "htf_zones": [
+        {
+          "tf": "1D",
+          "side": "LONG",
+          "kind": "DEMAND",
+          "low": 0.08393,
+          "high": 0.091121,
+          "label": "1D DEMAND"
+        },
+        {
+          "tf": "1D",
+          "side": "SHORT",
+          "kind": "SUPPLY",
+          "low": 0.181821,
+          "high": 0.30162,
+          "label": "1D SUPPLY"
+        },
+        {
+          "tf": "4H",
+          "side": "LONG",
+          "kind": "DEMAND",
+          "low": 0.1894,
+          "high": 0.2147,
+          "label": "4H DEMAND"
+        },
+        {
+          "tf": "4H",
+          "side": "LONG",
+          "kind": "DEMAND",
+          "low": 0.1522,
+          "high": 0.162485,
+          "label": "4H DEMAND"
+        },
+        {
+          "tf": "4H",
+          "side": "SHORT",
+          "kind": "SUPPLY",
+          "low": 0.303591,
+          "high": 0.327,
+          "label": "4H SUPPLY"
+        }
+      ]
+    },
+    {
       "symbol": "MMTUSD",
-      "price": "0.15603",
-      "turnover_usd": 23611500.574,
-      "oi_usd": 116373.0,
+      "price": "0.16059",
+      "turnover_usd": 23655941.513999995,
+      "oi_usd": 123167.0,
       "stage": "WAIT",
       "mode": "DAILY",
       "side": "NEUTRAL",
@@ -2236,9 +2229,9 @@
     },
     {
       "symbol": "SKYAIUSD",
-      "price": "0.07272",
-      "turnover_usd": 20678046.540699996,
-      "oi_usd": 376841.0,
+      "price": "0.07217",
+      "turnover_usd": 20759633.55759999,
+      "oi_usd": 374767.0,
       "stage": "WAIT",
       "mode": "DAILY",
       "side": "NEUTRAL",
@@ -2311,9 +2304,9 @@
     },
     {
       "symbol": "EDENUSD",
-      "price": "0.07252",
-      "turnover_usd": 16967184.18719999,
-      "oi_usd": 181877.0,
+      "price": "0.07326",
+      "turnover_usd": 16713590.459499989,
+      "oi_usd": 192768.0,
       "stage": "WAIT",
       "mode": "DAILY",
       "side": "NEUTRAL",
@@ -2362,9 +2355,9 @@
     },
     {
       "symbol": "XRPUSD",
-      "price": "0.77940",
-      "turnover_usd": 7991873.6576999985,
-      "oi_usd": 1422068.0,
+      "price": "0.78141",
+      "turnover_usd": 7726170.886699994,
+      "oi_usd": 1433984.0,
       "stage": "WAIT",
       "mode": "DAILY",
       "side": "NEUTRAL",
@@ -2428,10 +2421,52 @@
       ]
     },
     {
+      "symbol": "EVAAUSD",
+      "price": "0.50185",
+      "turnover_usd": 7487755.875400006,
+      "oi_usd": 702208.0,
+      "stage": "WAIT",
+      "mode": "DAILY",
+      "side": "NEUTRAL",
+      "rr_ratio": 0.0,
+      "est_roe_pct": 0.0,
+      "summary": "1H Range 0.50300 - 0.65510 (26.27%). Watching for Sweep + CHoCH.",
+      "active_card": null,
+      "range_box": {
+        "high": 0.6551,
+        "low": 0.503,
+        "mid": 0.57905,
+        "height": 0.1521,
+        "range_pct": 26.27,
+        "eq_highs": 1,
+        "eq_lows": 5,
+        "is_tight": true,
+        "start_ts": 1797508800,
+        "end_ts": 1797739200
+      },
+      "trendlines": {
+        "rising": {
+          "t1": 1797548400,
+          "p1": 0.5039,
+          "t2": 1797739200,
+          "p2": 0.50814,
+          "proj_now": 0.5081399999999999
+        },
+        "falling": {
+          "t1": 1797523200,
+          "p1": 0.544,
+          "t2": 1797739200,
+          "p2": 0.479,
+          "proj_now": 0.4789999999999994
+        }
+      },
+      "htf_zones": []
+    },
+    {
       "symbol": "RIVERUSD",
-      "price": "1.2544",
-      "turnover_usd": 4631122.874000002,
-      "oi_usd": 602034.0,
+      "price": "1.2925",
+      "turnover_usd": 4727792.070000003,
+      "oi_usd": 633478.0,
       "stage": "WAIT",
       "mode": "DAILY",
       "side": "NEUTRAL",
@@ -2477,14 +2512,6 @@
           "label": "1D DEMAND"
         },
         {
-          "tf": "1D",
-          "side": "SHORT",
-          "kind": "SUPPLY",
-          "low": 0.845,
-          "high": 1.277,
-          "label": "1D SUPPLY"
-        },
-        {
           "tf": "4H",
           "side": "LONG",
           "kind": "DEMAND",
@@ -2504,9 +2531,9 @@
     },
     {
       "symbol": "ZECUSD",
-      "price": "660.5282",
-      "turnover_usd": 4376863.217,
-      "oi_usd": 792598.0,
+      "price": "665.5486",
+      "turnover_usd": 4132443.8009999995,
+      "oi_usd": 811159.0,
       "stage": "WAIT",
       "mode": "DAILY",
       "side": "NEUTRAL",
@@ -2563,9 +2590,9 @@
     },
     {
       "symbol": "DOGEUSD",
-      "price": "0.04935",
-      "turnover_usd": 2684120.209900001,
-      "oi_usd": 384252.0,
+      "price": "0.04954",
+      "turnover_usd": 2669863.6029000003,
+      "oi_usd": 391159.0,
       "stage": "WAIT",
       "mode": "DAILY",
       "side": "NEUTRAL",
@@ -2622,9 +2649,9 @@
     },
     {
       "symbol": "LISTAUSD",
-      "price": "0.09536",
-      "turnover_usd": 2419036.805399999,
-      "oi_usd": 35470.0,
+      "price": "0.09612",
+      "turnover_usd": 2333646.187799998,
+      "oi_usd": 32850.0,
       "stage": "WAIT",
       "mode": "DAILY",
       "side": "NEUTRAL",
@@ -2680,77 +2707,10 @@
       ]
     },
     {
-      "symbol": "LTCUSD",
-      "price": "42.4243",
-      "turnover_usd": 2251559.2810000004,
-      "oi_usd": 263048.0,
-      "stage": "WAIT",
-      "mode": "DAILY",
-      "side": "NEUTRAL",
-      "rr_ratio": 0.0,
-      "est_roe_pct": 0.0,
-      "summary": "1H Range 40.1400 - 44.3100 (9.88%). Watching for Sweep + CHoCH.",
-      "active_card": null,
-      "range_box": {
-        "high": 44.31,
-        "low": 40.14,
-        "mid": 42.225,
-        "height": 4.17,
-        "range_pct": 9.88,
-        "eq_highs": 3,
-        "eq_lows": 3,
-        "is_tight": true,
-        "start_ts": 1797508800,
-        "end_ts": 1797739200
-      },
-      "trendlines": {
-        "rising": {
-          "t1": 1797598800,
-          "p1": 40.14,
-          "t2": 1797739200,
-          "p2": 43.76142857,
-          "proj_now": 43.761428571428574
-        },
-        "falling": {
-          "t1": 1797534000,
-          "p1": 42.05,
-          "t2": 1797739200,
-          "p2": 40.4,
-          "proj_now": 40.400000000000006
-        }
-      },
-      "htf_zones": [
-        {
-          "tf": "1D",
-          "side": "SHORT",
-          "kind": "SUPPLY",
-          "low": 52.921,
-          "high": 57.12,
-          "label": "1D SUPPLY"
-        },
-        {
-          "tf": "1D",
-          "side": "SHORT",
-          "kind": "SUPPLY",
-          "low": 57.24,
-          "high": 59.9,
-          "label": "1D SUPPLY"
-        },
-        {
-          "tf": "4H",
-          "side": "SHORT",
-          "kind": "SUPPLY",
-          "low": 43.6725,
-          "high": 44.31,
-          "label": "4H SUPPLY"
-        }
-      ]
-    },
-    {
       "symbol": "UNIUSD",
-      "price": "4.4493",
-      "turnover_usd": 2141660.999299999,
-      "oi_usd": 128759.0,
+      "price": "4.4569",
+      "turnover_usd": 2199866.3072999986,
+      "oi_usd": 125122.0,
       "stage": "WAIT",
       "mode": "DAILY",
       "side": "NEUTRAL",
@@ -2806,10 +2766,52 @@
       ]
     },
     {
+      "symbol": "AKEUSD",
+      "price": "0.00054405",
+      "turnover_usd": 2043774.744000001,
+      "oi_usd": 358948.0,
+      "stage": "WAIT",
+      "mode": "DAILY",
+      "side": "NEUTRAL",
+      "rr_ratio": 0.0,
+      "est_roe_pct": 0.0,
+      "summary": "1H Range 0.00047040 - 0.00062500 (28.23%). Watching for Sweep + CHoCH.",
+      "active_card": null,
+      "range_box": {
+        "high": 0.000625,
+        "low": 0.0004704,
+        "mid": 0.0005477,
+        "height": 0.0001546,
+        "range_pct": 28.23,
+        "eq_highs": 3,
+        "eq_lows": 2,
+        "is_tight": true,
+        "start_ts": 1797508800,
+        "end_ts": 1797739200
+      },
+      "trendlines": {
+        "rising": {
+          "t1": 1797696000,
+          "p1": 0.0005363,
+          "t2": 1797739200,
+          "p2": 0.00055958,
+          "proj_now": 0.0005595800000000002
+        },
+        "falling": {
+          "t1": 1797555600,
+          "p1": 0.000625,
+          "t2": 1797739200,
+          "p2": 0.00060249,
+          "proj_now": 0.0006024853658536585
+        }
+      },
+      "htf_zones": []
+    },
+    {
       "symbol": "PIEVERSEUSD",
-      "price": "3.5347",
-      "turnover_usd": 1656978.8039999995,
-      "oi_usd": 142968.0,
+      "price": "3.6092",
+      "turnover_usd": 1701089.84,
+      "oi_usd": 142255.0,
       "stage": "WAIT",
       "mode": "DAILY",
       "side": "NEUTRAL",
@@ -2874,9 +2876,9 @@
     },
     {
       "symbol": "BLESSUSD",
-      "price": "0.00918123",
-      "turnover_usd": 1518695.9262999985,
-      "oi_usd": 187198.0,
+      "price": "0.00916771",
+      "turnover_usd": 1482477.9209999996,
+      "oi_usd": 188270.0,
       "stage": "WAIT",
       "mode": "DAILY",
       "side": "NEUTRAL",
@@ -2933,9 +2935,9 @@
     },
     {
       "symbol": "ENAUSD",
-      "price": "0.12878",
-      "turnover_usd": 1100326.0481199985,
-      "oi_usd": 67100.0,
+      "price": "0.12988",
+      "turnover_usd": 1118332.8698599979,
+      "oi_usd": 71046.0,
       "stage": "WAIT",
       "mode": "DAILY",
       "side": "NEUTRAL",
@@ -2992,9 +2994,9 @@
     },
     {
       "symbol": "VVVUSD",
-      "price": "29.5009",
-      "turnover_usd": 826912.028,
-      "oi_usd": 130912.0,
+      "price": "29.6316",
+      "turnover_usd": 828306.282,
+      "oi_usd": 133613.0,
       "stage": "WAIT",
       "mode": "DAILY",
       "side": "NEUTRAL",
@@ -3066,77 +3068,10 @@
       ]
     },
     {
-      "symbol": "TAOUSD",
-      "price": "174.8724",
-      "turnover_usd": 584734.3586000002,
-      "oi_usd": 144094.0,
-      "stage": "WAIT",
-      "mode": "DAILY",
-      "side": "NEUTRAL",
-      "rr_ratio": 0.0,
-      "est_roe_pct": 0.0,
-      "summary": "1H Range 155.9500 - 183.0000 (15.96%). Watching for Sweep + CHoCH.",
-      "active_card": null,
-      "range_box": {
-        "high": 183.0,
-        "low": 155.95,
-        "mid": 169.475,
-        "height": 27.05,
-        "range_pct": 15.96,
-        "eq_highs": 2,
-        "eq_lows": 2,
-        "is_tight": false,
-        "start_ts": 1797508800,
-        "end_ts": 1797739200
-      },
-      "trendlines": {
-        "rising": {
-          "t1": 1797624000,
-          "p1": 161.14,
-          "t2": 1797739200,
-          "p2": 181.38,
-          "proj_now": 181.38
-        },
-        "falling": {
-          "t1": 1797692400,
-          "p1": 183.0,
-          "t2": 1797739200,
-          "p2": 177.29857143,
-          "proj_now": 177.29857142857145
-        }
-      },
-      "htf_zones": [
-        {
-          "tf": "1D",
-          "side": "SHORT",
-          "kind": "SUPPLY",
-          "low": 203.7495,
-          "high": 219.33,
-          "label": "1D SUPPLY"
-        },
-        {
-          "tf": "1D",
-          "side": "SHORT",
-          "kind": "SUPPLY",
-          "low": 221.626,
-          "high": 240.36,
-          "label": "1D SUPPLY"
-        },
-        {
-          "tf": "4H",
-          "side": "LONG",
-          "kind": "DEMAND",
-          "low": 144.73,
-          "high": 146.76,
-          "label": "4H DEMAND"
-        }
-      ]
-    },
-    {
       "symbol": "MUBARAKUSD",
-      "price": "0.02808",
-      "turnover_usd": 428861.5318999999,
-      "oi_usd": 19614.0,
+      "price": "0.02830",
+      "turnover_usd": 427986.15910000016,
+      "oi_usd": 19791.0,
       "stage": "WAIT",
       "mode": "DAILY",
       "side": "NEUTRAL",
@@ -3202,22 +3137,6 @@
   ],
   "coin_charts_15m": {
     "BTCUSD": [
-      {
-        "t": 1797645600,
-        "o": 47001.5,
-        "h": 47183.0,
-        "l": 46916.5,
-        "c": 47173.5,
-        "v": 179562.0
-      },
-      {
-        "t": 1797646500,
-        "o": 47163.5,
-        "h": 47171.0,
-        "l": 46922.0,
-        "c": 46922.0,
-        "v": 184662.0
-      },
       {
         "t": 1797647400,
         "o": 46922.0,
@@ -4079,27 +3998,27 @@
         "o": 46399.0,
         "h": 46411.5,
         "l": 46261.5,
-        "c": 46284.0,
-        "v": 121458.0
+        "c": 46320.5,
+        "v": 169168.0
+      },
+      {
+        "t": 1797744600,
+        "o": 46320.0,
+        "h": 46412.0,
+        "l": 46267.5,
+        "c": 46397.0,
+        "v": 131721.0
+      },
+      {
+        "t": 1797745500,
+        "o": 46396.5,
+        "h": 46424.5,
+        "l": 46364.0,
+        "c": 46417.0,
+        "v": 88134.0
       }
     ],
     "ETHUSD": [
-      {
-        "t": 1797645600,
-        "o": 1561.4,
-        "h": 1567.45,
-        "l": 1560.25,
-        "c": 1565.65,
-        "v": 319383.0
-      },
-      {
-        "t": 1797646500,
-        "o": 1565.4,
-        "h": 1570.5,
-        "l": 1560.35,
-        "c": 1564.45,
-        "v": 341519.0
-      },
       {
         "t": 1797647400,
         "o": 1564.45,
@@ -4961,27 +4880,27 @@
         "o": 1544.65,
         "h": 1545.0,
         "l": 1538.5,
-        "c": 1539.6,
-        "v": 268831.0
+        "c": 1540.8,
+        "v": 346631.0
+      },
+      {
+        "t": 1797744600,
+        "o": 1540.75,
+        "h": 1544.5,
+        "l": 1538.05,
+        "c": 1543.55,
+        "v": 225347.0
+      },
+      {
+        "t": 1797745500,
+        "o": 1543.5,
+        "h": 1546.4,
+        "l": 1542.2,
+        "c": 1545.8,
+        "v": 166486.0
       }
     ],
     "SOLUSD": [
-      {
-        "t": 1797645600,
-        "o": 59.54,
-        "h": 59.95,
-        "l": 59.471,
-        "c": 59.871,
-        "v": 17528.0
-      },
-      {
-        "t": 1797646500,
-        "o": 59.839,
-        "h": 59.86,
-        "l": 59.429,
-        "c": 59.439,
-        "v": 10496.0
-      },
       {
         "t": 1797647400,
         "o": 59.439,
@@ -5843,27 +5762,27 @@
         "o": 59.35,
         "h": 59.35,
         "l": 59.089,
-        "c": 59.099,
-        "v": 9515.0
+        "c": 59.209,
+        "v": 13411.0
+      },
+      {
+        "t": 1797744600,
+        "o": 59.199,
+        "h": 59.3,
+        "l": 59.129,
+        "c": 59.27,
+        "v": 6496.0
+      },
+      {
+        "t": 1797745500,
+        "o": 59.259,
+        "h": 59.32,
+        "l": 59.229,
+        "c": 59.299,
+        "v": 3636.0
       }
     ],
     "INITUSD": [
-      {
-        "t": 1797645600,
-        "o": 0.27726,
-        "h": 0.27852,
-        "l": 0.27559,
-        "c": 0.27784,
-        "v": 36786.0
-      },
-      {
-        "t": 1797646500,
-        "o": 0.27814,
-        "h": 0.28121,
-        "l": 0.27562,
-        "c": 0.28087,
-        "v": 35341.0
-      },
       {
         "t": 1797647400,
         "o": 0.28053,
@@ -6724,28 +6643,28 @@
         "t": 1797743700,
         "o": 0.28977,
         "h": 0.28986,
-        "l": 0.28361,
-        "c": 0.285,
-        "v": 60229.0
+        "l": 0.28105,
+        "c": 0.28485,
+        "v": 106221.0
+      },
+      {
+        "t": 1797744600,
+        "o": 0.28377,
+        "h": 0.28583,
+        "l": 0.28178,
+        "c": 0.28309,
+        "v": 45634.0
+      },
+      {
+        "t": 1797745500,
+        "o": 0.28251,
+        "h": 0.28903,
+        "l": 0.28247,
+        "c": 0.28768,
+        "v": 52275.0
       }
     ],
     "MMTUSD": [
-      {
-        "t": 1797645600,
-        "o": 0.159,
-        "h": 0.1598,
-        "l": 0.1575,
-        "c": 0.1594,
-        "v": 4552.0
-      },
-      {
-        "t": 1797646500,
-        "o": 0.1596,
-        "h": 0.1606,
-        "l": 0.1551,
-        "c": 0.1595,
-        "v": 18787.0
-      },
       {
         "t": 1797647400,
         "o": 0.1596,
@@ -7607,27 +7526,27 @@
         "o": 0.1581,
         "h": 0.1586,
         "l": 0.156,
-        "c": 0.1563,
-        "v": 23544.0
+        "c": 0.1575,
+        "v": 26333.0
+      },
+      {
+        "t": 1797744600,
+        "o": 0.1578,
+        "h": 0.1622,
+        "l": 0.1569,
+        "c": 0.1599,
+        "v": 44042.0
+      },
+      {
+        "t": 1797745500,
+        "o": 0.1598,
+        "h": 0.1615,
+        "l": 0.1585,
+        "c": 0.1599,
+        "v": 37283.0
       }
     ],
     "SKYAIUSD": [
-      {
-        "t": 1797645600,
-        "o": 0.05285,
-        "h": 0.05295,
-        "l": 0.05269,
-        "c": 0.05269,
-        "v": 1086.0
-      },
-      {
-        "t": 1797646500,
-        "o": 0.05252,
-        "h": 0.05277,
-        "l": 0.05239,
-        "c": 0.05269,
-        "v": 4995.0
-      },
       {
         "t": 1797647400,
         "o": 0.05264,
@@ -8489,27 +8408,27 @@
         "o": 0.07294,
         "h": 0.07311,
         "l": 0.07266,
-        "c": 0.0727,
-        "v": 106903.0
+        "c": 0.07279,
+        "v": 257491.0
+      },
+      {
+        "t": 1797744600,
+        "o": 0.07279,
+        "h": 0.07338,
+        "l": 0.07159,
+        "c": 0.07229,
+        "v": 364984.0
+      },
+      {
+        "t": 1797745500,
+        "o": 0.07231,
+        "h": 0.07245,
+        "l": 0.07166,
+        "c": 0.07218,
+        "v": 205884.0
       }
     ],
     "EDENUSD": [
-      {
-        "t": 1797645600,
-        "o": 0.0756,
-        "h": 0.07792,
-        "l": 0.07529,
-        "c": 0.07601,
-        "v": 317210.0
-      },
-      {
-        "t": 1797646500,
-        "o": 0.07602,
-        "h": 0.07612,
-        "l": 0.0745,
-        "c": 0.07488,
-        "v": 214090.0
-      },
       {
         "t": 1797647400,
         "o": 0.07488,
@@ -9369,29 +9288,29 @@
       {
         "t": 1797743700,
         "o": 0.07251,
-        "h": 0.0728,
+        "h": 0.0729,
         "l": 0.0723,
-        "c": 0.07231,
-        "v": 28759.0
+        "c": 0.07272,
+        "v": 56977.0
+      },
+      {
+        "t": 1797744600,
+        "o": 0.07264,
+        "h": 0.07295,
+        "l": 0.07237,
+        "c": 0.07266,
+        "v": 44174.0
+      },
+      {
+        "t": 1797745500,
+        "o": 0.07262,
+        "h": 0.07325,
+        "l": 0.07262,
+        "c": 0.07319,
+        "v": 41096.0
       }
     ],
     "XRPUSD": [
-      {
-        "t": 1797645600,
-        "o": 0.791,
-        "h": 0.7946,
-        "l": 0.7904,
-        "c": 0.794,
-        "v": 87043.0
-      },
-      {
-        "t": 1797646500,
-        "o": 0.7938,
-        "h": 0.7938,
-        "l": 0.7909,
-        "c": 0.7909,
-        "v": 53687.0
-      },
       {
         "t": 1797647400,
         "o": 0.791,
@@ -10253,27 +10172,27 @@
         "o": 0.782,
         "h": 0.782,
         "l": 0.7792,
-        "c": 0.7795,
-        "v": 22832.0
+        "c": 0.7798,
+        "v": 31105.0
+      },
+      {
+        "t": 1797744600,
+        "o": 0.7794,
+        "h": 0.7811,
+        "l": 0.7791,
+        "c": 0.7809,
+        "v": 44091.0
+      },
+      {
+        "t": 1797745500,
+        "o": 0.7806,
+        "h": 0.7815,
+        "l": 0.7803,
+        "c": 0.7815,
+        "v": 39423.0
       }
     ],
     "EVAAUSD": [
-      {
-        "t": 1797645600,
-        "o": 0.5612,
-        "h": 0.5678,
-        "l": 0.5602,
-        "c": 0.5647,
-        "v": 64994.0
-      },
-      {
-        "t": 1797646500,
-        "o": 0.562,
-        "h": 0.578,
-        "l": 0.562,
-        "c": 0.5773,
-        "v": 46525.0
-      },
       {
         "t": 1797647400,
         "o": 0.577,
@@ -11133,29 +11052,29 @@
       {
         "t": 1797743700,
         "o": 0.5006,
-        "h": 0.5017,
+        "h": 0.5018,
         "l": 0.497,
-        "c": 0.4983,
-        "v": 47495.0
+        "c": 0.5014,
+        "v": 74008.0
+      },
+      {
+        "t": 1797744600,
+        "o": 0.5007,
+        "h": 0.501,
+        "l": 0.497,
+        "c": 0.4999,
+        "v": 105393.0
+      },
+      {
+        "t": 1797745500,
+        "o": 0.5004,
+        "h": 0.5028,
+        "l": 0.4994,
+        "c": 0.5009,
+        "v": 45034.0
       }
     ],
     "RIVERUSD": [
-      {
-        "t": 1797645600,
-        "o": 1.242,
-        "h": 1.348,
-        "l": 1.242,
-        "c": 1.339,
-        "v": 208215.0
-      },
-      {
-        "t": 1797646500,
-        "o": 1.347,
-        "h": 1.426,
-        "l": 1.338,
-        "c": 1.409,
-        "v": 451627.0
-      },
       {
         "t": 1797647400,
         "o": 1.409,
@@ -12015,29 +11934,29 @@
       {
         "t": 1797743700,
         "o": 1.254,
-        "h": 1.265,
-        "l": 1.245,
-        "c": 1.252,
-        "v": 50262.0
+        "h": 1.267,
+        "l": 1.243,
+        "c": 1.263,
+        "v": 81266.0
+      },
+      {
+        "t": 1797744600,
+        "o": 1.265,
+        "h": 1.279,
+        "l": 1.256,
+        "c": 1.276,
+        "v": 91513.0
+      },
+      {
+        "t": 1797745500,
+        "o": 1.278,
+        "h": 1.317,
+        "l": 1.278,
+        "c": 1.29,
+        "v": 92658.0
       }
     ],
     "ZECUSD": [
-      {
-        "t": 1797645600,
-        "o": 684.87,
-        "h": 686.93,
-        "l": 682.95,
-        "c": 683.63,
-        "v": 1177.0
-      },
-      {
-        "t": 1797646500,
-        "o": 683.23,
-        "h": 685.8,
-        "l": 680.67,
-        "c": 680.67,
-        "v": 779.0
-      },
       {
         "t": 1797647400,
         "o": 680.64,
@@ -12899,27 +12818,27 @@
         "o": 661.97,
         "h": 661.97,
         "l": 660.16,
-        "c": 660.34,
-        "v": 33.0
+        "c": 661.84,
+        "v": 65.0
+      },
+      {
+        "t": 1797744600,
+        "o": 661.31,
+        "h": 666.25,
+        "l": 661.31,
+        "c": 665.42,
+        "v": 505.0
+      },
+      {
+        "t": 1797745500,
+        "o": 665.07,
+        "h": 665.56,
+        "l": 663.55,
+        "c": 665.56,
+        "v": 417.0
       }
     ],
     "DOGEUSD": [
-      {
-        "t": 1797645600,
-        "o": 0.04981,
-        "h": 0.05002,
-        "l": 0.04981,
-        "c": 0.05002,
-        "v": 882.0
-      },
-      {
-        "t": 1797646500,
-        "o": 0.05001,
-        "h": 0.05001,
-        "l": 0.04968,
-        "c": 0.04968,
-        "v": 800.0
-      },
       {
         "t": 1797647400,
         "o": 0.04967,
@@ -13781,27 +13700,27 @@
         "o": 0.04948,
         "h": 0.0495,
         "l": 0.04933,
-        "c": 0.04935,
-        "v": 2398.0
+        "c": 0.04938,
+        "v": 4273.0
+      },
+      {
+        "t": 1797744600,
+        "o": 0.04936,
+        "h": 0.0495,
+        "l": 0.04932,
+        "c": 0.04949,
+        "v": 9803.0
+      },
+      {
+        "t": 1797745500,
+        "o": 0.04948,
+        "h": 0.04955,
+        "l": 0.04945,
+        "c": 0.04955,
+        "v": 5501.0
       }
     ],
     "LISTAUSD": [
-      {
-        "t": 1797645600,
-        "o": 0.10762,
-        "h": 0.10816,
-        "l": 0.10629,
-        "c": 0.10635,
-        "v": 65613.0
-      },
-      {
-        "t": 1797646500,
-        "o": 0.10635,
-        "h": 0.10635,
-        "l": 0.10227,
-        "c": 0.1025,
-        "v": 230319.0
-      },
       {
         "t": 1797647400,
         "o": 0.10228,
@@ -14663,27 +14582,27 @@
         "o": 0.09484,
         "h": 0.0954,
         "l": 0.0946,
-        "c": 0.09517,
-        "v": 7999.0
+        "c": 0.0952,
+        "v": 10822.0
+      },
+      {
+        "t": 1797744600,
+        "o": 0.095,
+        "h": 0.09752,
+        "l": 0.095,
+        "c": 0.09711,
+        "v": 14286.0
+      },
+      {
+        "t": 1797745500,
+        "o": 0.0971,
+        "h": 0.0975,
+        "l": 0.09612,
+        "c": 0.09612,
+        "v": 3993.0
       }
     ],
     "LTCUSD": [
-      {
-        "t": 1797645600,
-        "o": 42.57,
-        "h": 42.68,
-        "l": 42.57,
-        "c": 42.68,
-        "v": 619.0
-      },
-      {
-        "t": 1797646500,
-        "o": 42.72,
-        "h": 42.72,
-        "l": 42.66,
-        "c": 42.66,
-        "v": 12.0
-      },
       {
         "t": 1797647400,
         "o": 42.52,
@@ -15547,25 +15466,25 @@
         "l": 42.41,
         "c": 42.41,
         "v": 365.0
+      },
+      {
+        "t": 1797744600,
+        "o": 42.45,
+        "h": 42.57,
+        "l": 42.35,
+        "c": 42.57,
+        "v": 2567.0
+      },
+      {
+        "t": 1797745500,
+        "o": 42.55,
+        "h": 42.57,
+        "l": 42.5,
+        "c": 42.57,
+        "v": 1074.0
       }
     ],
     "UNIUSD": [
-      {
-        "t": 1797645600,
-        "o": 4.409,
-        "h": 4.424,
-        "l": 4.409,
-        "c": 4.424,
-        "v": 7733.0
-      },
-      {
-        "t": 1797646500,
-        "o": 4.416,
-        "h": 4.443,
-        "l": 4.411,
-        "c": 4.434,
-        "v": 4626.0
-      },
       {
         "t": 1797647400,
         "o": 4.438,
@@ -16426,28 +16345,28 @@
         "t": 1797743700,
         "o": 4.472,
         "h": 4.474,
-        "l": 4.446,
-        "c": 4.448,
-        "v": 7836.0
+        "l": 4.441,
+        "c": 4.442,
+        "v": 12130.0
+      },
+      {
+        "t": 1797744600,
+        "o": 4.437,
+        "h": 4.456,
+        "l": 4.437,
+        "c": 4.455,
+        "v": 9258.0
+      },
+      {
+        "t": 1797745500,
+        "o": 4.454,
+        "h": 4.461,
+        "l": 4.45,
+        "c": 4.455,
+        "v": 5954.0
       }
     ],
     "AKEUSD": [
-      {
-        "t": 1797645600,
-        "o": 0.0005653,
-        "h": 0.0005669,
-        "l": 0.0005637,
-        "c": 0.0005667,
-        "v": 445.0
-      },
-      {
-        "t": 1797646500,
-        "o": 0.0005619,
-        "h": 0.0005635,
-        "l": 0.0005571,
-        "c": 0.0005609,
-        "v": 630.0
-      },
       {
         "t": 1797647400,
         "o": 0.0005597,
@@ -17309,27 +17228,27 @@
         "o": 0.0005443,
         "h": 0.0005449,
         "l": 0.000542,
-        "c": 0.0005439,
-        "v": 387.0
+        "c": 0.0005437,
+        "v": 476.0
+      },
+      {
+        "t": 1797744600,
+        "o": 0.0005449,
+        "h": 0.0005451,
+        "l": 0.0005392,
+        "c": 0.0005426,
+        "v": 1488.0
+      },
+      {
+        "t": 1797745500,
+        "o": 0.0005432,
+        "h": 0.0005446,
+        "l": 0.0005427,
+        "c": 0.0005442,
+        "v": 2667.0
       }
     ],
     "BTWUSD": [
-      {
-        "t": 1797645600,
-        "o": 3.5605,
-        "h": 3.5837,
-        "l": 3.5602,
-        "c": 3.5766,
-        "v": 462.0
-      },
-      {
-        "t": 1797646500,
-        "o": 3.5722,
-        "h": 3.5997,
-        "l": 3.5667,
-        "c": 3.5938,
-        "v": 240.0
-      },
       {
         "t": 1797647400,
         "o": 3.6099,
@@ -18190,28 +18109,28 @@
         "t": 1797743700,
         "o": 2.8816,
         "h": 2.8857,
-        "l": 2.862,
-        "c": 2.8697,
-        "v": 793.0
+        "l": 2.83,
+        "c": 2.8402,
+        "v": 1324.0
+      },
+      {
+        "t": 1797744600,
+        "o": 2.8503,
+        "h": 2.9516,
+        "l": 2.8163,
+        "c": 2.9242,
+        "v": 1307.0
+      },
+      {
+        "t": 1797745500,
+        "o": 2.9094,
+        "h": 2.9203,
+        "l": 2.9026,
+        "c": 2.9114,
+        "v": 701.0
       }
     ],
     "PIEVERSEUSD": [
-      {
-        "t": 1797645600,
-        "o": 3.9976,
-        "h": 4.0043,
-        "l": 3.9973,
-        "c": 4.0043,
-        "v": 19.0
-      },
-      {
-        "t": 1797646500,
-        "o": 4.0027,
-        "h": 4.0275,
-        "l": 4.0027,
-        "c": 4.0275,
-        "v": 108.0
-      },
       {
         "t": 1797647400,
         "o": 4.017,
@@ -19071,29 +18990,29 @@
       {
         "t": 1797743700,
         "o": 3.5259,
-        "h": 3.5274,
+        "h": 3.5463,
         "l": 3.5242,
-        "c": 3.5274,
-        "v": 44.0
+        "c": 3.5463,
+        "v": 60.0
+      },
+      {
+        "t": 1797744600,
+        "o": 3.5465,
+        "h": 3.736,
+        "l": 3.5214,
+        "c": 3.6867,
+        "v": 949.0
+      },
+      {
+        "t": 1797745500,
+        "o": 3.7106,
+        "h": 3.7106,
+        "l": 3.5776,
+        "c": 3.6086,
+        "v": 583.0
       }
     ],
     "BLESSUSD": [
-      {
-        "t": 1797645600,
-        "o": 0.00911,
-        "h": 0.00922,
-        "l": 0.0091,
-        "c": 0.009188,
-        "v": 8005.0
-      },
-      {
-        "t": 1797646500,
-        "o": 0.009175,
-        "h": 0.009192,
-        "l": 0.009101,
-        "c": 0.009188,
-        "v": 10658.0
-      },
       {
         "t": 1797647400,
         "o": 0.009194,
@@ -19953,29 +19872,29 @@
       {
         "t": 1797743700,
         "o": 0.009092,
-        "h": 0.009193,
+        "h": 0.009199,
         "l": 0.009092,
-        "c": 0.00917,
-        "v": 4965.0
+        "c": 0.009157,
+        "v": 10771.0
+      },
+      {
+        "t": 1797744600,
+        "o": 0.009151,
+        "h": 0.009229,
+        "l": 0.009145,
+        "c": 0.009176,
+        "v": 12201.0
+      },
+      {
+        "t": 1797745500,
+        "o": 0.00917,
+        "h": 0.009218,
+        "l": 0.009159,
+        "c": 0.009163,
+        "v": 3695.0
       }
     ],
     "WLDUSD": [
-      {
-        "t": 1797645600,
-        "o": 0.2457,
-        "h": 0.249,
-        "l": 0.2451,
-        "c": 0.2458,
-        "v": 1926.0
-      },
-      {
-        "t": 1797646500,
-        "o": 0.2456,
-        "h": 0.2465,
-        "l": 0.2449,
-        "c": 0.2449,
-        "v": 302.0
-      },
       {
         "t": 1797647400,
         "o": 0.2464,
@@ -20839,25 +20758,25 @@
         "l": 0.255,
         "c": 0.255,
         "v": 6573.0
+      },
+      {
+        "t": 1797744600,
+        "o": 0.2558,
+        "h": 0.2571,
+        "l": 0.2558,
+        "c": 0.2569,
+        "v": 411.0
+      },
+      {
+        "t": 1797745500,
+        "o": 0.257,
+        "h": 0.2583,
+        "l": 0.2562,
+        "c": 0.2574,
+        "v": 1992.0
       }
     ],
     "ENAUSD": [
-      {
-        "t": 1797645600,
-        "o": 0.12395,
-        "h": 0.12491,
-        "l": 0.12316,
-        "c": 0.12317,
-        "v": 5090.0
-      },
-      {
-        "t": 1797646500,
-        "o": 0.12337,
-        "h": 0.12402,
-        "l": 0.1233,
-        "c": 0.12394,
-        "v": 3183.0
-      },
       {
         "t": 1797647400,
         "o": 0.12386,
@@ -21717,29 +21636,29 @@
       {
         "t": 1797743700,
         "o": 0.12911,
-        "h": 0.12915,
+        "h": 0.12935,
         "l": 0.12855,
-        "c": 0.1289,
-        "v": 38052.0
+        "c": 0.12929,
+        "v": 56641.0
+      },
+      {
+        "t": 1797744600,
+        "o": 0.12922,
+        "h": 0.13012,
+        "l": 0.12885,
+        "c": 0.13002,
+        "v": 66305.0
+      },
+      {
+        "t": 1797745500,
+        "o": 0.13002,
+        "h": 0.13002,
+        "l": 0.12954,
+        "c": 0.12981,
+        "v": 57261.0
       }
     ],
     "VVVUSD": [
-      {
-        "t": 1797645600,
-        "o": 28.333,
-        "h": 28.395,
-        "l": 28.293,
-        "c": 28.298,
-        "v": 201.0
-      },
-      {
-        "t": 1797646500,
-        "o": 28.228,
-        "h": 28.385,
-        "l": 28.15,
-        "c": 28.347,
-        "v": 158.0
-      },
       {
         "t": 1797647400,
         "o": 28.313,
@@ -22600,28 +22519,28 @@
         "t": 1797743700,
         "o": 29.582,
         "h": 29.615,
-        "l": 29.47,
-        "c": 29.475,
-        "v": 500.0
+        "l": 29.454,
+        "c": 29.539,
+        "v": 626.0
+      },
+      {
+        "t": 1797744600,
+        "o": 29.498,
+        "h": 29.596,
+        "l": 29.444,
+        "c": 29.596,
+        "v": 429.0
+      },
+      {
+        "t": 1797745500,
+        "o": 29.564,
+        "h": 29.678,
+        "l": 29.539,
+        "c": 29.602,
+        "v": 142.0
       }
     ],
     "TAOUSD": [
-      {
-        "t": 1797645600,
-        "o": 169.77,
-        "h": 169.92,
-        "l": 169.77,
-        "c": 169.8,
-        "v": 170.0
-      },
-      {
-        "t": 1797646500,
-        "o": 169.95,
-        "h": 170.31,
-        "l": 169.73,
-        "c": 170.31,
-        "v": 595.0
-      },
       {
         "t": 1797647400,
         "o": 169.57,
@@ -23483,27 +23402,909 @@
         "o": 174.93,
         "h": 174.93,
         "l": 174.73,
-        "c": 174.73,
-        "v": 418.0
+        "c": 174.9,
+        "v": 424.0
+      },
+      {
+        "t": 1797744600,
+        "o": 175.6,
+        "h": 176.05,
+        "l": 175.6,
+        "c": 176.05,
+        "v": 1034.0
+      },
+      {
+        "t": 1797745500,
+        "o": 176.04,
+        "h": 176.05,
+        "l": 175.84,
+        "c": 175.84,
+        "v": 1510.0
+      }
+    ],
+    "ARIAUSD": [
+      {
+        "t": 1797647400,
+        "o": 0.1735,
+        "h": 0.1735,
+        "l": 0.17301,
+        "c": 0.17306,
+        "v": 1480.0
+      },
+      {
+        "t": 1797648300,
+        "o": 0.17296,
+        "h": 0.17305,
+        "l": 0.17219,
+        "c": 0.17258,
+        "v": 3930.0
+      },
+      {
+        "t": 1797649200,
+        "o": 0.17247,
+        "h": 0.17308,
+        "l": 0.17232,
+        "c": 0.17284,
+        "v": 3165.0
+      },
+      {
+        "t": 1797650100,
+        "o": 0.17304,
+        "h": 0.17324,
+        "l": 0.17304,
+        "c": 0.17324,
+        "v": 607.0
+      },
+      {
+        "t": 1797651000,
+        "o": 0.1733,
+        "h": 0.17361,
+        "l": 0.17328,
+        "c": 0.17349,
+        "v": 59.0
+      },
+      {
+        "t": 1797651900,
+        "o": 0.1735,
+        "h": 0.17361,
+        "l": 0.1735,
+        "c": 0.17361,
+        "v": 554.0
+      },
+      {
+        "t": 1797652800,
+        "o": 0.17345,
+        "h": 0.17356,
+        "l": 0.17309,
+        "c": 0.17356,
+        "v": 1109.0
+      },
+      {
+        "t": 1797653700,
+        "o": 0.17355,
+        "h": 0.17355,
+        "l": 0.17312,
+        "c": 0.17312,
+        "v": 85.0
+      },
+      {
+        "t": 1797654600,
+        "o": 0.17288,
+        "h": 0.17329,
+        "l": 0.17288,
+        "c": 0.17329,
+        "v": 401.0
+      },
+      {
+        "t": 1797655500,
+        "o": 0.17342,
+        "h": 0.17372,
+        "l": 0.17341,
+        "c": 0.17363,
+        "v": 991.0
+      },
+      {
+        "t": 1797656400,
+        "o": 0.17327,
+        "h": 0.17327,
+        "l": 0.17273,
+        "c": 0.17283,
+        "v": 1159.0
+      },
+      {
+        "t": 1797657300,
+        "o": 0.17281,
+        "h": 0.17356,
+        "l": 0.17268,
+        "c": 0.17354,
+        "v": 222.0
+      },
+      {
+        "t": 1797658200,
+        "o": 0.1737,
+        "h": 0.17393,
+        "l": 0.17351,
+        "c": 0.1736,
+        "v": 839.0
+      },
+      {
+        "t": 1797659100,
+        "o": 0.17358,
+        "h": 0.17429,
+        "l": 0.17358,
+        "c": 0.1738,
+        "v": 127.0
+      },
+      {
+        "t": 1797660000,
+        "o": 0.17337,
+        "h": 0.1735,
+        "l": 0.17258,
+        "c": 0.17273,
+        "v": 542.0
+      },
+      {
+        "t": 1797660900,
+        "o": 0.17225,
+        "h": 0.17242,
+        "l": 0.17147,
+        "c": 0.17209,
+        "v": 4070.0
+      },
+      {
+        "t": 1797661800,
+        "o": 0.17144,
+        "h": 0.17144,
+        "l": 0.16858,
+        "c": 0.16858,
+        "v": 3771.0
+      },
+      {
+        "t": 1797662700,
+        "o": 0.16828,
+        "h": 0.1739,
+        "l": 0.16828,
+        "c": 0.17199,
+        "v": 11570.0
+      },
+      {
+        "t": 1797663600,
+        "o": 0.17069,
+        "h": 0.17069,
+        "l": 0.1695,
+        "c": 0.17033,
+        "v": 2412.0
+      },
+      {
+        "t": 1797664500,
+        "o": 0.16949,
+        "h": 0.16982,
+        "l": 0.16935,
+        "c": 0.16975,
+        "v": 1105.0
+      },
+      {
+        "t": 1797665400,
+        "o": 0.16933,
+        "h": 0.1699,
+        "l": 0.16933,
+        "c": 0.1699,
+        "v": 741.0
+      },
+      {
+        "t": 1797666300,
+        "o": 0.16959,
+        "h": 0.16959,
+        "l": 0.16916,
+        "c": 0.16916,
+        "v": 1353.0
+      },
+      {
+        "t": 1797667200,
+        "o": 0.16954,
+        "h": 0.1711,
+        "l": 0.16954,
+        "c": 0.17024,
+        "v": 1549.0
+      },
+      {
+        "t": 1797668100,
+        "o": 0.17103,
+        "h": 0.17125,
+        "l": 0.17002,
+        "c": 0.17051,
+        "v": 1482.0
+      },
+      {
+        "t": 1797669000,
+        "o": 0.1701,
+        "h": 0.1701,
+        "l": 0.16934,
+        "c": 0.16934,
+        "v": 147.0
+      },
+      {
+        "t": 1797669900,
+        "o": 0.16954,
+        "h": 0.16963,
+        "l": 0.16947,
+        "c": 0.16953,
+        "v": 153.0
+      },
+      {
+        "t": 1797670800,
+        "o": 0.16975,
+        "h": 0.17013,
+        "l": 0.16957,
+        "c": 0.17013,
+        "v": 273.0
+      },
+      {
+        "t": 1797671700,
+        "o": 0.16994,
+        "h": 0.17047,
+        "l": 0.16994,
+        "c": 0.17047,
+        "v": 1034.0
+      },
+      {
+        "t": 1797672600,
+        "o": 0.1708,
+        "h": 0.17094,
+        "l": 0.16957,
+        "c": 0.16976,
+        "v": 1635.0
+      },
+      {
+        "t": 1797673500,
+        "o": 0.16958,
+        "h": 0.16958,
+        "l": 0.16858,
+        "c": 0.16858,
+        "v": 2064.0
+      },
+      {
+        "t": 1797674400,
+        "o": 0.16851,
+        "h": 0.16851,
+        "l": 0.1679,
+        "c": 0.16846,
+        "v": 4091.0
+      },
+      {
+        "t": 1797675300,
+        "o": 0.16869,
+        "h": 0.16949,
+        "l": 0.16869,
+        "c": 0.16903,
+        "v": 930.0
+      },
+      {
+        "t": 1797676200,
+        "o": 0.16909,
+        "h": 0.16911,
+        "l": 0.1614,
+        "c": 0.1614,
+        "v": 9358.0
+      },
+      {
+        "t": 1797677100,
+        "o": 0.16626,
+        "h": 0.16821,
+        "l": 0.16566,
+        "c": 0.16589,
+        "v": 6771.0
+      },
+      {
+        "t": 1797678000,
+        "o": 0.16602,
+        "h": 0.1665,
+        "l": 0.16254,
+        "c": 0.16269,
+        "v": 10739.0
+      },
+      {
+        "t": 1797678900,
+        "o": 0.163,
+        "h": 0.16327,
+        "l": 0.16187,
+        "c": 0.16187,
+        "v": 4932.0
+      },
+      {
+        "t": 1797679800,
+        "o": 0.16188,
+        "h": 0.16462,
+        "l": 0.16174,
+        "c": 0.16462,
+        "v": 4780.0
+      },
+      {
+        "t": 1797680700,
+        "o": 0.16423,
+        "h": 0.1645,
+        "l": 0.16398,
+        "c": 0.16398,
+        "v": 425.0
+      },
+      {
+        "t": 1797681600,
+        "o": 0.16424,
+        "h": 0.16474,
+        "l": 0.16316,
+        "c": 0.16316,
+        "v": 1828.0
+      },
+      {
+        "t": 1797682500,
+        "o": 0.16328,
+        "h": 0.16328,
+        "l": 0.16325,
+        "c": 0.16325,
+        "v": 55.0
+      },
+      {
+        "t": 1797683400,
+        "o": 0.16407,
+        "h": 0.16416,
+        "l": 0.16359,
+        "c": 0.16359,
+        "v": 161.0
+      },
+      {
+        "t": 1797684300,
+        "o": 0.16358,
+        "h": 0.1637,
+        "l": 0.16354,
+        "c": 0.16355,
+        "v": 918.0
+      },
+      {
+        "t": 1797685200,
+        "o": 0.1642,
+        "h": 0.17124,
+        "l": 0.1642,
+        "c": 0.16806,
+        "v": 15788.0
+      },
+      {
+        "t": 1797686100,
+        "o": 0.16747,
+        "h": 0.16789,
+        "l": 0.167,
+        "c": 0.16736,
+        "v": 106.0
+      },
+      {
+        "t": 1797687000,
+        "o": 0.16636,
+        "h": 0.16675,
+        "l": 0.16613,
+        "c": 0.16635,
+        "v": 352.0
+      },
+      {
+        "t": 1797687900,
+        "o": 0.16618,
+        "h": 0.168,
+        "l": 0.1661,
+        "c": 0.16783,
+        "v": 4654.0
+      },
+      {
+        "t": 1797688800,
+        "o": 0.16854,
+        "h": 0.16854,
+        "l": 0.16645,
+        "c": 0.16705,
+        "v": 3666.0
+      },
+      {
+        "t": 1797689700,
+        "o": 0.16678,
+        "h": 0.16679,
+        "l": 0.166,
+        "c": 0.166,
+        "v": 20.0
+      },
+      {
+        "t": 1797690600,
+        "o": 0.1663,
+        "h": 0.16722,
+        "l": 0.16622,
+        "c": 0.16663,
+        "v": 611.0
+      },
+      {
+        "t": 1797691500,
+        "o": 0.16675,
+        "h": 0.16743,
+        "l": 0.16668,
+        "c": 0.16668,
+        "v": 3261.0
+      },
+      {
+        "t": 1797692400,
+        "o": 0.16668,
+        "h": 0.16668,
+        "l": 0.16666,
+        "c": 0.16666,
+        "v": 81.0
+      },
+      {
+        "t": 1797693300,
+        "o": 0.1669,
+        "h": 0.1669,
+        "l": 0.16576,
+        "c": 0.16576,
+        "v": 674.0
+      },
+      {
+        "t": 1797694200,
+        "o": 0.16528,
+        "h": 0.16564,
+        "l": 0.16507,
+        "c": 0.16547,
+        "v": 737.0
+      },
+      {
+        "t": 1797695100,
+        "o": 0.16582,
+        "h": 0.16697,
+        "l": 0.16578,
+        "c": 0.16674,
+        "v": 1170.0
+      },
+      {
+        "t": 1797696000,
+        "o": 0.16678,
+        "h": 0.16678,
+        "l": 0.16632,
+        "c": 0.16656,
+        "v": 883.0
+      },
+      {
+        "t": 1797696900,
+        "o": 0.16664,
+        "h": 0.16672,
+        "l": 0.16574,
+        "c": 0.1659,
+        "v": 14087.0
+      },
+      {
+        "t": 1797697800,
+        "o": 0.16592,
+        "h": 0.16594,
+        "l": 0.16449,
+        "c": 0.16507,
+        "v": 26694.0
+      },
+      {
+        "t": 1797698700,
+        "o": 0.16469,
+        "h": 0.16469,
+        "l": 0.1639,
+        "c": 0.1639,
+        "v": 678.0
+      },
+      {
+        "t": 1797699600,
+        "o": 0.16424,
+        "h": 0.16451,
+        "l": 0.163,
+        "c": 0.16357,
+        "v": 3097.0
+      },
+      {
+        "t": 1797700500,
+        "o": 0.1632,
+        "h": 0.1632,
+        "l": 0.16239,
+        "c": 0.16261,
+        "v": 25224.0
+      },
+      {
+        "t": 1797701400,
+        "o": 0.16224,
+        "h": 0.16257,
+        "l": 0.162,
+        "c": 0.16248,
+        "v": 3271.0
+      },
+      {
+        "t": 1797702300,
+        "o": 0.16273,
+        "h": 0.16277,
+        "l": 0.16138,
+        "c": 0.16165,
+        "v": 1284.0
+      },
+      {
+        "t": 1797703200,
+        "o": 0.16146,
+        "h": 0.16198,
+        "l": 0.16118,
+        "c": 0.16148,
+        "v": 16572.0
+      },
+      {
+        "t": 1797704100,
+        "o": 0.16169,
+        "h": 0.16198,
+        "l": 0.16123,
+        "c": 0.16142,
+        "v": 11722.0
+      },
+      {
+        "t": 1797705000,
+        "o": 0.16166,
+        "h": 0.16185,
+        "l": 0.16165,
+        "c": 0.16177,
+        "v": 8618.0
+      },
+      {
+        "t": 1797705900,
+        "o": 0.1617,
+        "h": 0.16253,
+        "l": 0.16143,
+        "c": 0.16251,
+        "v": 481.0
+      },
+      {
+        "t": 1797706800,
+        "o": 0.16263,
+        "h": 0.16332,
+        "l": 0.16232,
+        "c": 0.16282,
+        "v": 1039.0
+      },
+      {
+        "t": 1797707700,
+        "o": 0.16249,
+        "h": 0.16249,
+        "l": 0.16249,
+        "c": 0.16249,
+        "v": 2.0
+      },
+      {
+        "t": 1797708600,
+        "o": 0.16251,
+        "h": 0.16266,
+        "l": 0.16218,
+        "c": 0.16218,
+        "v": 22.0
+      },
+      {
+        "t": 1797709500,
+        "o": 0.16253,
+        "h": 0.16278,
+        "l": 0.16253,
+        "c": 0.16278,
+        "v": 7.0
+      },
+      {
+        "t": 1797710400,
+        "o": 0.16356,
+        "h": 0.16356,
+        "l": 0.16322,
+        "c": 0.16322,
+        "v": 141.0
+      },
+      {
+        "t": 1797711300,
+        "o": 0.16239,
+        "h": 0.16277,
+        "l": 0.16239,
+        "c": 0.16277,
+        "v": 60.0
+      },
+      {
+        "t": 1797712200,
+        "o": 0.1635,
+        "h": 0.16411,
+        "l": 0.1635,
+        "c": 0.16404,
+        "v": 919.0
+      },
+      {
+        "t": 1797713100,
+        "o": 0.16485,
+        "h": 0.16651,
+        "l": 0.16485,
+        "c": 0.16651,
+        "v": 207.0
+      },
+      {
+        "t": 1797714000,
+        "o": 0.16548,
+        "h": 0.16741,
+        "l": 0.16548,
+        "c": 0.16708,
+        "v": 383.0
+      },
+      {
+        "t": 1797714900,
+        "o": 0.168,
+        "h": 0.169,
+        "l": 0.16759,
+        "c": 0.169,
+        "v": 1230.0
+      },
+      {
+        "t": 1797715800,
+        "o": 0.16793,
+        "h": 0.16793,
+        "l": 0.16787,
+        "c": 0.16787,
+        "v": 444.0
+      },
+      {
+        "t": 1797716700,
+        "o": 0.1676,
+        "h": 0.17138,
+        "l": 0.1676,
+        "c": 0.17138,
+        "v": 9757.0
+      },
+      {
+        "t": 1797717600,
+        "o": 0.172,
+        "h": 0.175,
+        "l": 0.172,
+        "c": 0.17297,
+        "v": 2530.0
+      },
+      {
+        "t": 1797718500,
+        "o": 0.1738,
+        "h": 0.1738,
+        "l": 0.17163,
+        "c": 0.17291,
+        "v": 283.0
+      },
+      {
+        "t": 1797719400,
+        "o": 0.17245,
+        "h": 0.17267,
+        "l": 0.17124,
+        "c": 0.17172,
+        "v": 9086.0
+      },
+      {
+        "t": 1797720300,
+        "o": 0.1712,
+        "h": 0.17134,
+        "l": 0.1712,
+        "c": 0.17134,
+        "v": 227.0
+      },
+      {
+        "t": 1797721200,
+        "o": 0.1711,
+        "h": 0.17114,
+        "l": 0.17095,
+        "c": 0.17095,
+        "v": 938.0
+      },
+      {
+        "t": 1797722100,
+        "o": 0.17087,
+        "h": 0.17087,
+        "l": 0.17087,
+        "c": 0.17087,
+        "v": 100.0
+      },
+      {
+        "t": 1797723000,
+        "o": 0.1706,
+        "h": 0.1706,
+        "l": 0.17054,
+        "c": 0.17054,
+        "v": 365.0
+      },
+      {
+        "t": 1797723900,
+        "o": 0.17024,
+        "h": 0.17045,
+        "l": 0.16983,
+        "c": 0.16983,
+        "v": 347.0
+      },
+      {
+        "t": 1797724800,
+        "o": 0.16897,
+        "h": 0.16897,
+        "l": 0.16798,
+        "c": 0.16881,
+        "v": 72.0
+      },
+      {
+        "t": 1797725700,
+        "o": 0.16881,
+        "h": 0.16881,
+        "l": 0.16881,
+        "c": 0.16881,
+        "v": 0.0
+      },
+      {
+        "t": 1797726600,
+        "o": 0.16894,
+        "h": 0.17003,
+        "l": 0.16894,
+        "c": 0.16972,
+        "v": 1293.0
+      },
+      {
+        "t": 1797727500,
+        "o": 0.16957,
+        "h": 0.16957,
+        "l": 0.16914,
+        "c": 0.16914,
+        "v": 4.0
+      },
+      {
+        "t": 1797728400,
+        "o": 0.1696,
+        "h": 0.1696,
+        "l": 0.16864,
+        "c": 0.16864,
+        "v": 1699.0
+      },
+      {
+        "t": 1797729300,
+        "o": 0.16896,
+        "h": 0.16942,
+        "l": 0.16825,
+        "c": 0.16825,
+        "v": 3458.0
+      },
+      {
+        "t": 1797730200,
+        "o": 0.1685,
+        "h": 0.171,
+        "l": 0.16823,
+        "c": 0.1694,
+        "v": 3618.0
+      },
+      {
+        "t": 1797731100,
+        "o": 0.16901,
+        "h": 0.16939,
+        "l": 0.16901,
+        "c": 0.16908,
+        "v": 2228.0
+      },
+      {
+        "t": 1797732000,
+        "o": 0.16878,
+        "h": 0.16885,
+        "l": 0.16862,
+        "c": 0.16862,
+        "v": 816.0
+      },
+      {
+        "t": 1797732900,
+        "o": 0.16842,
+        "h": 0.16852,
+        "l": 0.16775,
+        "c": 0.16812,
+        "v": 5950.0
+      },
+      {
+        "t": 1797733800,
+        "o": 0.16764,
+        "h": 0.16774,
+        "l": 0.16705,
+        "c": 0.16705,
+        "v": 114.0
+      },
+      {
+        "t": 1797734700,
+        "o": 0.167,
+        "h": 0.16701,
+        "l": 0.16663,
+        "c": 0.16668,
+        "v": 728.0
+      },
+      {
+        "t": 1797735600,
+        "o": 0.1662,
+        "h": 0.1662,
+        "l": 0.16538,
+        "c": 0.16538,
+        "v": 64.0
+      },
+      {
+        "t": 1797736500,
+        "o": 0.1659,
+        "h": 0.16625,
+        "l": 0.16556,
+        "c": 0.16625,
+        "v": 202.0
+      },
+      {
+        "t": 1797737400,
+        "o": 0.16657,
+        "h": 0.16663,
+        "l": 0.16578,
+        "c": 0.16582,
+        "v": 1683.0
+      },
+      {
+        "t": 1797738300,
+        "o": 0.16546,
+        "h": 0.16572,
+        "l": 0.16536,
+        "c": 0.16551,
+        "v": 1070.0
+      },
+      {
+        "t": 1797739200,
+        "o": 0.16546,
+        "h": 0.16597,
+        "l": 0.16534,
+        "c": 0.16544,
+        "v": 2254.0
+      },
+      {
+        "t": 1797740100,
+        "o": 0.16557,
+        "h": 0.16561,
+        "l": 0.16447,
+        "c": 0.16447,
+        "v": 372.0
+      },
+      {
+        "t": 1797741000,
+        "o": 0.1644,
+        "h": 0.16505,
+        "l": 0.1644,
+        "c": 0.16473,
+        "v": 68.0
+      },
+      {
+        "t": 1797741900,
+        "o": 0.16473,
+        "h": 0.16473,
+        "l": 0.16473,
+        "c": 0.16473,
+        "v": 0.0
+      },
+      {
+        "t": 1797742800,
+        "o": 0.16454,
+        "h": 0.16488,
+        "l": 0.16454,
+        "c": 0.16473,
+        "v": 440.0
+      },
+      {
+        "t": 1797743700,
+        "o": 0.16478,
+        "h": 0.16529,
+        "l": 0.16478,
+        "c": 0.16516,
+        "v": 106.0
+      },
+      {
+        "t": 1797744600,
+        "o": 0.1653,
+        "h": 0.16574,
+        "l": 0.16512,
+        "c": 0.16512,
+        "v": 616.0
+      },
+      {
+        "t": 1797745500,
+        "o": 0.16528,
+        "h": 0.1653,
+        "l": 0.165,
+        "c": 0.16526,
+        "v": 2907.0
       }
     ],
     "MUBARAKUSD": [
-      {
-        "t": 1797645600,
-        "o": 0.02714,
-        "h": 0.02714,
-        "l": 0.02714,
-        "c": 0.02714,
-        "v": 54.0
-      },
-      {
-        "t": 1797646500,
-        "o": 0.02732,
-        "h": 0.02732,
-        "l": 0.02717,
-        "c": 0.02719,
-        "v": 3578.0
-      },
       {
         "t": 1797647400,
         "o": 0.02705,
@@ -24365,8 +25166,24 @@
         "o": 0.02824,
         "h": 0.02827,
         "l": 0.02814,
-        "c": 0.02814,
-        "v": 1708.0
+        "c": 0.02815,
+        "v": 3208.0
+      },
+      {
+        "t": 1797744600,
+        "o": 0.02814,
+        "h": 0.02835,
+        "l": 0.0281,
+        "c": 0.02834,
+        "v": 9083.0
+      },
+      {
+        "t": 1797745500,
+        "o": 0.02833,
+        "h": 0.02833,
+        "l": 0.02823,
+        "c": 0.0283,
+        "v": 6591.0
       }
     ]
   },
@@ -25249,8 +26066,8 @@
         "o": 46380.0,
         "h": 46443.0,
         "l": 46261.5,
-        "c": 46284.0,
-        "v": 284244.0
+        "c": 46417.0,
+        "v": 551804.0
       }
     ],
     "ETHUSD": [
@@ -26130,9 +26947,9 @@
         "t": 1797742800,
         "o": 1544.25,
         "h": 1546.6,
-        "l": 1538.5,
-        "c": 1539.6,
-        "v": 416866.0
+        "l": 1538.05,
+        "c": 1545.8,
+        "v": 886499.0
       }
     ],
     "SOLUSD": [
@@ -27013,8 +27830,8 @@
         "o": 59.28,
         "h": 59.48,
         "l": 59.089,
-        "c": 59.099,
-        "v": 19921.0
+        "c": 59.299,
+        "v": 33949.0
       }
     ],
     "INITUSD": [
@@ -27894,9 +28711,9 @@
         "t": 1797742800,
         "o": 0.2878,
         "h": 0.29222,
-        "l": 0.28361,
-        "c": 0.285,
-        "v": 135841.0
+        "l": 0.28105,
+        "c": 0.28768,
+        "v": 279742.0
       }
     ],
     "MMTUSD": [
@@ -28775,10 +29592,10 @@
       {
         "t": 1797742800,
         "o": 0.1544,
-        "h": 0.1587,
+        "h": 0.1622,
         "l": 0.1538,
-        "c": 0.1563,
-        "v": 88649.0
+        "c": 0.1599,
+        "v": 172763.0
       }
     ],
     "SKYAIUSD": [
@@ -29657,10 +30474,10 @@
       {
         "t": 1797742800,
         "o": 0.07243,
-        "h": 0.07311,
-        "l": 0.07224,
-        "c": 0.0727,
-        "v": 363122.0
+        "h": 0.07338,
+        "l": 0.07159,
+        "c": 0.07218,
+        "v": 1084578.0
       }
     ],
     "EDENUSD": [
@@ -30539,10 +31356,10 @@
       {
         "t": 1797742800,
         "o": 0.07196,
-        "h": 0.0728,
+        "h": 0.07325,
         "l": 0.07196,
-        "c": 0.07231,
-        "v": 89389.0
+        "c": 0.07319,
+        "v": 202877.0
       }
     ],
     "XRPUSD": [
@@ -31422,9 +32239,9 @@
         "t": 1797742800,
         "o": 0.7808,
         "h": 0.7827,
-        "l": 0.7792,
-        "c": 0.7795,
-        "v": 98044.0
+        "l": 0.7791,
+        "c": 0.7815,
+        "v": 189831.0
       }
     ],
     "EVAAUSD": [
@@ -32305,8 +33122,8 @@
         "o": 0.4994,
         "h": 0.5028,
         "l": 0.497,
-        "c": 0.4983,
-        "v": 182028.0
+        "c": 0.5009,
+        "v": 358968.0
       }
     ],
     "RIVERUSD": [
@@ -33185,10 +34002,10 @@
       {
         "t": 1797742800,
         "o": 1.198,
-        "h": 1.265,
+        "h": 1.317,
         "l": 1.198,
-        "c": 1.252,
-        "v": 117975.0
+        "c": 1.29,
+        "v": 333150.0
       }
     ],
     "ZECUSD": [
@@ -34067,10 +34884,10 @@
       {
         "t": 1797742800,
         "o": 660.64,
-        "h": 662.92,
+        "h": 666.25,
         "l": 660.16,
-        "c": 660.34,
-        "v": 432.0
+        "c": 665.56,
+        "v": 1386.0
       }
     ],
     "DOGEUSD": [
@@ -34950,9 +35767,9 @@
         "t": 1797742800,
         "o": 0.04949,
         "h": 0.0496,
-        "l": 0.04933,
-        "c": 0.04935,
-        "v": 3584.0
+        "l": 0.04932,
+        "c": 0.04955,
+        "v": 20763.0
       }
     ],
     "LISTAUSD": [
@@ -35831,10 +36648,10 @@
       {
         "t": 1797742800,
         "o": 0.09419,
-        "h": 0.0954,
+        "h": 0.09752,
         "l": 0.09419,
-        "c": 0.09517,
-        "v": 14068.0
+        "c": 0.09612,
+        "v": 35170.0
       }
     ],
     "LTCUSD": [
@@ -36714,9 +37531,9 @@
         "t": 1797742800,
         "o": 42.52,
         "h": 42.59,
-        "l": 42.41,
-        "c": 42.41,
-        "v": 4950.0
+        "l": 42.35,
+        "c": 42.57,
+        "v": 8591.0
       }
     ],
     "UNIUSD": [
@@ -37596,9 +38413,9 @@
         "t": 1797742800,
         "o": 4.474,
         "h": 4.48,
-        "l": 4.446,
-        "c": 4.448,
-        "v": 9416.0
+        "l": 4.437,
+        "c": 4.455,
+        "v": 28922.0
       }
     ],
     "AKEUSD": [
@@ -38478,9 +39295,9 @@
         "t": 1797742800,
         "o": 0.0005428,
         "h": 0.0005466,
-        "l": 0.0005414,
-        "c": 0.0005439,
-        "v": 3901.0
+        "l": 0.0005392,
+        "c": 0.0005442,
+        "v": 8145.0
       }
     ],
     "BTWUSD": [
@@ -39359,10 +40176,10 @@
       {
         "t": 1797742800,
         "o": 2.908,
-        "h": 2.9294,
-        "l": 2.862,
-        "c": 2.8697,
-        "v": 1292.0
+        "h": 2.9516,
+        "l": 2.8163,
+        "c": 2.9114,
+        "v": 3831.0
       }
     ],
     "PIEVERSEUSD": [
@@ -40241,10 +41058,10 @@
       {
         "t": 1797742800,
         "o": 3.5015,
-        "h": 3.5279,
+        "h": 3.736,
         "l": 3.4997,
-        "c": 3.5274,
-        "v": 480.0
+        "c": 3.6086,
+        "v": 2028.0
       }
     ],
     "BLESSUSD": [
@@ -41123,10 +41940,10 @@
       {
         "t": 1797742800,
         "o": 0.009068,
-        "h": 0.009193,
+        "h": 0.009229,
         "l": 0.009032,
-        "c": 0.00917,
-        "v": 50257.0
+        "c": 0.009163,
+        "v": 71959.0
       }
     ],
     "WLDUSD": [
@@ -42005,10 +42822,10 @@
       {
         "t": 1797742800,
         "o": 0.2569,
-        "h": 0.2569,
+        "h": 0.2583,
         "l": 0.255,
-        "c": 0.255,
-        "v": 13101.0
+        "c": 0.2574,
+        "v": 15504.0
       }
     ],
     "ENAUSD": [
@@ -42887,10 +43704,10 @@
       {
         "t": 1797742800,
         "o": 0.12909,
-        "h": 0.12949,
+        "h": 0.13012,
         "l": 0.12855,
-        "c": 0.1289,
-        "v": 170663.0
+        "c": 0.12981,
+        "v": 312818.0
       }
     ],
     "VVVUSD": [
@@ -43769,10 +44586,10 @@
       {
         "t": 1797742800,
         "o": 29.487,
-        "h": 29.615,
-        "l": 29.47,
-        "c": 29.475,
-        "v": 831.0
+        "h": 29.678,
+        "l": 29.444,
+        "c": 29.602,
+        "v": 1528.0
       }
     ],
     "TAOUSD": [
@@ -44651,10 +45468,892 @@
       {
         "t": 1797742800,
         "o": 174.82,
-        "h": 175.12,
+        "h": 176.05,
         "l": 174.47,
-        "c": 174.73,
-        "v": 2983.0
+        "c": 175.84,
+        "v": 5533.0
+      }
+    ],
+    "ARIAUSD": [
+      {
+        "t": 1797350400,
+        "o": 0.18394,
+        "h": 0.18945,
+        "l": 0.18264,
+        "c": 0.18792,
+        "v": 31655.0
+      },
+      {
+        "t": 1797354000,
+        "o": 0.18821,
+        "h": 0.19057,
+        "l": 0.18658,
+        "c": 0.1879,
+        "v": 187198.0
+      },
+      {
+        "t": 1797357600,
+        "o": 0.18788,
+        "h": 0.1879,
+        "l": 0.18445,
+        "c": 0.18452,
+        "v": 15814.0
+      },
+      {
+        "t": 1797361200,
+        "o": 0.18437,
+        "h": 0.18449,
+        "l": 0.18337,
+        "c": 0.18388,
+        "v": 10451.0
+      },
+      {
+        "t": 1797364800,
+        "o": 0.18332,
+        "h": 0.18823,
+        "l": 0.18312,
+        "c": 0.18822,
+        "v": 17269.0
+      },
+      {
+        "t": 1797368400,
+        "o": 0.18778,
+        "h": 0.18899,
+        "l": 0.18598,
+        "c": 0.18628,
+        "v": 15827.0
+      },
+      {
+        "t": 1797372000,
+        "o": 0.18743,
+        "h": 0.1876,
+        "l": 0.18534,
+        "c": 0.18534,
+        "v": 1176.0
+      },
+      {
+        "t": 1797375600,
+        "o": 0.18517,
+        "h": 0.18526,
+        "l": 0.18421,
+        "c": 0.18526,
+        "v": 2564.0
+      },
+      {
+        "t": 1797379200,
+        "o": 0.18513,
+        "h": 0.18649,
+        "l": 0.18476,
+        "c": 0.18556,
+        "v": 1059.0
+      },
+      {
+        "t": 1797382800,
+        "o": 0.18674,
+        "h": 0.18705,
+        "l": 0.18565,
+        "c": 0.1861,
+        "v": 2669.0
+      },
+      {
+        "t": 1797386400,
+        "o": 0.18707,
+        "h": 0.18762,
+        "l": 0.18528,
+        "c": 0.18755,
+        "v": 1352.0
+      },
+      {
+        "t": 1797390000,
+        "o": 0.18802,
+        "h": 0.1892,
+        "l": 0.18724,
+        "c": 0.18771,
+        "v": 3779.0
+      },
+      {
+        "t": 1797393600,
+        "o": 0.18768,
+        "h": 0.1879,
+        "l": 0.1863,
+        "c": 0.1879,
+        "v": 703.0
+      },
+      {
+        "t": 1797397200,
+        "o": 0.1881,
+        "h": 0.1895,
+        "l": 0.188,
+        "c": 0.188,
+        "v": 2728.0
+      },
+      {
+        "t": 1797400800,
+        "o": 0.1876,
+        "h": 0.1919,
+        "l": 0.1876,
+        "c": 0.1913,
+        "v": 7776.0
+      },
+      {
+        "t": 1797404400,
+        "o": 0.1909,
+        "h": 0.1922,
+        "l": 0.1896,
+        "c": 0.1914,
+        "v": 3550.0
+      },
+      {
+        "t": 1797408000,
+        "o": 0.1915,
+        "h": 0.1957,
+        "l": 0.1897,
+        "c": 0.1956,
+        "v": 5417.0
+      },
+      {
+        "t": 1797411600,
+        "o": 0.19586,
+        "h": 0.2012,
+        "l": 0.1915,
+        "c": 0.193,
+        "v": 46949.0
+      },
+      {
+        "t": 1797415200,
+        "o": 0.1939,
+        "h": 0.20123,
+        "l": 0.1939,
+        "c": 0.197,
+        "v": 40956.0
+      },
+      {
+        "t": 1797418800,
+        "o": 0.1969,
+        "h": 0.19812,
+        "l": 0.19484,
+        "c": 0.195,
+        "v": 12138.0
+      },
+      {
+        "t": 1797422400,
+        "o": 0.1946,
+        "h": 0.1977,
+        "l": 0.19015,
+        "c": 0.19034,
+        "v": 60540.0
+      },
+      {
+        "t": 1797426000,
+        "o": 0.1897,
+        "h": 0.1902,
+        "l": 0.1815,
+        "c": 0.18314,
+        "v": 184681.0
+      },
+      {
+        "t": 1797429600,
+        "o": 0.1841,
+        "h": 0.1845,
+        "l": 0.18,
+        "c": 0.1821,
+        "v": 12436.0
+      },
+      {
+        "t": 1797433200,
+        "o": 0.1821,
+        "h": 0.18371,
+        "l": 0.1793,
+        "c": 0.1793,
+        "v": 6629.0
+      },
+      {
+        "t": 1797436800,
+        "o": 0.17966,
+        "h": 0.1813,
+        "l": 0.1767,
+        "c": 0.17884,
+        "v": 100050.0
+      },
+      {
+        "t": 1797440400,
+        "o": 0.17903,
+        "h": 0.1797,
+        "l": 0.1755,
+        "c": 0.17669,
+        "v": 19879.0
+      },
+      {
+        "t": 1797444000,
+        "o": 0.1763,
+        "h": 0.18115,
+        "l": 0.17082,
+        "c": 0.1809,
+        "v": 44933.0
+      },
+      {
+        "t": 1797447600,
+        "o": 0.18114,
+        "h": 0.18536,
+        "l": 0.17919,
+        "c": 0.18536,
+        "v": 14787.0
+      },
+      {
+        "t": 1797451200,
+        "o": 0.186,
+        "h": 0.1861,
+        "l": 0.1788,
+        "c": 0.1799,
+        "v": 7262.0
+      },
+      {
+        "t": 1797454800,
+        "o": 0.1802,
+        "h": 0.1805,
+        "l": 0.177,
+        "c": 0.1773,
+        "v": 2655.0
+      },
+      {
+        "t": 1797458400,
+        "o": 0.177,
+        "h": 0.17849,
+        "l": 0.177,
+        "c": 0.1782,
+        "v": 6699.0
+      },
+      {
+        "t": 1797462000,
+        "o": 0.17882,
+        "h": 0.17927,
+        "l": 0.17787,
+        "c": 0.1791,
+        "v": 7374.0
+      },
+      {
+        "t": 1797465600,
+        "o": 0.1795,
+        "h": 0.18086,
+        "l": 0.17765,
+        "c": 0.1779,
+        "v": 3106.0
+      },
+      {
+        "t": 1797469200,
+        "o": 0.1777,
+        "h": 0.17896,
+        "l": 0.17615,
+        "c": 0.17896,
+        "v": 9267.0
+      },
+      {
+        "t": 1797472800,
+        "o": 0.1787,
+        "h": 0.1787,
+        "l": 0.17638,
+        "c": 0.1776,
+        "v": 1764.0
+      },
+      {
+        "t": 1797476400,
+        "o": 0.177,
+        "h": 0.177,
+        "l": 0.17546,
+        "c": 0.1759,
+        "v": 6624.0
+      },
+      {
+        "t": 1797480000,
+        "o": 0.1761,
+        "h": 0.17787,
+        "l": 0.1754,
+        "c": 0.1763,
+        "v": 11130.0
+      },
+      {
+        "t": 1797483600,
+        "o": 0.1764,
+        "h": 0.1771,
+        "l": 0.17568,
+        "c": 0.1765,
+        "v": 2529.0
+      },
+      {
+        "t": 1797487200,
+        "o": 0.17631,
+        "h": 0.17634,
+        "l": 0.1734,
+        "c": 0.1745,
+        "v": 13160.0
+      },
+      {
+        "t": 1797490800,
+        "o": 0.1746,
+        "h": 0.1756,
+        "l": 0.1743,
+        "c": 0.1752,
+        "v": 8814.0
+      },
+      {
+        "t": 1797494400,
+        "o": 0.17483,
+        "h": 0.1751,
+        "l": 0.17413,
+        "c": 0.175,
+        "v": 2922.0
+      },
+      {
+        "t": 1797498000,
+        "o": 0.1746,
+        "h": 0.1761,
+        "l": 0.17387,
+        "c": 0.1744,
+        "v": 3314.0
+      },
+      {
+        "t": 1797501600,
+        "o": 0.1745,
+        "h": 0.17657,
+        "l": 0.1745,
+        "c": 0.17465,
+        "v": 13347.0
+      },
+      {
+        "t": 1797505200,
+        "o": 0.1748,
+        "h": 0.17503,
+        "l": 0.1736,
+        "c": 0.175,
+        "v": 9625.0
+      },
+      {
+        "t": 1797508800,
+        "o": 0.1753,
+        "h": 0.17578,
+        "l": 0.1743,
+        "c": 0.175,
+        "v": 12416.0
+      },
+      {
+        "t": 1797512400,
+        "o": 0.1748,
+        "h": 0.175,
+        "l": 0.1725,
+        "c": 0.1739,
+        "v": 5630.0
+      },
+      {
+        "t": 1797516000,
+        "o": 0.1742,
+        "h": 0.17544,
+        "l": 0.1741,
+        "c": 0.1748,
+        "v": 1557.0
+      },
+      {
+        "t": 1797519600,
+        "o": 0.1745,
+        "h": 0.17562,
+        "l": 0.17379,
+        "c": 0.1746,
+        "v": 3801.0
+      },
+      {
+        "t": 1797523200,
+        "o": 0.1752,
+        "h": 0.18,
+        "l": 0.1752,
+        "c": 0.1761,
+        "v": 15098.0
+      },
+      {
+        "t": 1797526800,
+        "o": 0.1759,
+        "h": 0.17627,
+        "l": 0.17442,
+        "c": 0.1749,
+        "v": 6066.0
+      },
+      {
+        "t": 1797530400,
+        "o": 0.1746,
+        "h": 0.1762,
+        "l": 0.1734,
+        "c": 0.1734,
+        "v": 3143.0
+      },
+      {
+        "t": 1797534000,
+        "o": 0.1741,
+        "h": 0.1814,
+        "l": 0.17342,
+        "c": 0.1767,
+        "v": 28428.0
+      },
+      {
+        "t": 1797537600,
+        "o": 0.1771,
+        "h": 0.179,
+        "l": 0.17582,
+        "c": 0.179,
+        "v": 2607.0
+      },
+      {
+        "t": 1797541200,
+        "o": 0.17997,
+        "h": 0.182,
+        "l": 0.17956,
+        "c": 0.182,
+        "v": 10117.0
+      },
+      {
+        "t": 1797544800,
+        "o": 0.1811,
+        "h": 0.1819,
+        "l": 0.1781,
+        "c": 0.1781,
+        "v": 2294.0
+      },
+      {
+        "t": 1797548400,
+        "o": 0.17922,
+        "h": 0.17922,
+        "l": 0.1773,
+        "c": 0.17805,
+        "v": 1905.0
+      },
+      {
+        "t": 1797552000,
+        "o": 0.179,
+        "h": 0.1799,
+        "l": 0.176,
+        "c": 0.1761,
+        "v": 4310.0
+      },
+      {
+        "t": 1797555600,
+        "o": 0.1765,
+        "h": 0.177,
+        "l": 0.1744,
+        "c": 0.1746,
+        "v": 4432.0
+      },
+      {
+        "t": 1797559200,
+        "o": 0.1744,
+        "h": 0.1746,
+        "l": 0.1721,
+        "c": 0.1746,
+        "v": 8816.0
+      },
+      {
+        "t": 1797562800,
+        "o": 0.1751,
+        "h": 0.1756,
+        "l": 0.17423,
+        "c": 0.175,
+        "v": 2548.0
+      },
+      {
+        "t": 1797566400,
+        "o": 0.1749,
+        "h": 0.17846,
+        "l": 0.174,
+        "c": 0.1781,
+        "v": 2576.0
+      },
+      {
+        "t": 1797570000,
+        "o": 0.1787,
+        "h": 0.1798,
+        "l": 0.1782,
+        "c": 0.1782,
+        "v": 860.0
+      },
+      {
+        "t": 1797573600,
+        "o": 0.1791,
+        "h": 0.1791,
+        "l": 0.17613,
+        "c": 0.17629,
+        "v": 2416.0
+      },
+      {
+        "t": 1797577200,
+        "o": 0.17611,
+        "h": 0.17625,
+        "l": 0.17425,
+        "c": 0.17472,
+        "v": 1858.0
+      },
+      {
+        "t": 1797580800,
+        "o": 0.17469,
+        "h": 0.17505,
+        "l": 0.17365,
+        "c": 0.17455,
+        "v": 1244.0
+      },
+      {
+        "t": 1797584400,
+        "o": 0.174,
+        "h": 0.17664,
+        "l": 0.17356,
+        "c": 0.17368,
+        "v": 225785.0
+      },
+      {
+        "t": 1797588000,
+        "o": 0.17358,
+        "h": 0.17402,
+        "l": 0.17343,
+        "c": 0.17402,
+        "v": 1768.0
+      },
+      {
+        "t": 1797591600,
+        "o": 0.17379,
+        "h": 0.17614,
+        "l": 0.17359,
+        "c": 0.1757,
+        "v": 2546.0
+      },
+      {
+        "t": 1797595200,
+        "o": 0.17517,
+        "h": 0.17835,
+        "l": 0.17467,
+        "c": 0.17828,
+        "v": 4908.0
+      },
+      {
+        "t": 1797598800,
+        "o": 0.17703,
+        "h": 0.17783,
+        "l": 0.1749,
+        "c": 0.17535,
+        "v": 114575.0
+      },
+      {
+        "t": 1797602400,
+        "o": 0.174,
+        "h": 0.17525,
+        "l": 0.171,
+        "c": 0.17437,
+        "v": 345102.0
+      },
+      {
+        "t": 1797606000,
+        "o": 0.1744,
+        "h": 0.17556,
+        "l": 0.17354,
+        "c": 0.17396,
+        "v": 5370.0
+      },
+      {
+        "t": 1797609600,
+        "o": 0.1738,
+        "h": 0.17747,
+        "l": 0.17328,
+        "c": 0.17518,
+        "v": 5412.0
+      },
+      {
+        "t": 1797613200,
+        "o": 0.1749,
+        "h": 0.17574,
+        "l": 0.17387,
+        "c": 0.17387,
+        "v": 8125.0
+      },
+      {
+        "t": 1797616800,
+        "o": 0.17382,
+        "h": 0.17523,
+        "l": 0.17342,
+        "c": 0.1742,
+        "v": 7029.0
+      },
+      {
+        "t": 1797620400,
+        "o": 0.17366,
+        "h": 0.17403,
+        "l": 0.1732,
+        "c": 0.17389,
+        "v": 163.0
+      },
+      {
+        "t": 1797624000,
+        "o": 0.17431,
+        "h": 0.17465,
+        "l": 0.17431,
+        "c": 0.17465,
+        "v": 1147.0
+      },
+      {
+        "t": 1797627600,
+        "o": 0.175,
+        "h": 0.17501,
+        "l": 0.1743,
+        "c": 0.17436,
+        "v": 991.0
+      },
+      {
+        "t": 1797631200,
+        "o": 0.17565,
+        "h": 0.17565,
+        "l": 0.17387,
+        "c": 0.17389,
+        "v": 960.0
+      },
+      {
+        "t": 1797634800,
+        "o": 0.17359,
+        "h": 0.17385,
+        "l": 0.17245,
+        "c": 0.17385,
+        "v": 1080.0
+      },
+      {
+        "t": 1797638400,
+        "o": 0.17313,
+        "h": 0.1741,
+        "l": 0.173,
+        "c": 0.1741,
+        "v": 133.0
+      },
+      {
+        "t": 1797642000,
+        "o": 0.17399,
+        "h": 0.17419,
+        "l": 0.17357,
+        "c": 0.17363,
+        "v": 2682.0
+      },
+      {
+        "t": 1797645600,
+        "o": 0.17374,
+        "h": 0.17397,
+        "l": 0.17219,
+        "c": 0.17258,
+        "v": 10394.0
+      },
+      {
+        "t": 1797649200,
+        "o": 0.17247,
+        "h": 0.17361,
+        "l": 0.17232,
+        "c": 0.17361,
+        "v": 4385.0
+      },
+      {
+        "t": 1797652800,
+        "o": 0.17345,
+        "h": 0.17372,
+        "l": 0.17288,
+        "c": 0.17363,
+        "v": 2586.0
+      },
+      {
+        "t": 1797656400,
+        "o": 0.17327,
+        "h": 0.17429,
+        "l": 0.17268,
+        "c": 0.1738,
+        "v": 2347.0
+      },
+      {
+        "t": 1797660000,
+        "o": 0.17337,
+        "h": 0.1739,
+        "l": 0.16828,
+        "c": 0.17199,
+        "v": 19953.0
+      },
+      {
+        "t": 1797663600,
+        "o": 0.17069,
+        "h": 0.17069,
+        "l": 0.16916,
+        "c": 0.16916,
+        "v": 5611.0
+      },
+      {
+        "t": 1797667200,
+        "o": 0.16954,
+        "h": 0.17125,
+        "l": 0.16934,
+        "c": 0.16953,
+        "v": 3331.0
+      },
+      {
+        "t": 1797670800,
+        "o": 0.16975,
+        "h": 0.17094,
+        "l": 0.16858,
+        "c": 0.16858,
+        "v": 5006.0
+      },
+      {
+        "t": 1797674400,
+        "o": 0.16851,
+        "h": 0.16949,
+        "l": 0.1614,
+        "c": 0.16589,
+        "v": 21150.0
+      },
+      {
+        "t": 1797678000,
+        "o": 0.16602,
+        "h": 0.1665,
+        "l": 0.16174,
+        "c": 0.16398,
+        "v": 20876.0
+      },
+      {
+        "t": 1797681600,
+        "o": 0.16424,
+        "h": 0.16474,
+        "l": 0.16316,
+        "c": 0.16355,
+        "v": 2962.0
+      },
+      {
+        "t": 1797685200,
+        "o": 0.1642,
+        "h": 0.17124,
+        "l": 0.1642,
+        "c": 0.16783,
+        "v": 20900.0
+      },
+      {
+        "t": 1797688800,
+        "o": 0.16854,
+        "h": 0.16854,
+        "l": 0.166,
+        "c": 0.16668,
+        "v": 7558.0
+      },
+      {
+        "t": 1797692400,
+        "o": 0.16668,
+        "h": 0.16697,
+        "l": 0.16507,
+        "c": 0.16674,
+        "v": 2662.0
+      },
+      {
+        "t": 1797696000,
+        "o": 0.16678,
+        "h": 0.16678,
+        "l": 0.1639,
+        "c": 0.1639,
+        "v": 42342.0
+      },
+      {
+        "t": 1797699600,
+        "o": 0.16424,
+        "h": 0.16451,
+        "l": 0.16138,
+        "c": 0.16165,
+        "v": 32876.0
+      },
+      {
+        "t": 1797703200,
+        "o": 0.16146,
+        "h": 0.16253,
+        "l": 0.16118,
+        "c": 0.16251,
+        "v": 37393.0
+      },
+      {
+        "t": 1797706800,
+        "o": 0.16263,
+        "h": 0.16332,
+        "l": 0.16218,
+        "c": 0.16278,
+        "v": 1070.0
+      },
+      {
+        "t": 1797710400,
+        "o": 0.16356,
+        "h": 0.16651,
+        "l": 0.16239,
+        "c": 0.16651,
+        "v": 1327.0
+      },
+      {
+        "t": 1797714000,
+        "o": 0.16548,
+        "h": 0.17138,
+        "l": 0.16548,
+        "c": 0.17138,
+        "v": 11814.0
+      },
+      {
+        "t": 1797717600,
+        "o": 0.172,
+        "h": 0.175,
+        "l": 0.1712,
+        "c": 0.17134,
+        "v": 12126.0
+      },
+      {
+        "t": 1797721200,
+        "o": 0.1711,
+        "h": 0.17114,
+        "l": 0.16983,
+        "c": 0.16983,
+        "v": 1750.0
+      },
+      {
+        "t": 1797724800,
+        "o": 0.16897,
+        "h": 0.17003,
+        "l": 0.16798,
+        "c": 0.16914,
+        "v": 1369.0
+      },
+      {
+        "t": 1797728400,
+        "o": 0.1696,
+        "h": 0.171,
+        "l": 0.16823,
+        "c": 0.16908,
+        "v": 11003.0
+      },
+      {
+        "t": 1797732000,
+        "o": 0.16878,
+        "h": 0.16885,
+        "l": 0.16663,
+        "c": 0.16668,
+        "v": 7608.0
+      },
+      {
+        "t": 1797735600,
+        "o": 0.1662,
+        "h": 0.16663,
+        "l": 0.16536,
+        "c": 0.16551,
+        "v": 3019.0
+      },
+      {
+        "t": 1797739200,
+        "o": 0.16546,
+        "h": 0.16597,
+        "l": 0.1644,
+        "c": 0.16473,
+        "v": 2694.0
+      },
+      {
+        "t": 1797742800,
+        "o": 0.16454,
+        "h": 0.16574,
+        "l": 0.16454,
+        "c": 0.16526,
+        "v": 4069.0
       }
     ],
     "MUBARAKUSD": [
@@ -45533,29 +47232,29 @@
       {
         "t": 1797742800,
         "o": 0.02824,
-        "h": 0.02828,
+        "h": 0.02835,
         "l": 0.02809,
-        "c": 0.02814,
-        "v": 8948.0
+        "c": 0.0283,
+        "v": 26122.0
       }
     ]
   },
   "backtest_summary": {
     "DAILY": {
-      "trades": 323,
-      "wins": 89,
-      "losses": 234,
-      "win_rate": 27.6,
-      "exp_r": -0.04,
-      "net_pct": -3.84
+      "trades": 357,
+      "wins": 99,
+      "losses": 258,
+      "win_rate": 27.7,
+      "exp_r": -0.05,
+      "net_pct": 5.11
     },
     "SWING": {
-      "trades": 343,
-      "wins": 78,
-      "losses": 265,
-      "win_rate": 22.7,
-      "exp_r": 0.13,
-      "net_pct": 172.3
+      "trades": 399,
+      "wins": 93,
+      "losses": 306,
+      "win_rate": 23.3,
+      "exp_r": 0.15,
+      "net_pct": 192.8
     }
   },
   "journal_trades": [
