@@ -75,6 +75,24 @@
       "floating_pnl_pct": -1.6,
       "pnl_pct": -0.91,
       "closed_at": "21 Dec 2026, 04:22 AM IST"
+    },
+    {
+      "id": "SWING_BTCUSD_1797818400",
+      "symbol": "BTCUSD",
+      "mode": "SWING",
+      "tf": "1H",
+      "side": "SHORT",
+      "entry_px": 45650.72148521,
+      "sl_px": 46516.92396056,
+      "tp_px": 41106.5,
+      "rr_ratio": 5.25,
+      "tp_reason": "Measured Range Expansion Target",
+      "opened_ts": 1797823857,
+      "opened_at": "21 Dec 2026, 09:00 AM IST",
+      "opened_date": "21 Dec 2026",
+      "status": "OPEN",
+      "floating_pnl_pct": 0.0,
+      "pnl_pct": 0.0
     }
   ]
 }
