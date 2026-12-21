@@ -91,7 +91,7 @@
       "opened_at": "21 Dec 2026, 09:00 AM IST",
       "opened_date": "21 Dec 2026",
       "status": "OPEN",
-      "floating_pnl_pct": 1.73,
+      "floating_pnl_pct": 1.38,
       "pnl_pct": 0.0
     },
     {
@@ -109,7 +109,7 @@
       "opened_at": "21 Dec 2026, 08:28 PM IST",
       "opened_date": "21 Dec 2026",
       "status": "OPEN",
-      "floating_pnl_pct": -0.32,
+      "floating_pnl_pct": -0.68,
       "pnl_pct": 0.0
     }
   ]
