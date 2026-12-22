@@ -91,7 +91,7 @@
       "opened_at": "21 Dec 2026, 09:00 AM IST",
       "opened_date": "21 Dec 2026",
       "status": "OPEN",
-      "floating_pnl_pct": 0.89,
+      "floating_pnl_pct": 1.06,
       "pnl_pct": 0.0
     },
     {
@@ -131,6 +131,24 @@
       "floating_pnl_pct": -3.59,
       "pnl_pct": -3.24,
       "closed_at": "22 Dec 2026, 12:43 PM IST"
+    },
+    {
+      "id": "DAILY_BTCUSD_1797946200",
+      "symbol": "BTCUSD",
+      "mode": "DAILY",
+      "tf": "15m",
+      "side": "SHORT",
+      "entry_px": 45192.5698,
+      "sl_px": 45570.20591088,
+      "tp_px": 43984.13424519,
+      "rr_ratio": 3.2,
+      "tp_reason": "Structural 3.2R Liquidity Draw",
+      "opened_ts": 1797947821,
+      "opened_at": "22 Dec 2026, 07:27 PM IST",
+      "opened_date": "22 Dec 2026",
+      "status": "OPEN",
+      "floating_pnl_pct": 0.0,
+      "pnl_pct": 0.0
     }
   ]
 }
