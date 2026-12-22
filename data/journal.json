@@ -91,7 +91,7 @@
       "opened_at": "21 Dec 2026, 09:00 AM IST",
       "opened_date": "21 Dec 2026",
       "status": "OPEN",
-      "floating_pnl_pct": 0.12,
+      "floating_pnl_pct": 0.05,
       "pnl_pct": 0.0
     },
     {
@@ -112,6 +112,24 @@
       "floating_pnl_pct": -1.97,
       "pnl_pct": -1.6,
       "closed_at": "22 Dec 2026, 08:10 AM IST"
+    },
+    {
+      "id": "SWING_ETHUSD_1797904800",
+      "symbol": "ETHUSD",
+      "mode": "SWING",
+      "tf": "1H",
+      "side": "LONG",
+      "entry_px": 1502.37998611,
+      "sl_px": 1455.47996297,
+      "tp_px": 1677.6,
+      "rr_ratio": 3.74,
+      "tp_reason": "Measured Range Expansion Target",
+      "opened_ts": 1797910131,
+      "opened_at": "22 Dec 2026, 08:58 AM IST",
+      "opened_date": "22 Dec 2026",
+      "status": "OPEN",
+      "floating_pnl_pct": 0.0,
+      "pnl_pct": 0.0
     }
   ]
 }
