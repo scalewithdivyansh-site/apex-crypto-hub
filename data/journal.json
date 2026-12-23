@@ -166,9 +166,10 @@
       "opened_ts": 1797972823,
       "opened_at": "23 Dec 2026, 02:23 AM IST",
       "opened_date": "23 Dec 2026",
-      "status": "OPEN",
-      "floating_pnl_pct": 0.2,
-      "pnl_pct": 0.0
+      "status": "WIN",
+      "floating_pnl_pct": 0.33,
+      "pnl_pct": 0.3,
+      "closed_at": "24 Dec 2026, 03:13 AM IST"
     }
   ]
 }
