@@ -170,6 +170,42 @@
       "floating_pnl_pct": 0.33,
       "pnl_pct": 0.3,
       "closed_at": "24 Dec 2026, 03:13 AM IST"
+    },
+    {
+      "id": "DAILY_SOLUSD_1798333200",
+      "symbol": "SOLUSD",
+      "mode": "DAILY",
+      "tf": "15m",
+      "side": "SHORT",
+      "entry_px": 59.733884,
+      "sl_px": 60.09647614,
+      "tp_px": 58.57358914,
+      "rr_ratio": 3.2,
+      "tp_reason": "Structural 3.2R Liquidity Draw",
+      "opened_ts": 1798335018,
+      "opened_at": "27 Dec 2026, 07:00 AM IST",
+      "opened_date": "27 Dec 2026",
+      "status": "OPEN",
+      "floating_pnl_pct": 0.0,
+      "pnl_pct": 0.0
+    },
+    {
+      "id": "SWING_BTCUSD_1798329600",
+      "symbol": "BTCUSD",
+      "mode": "SWING",
+      "tf": "1H",
+      "side": "SHORT",
+      "entry_px": 49236.6868,
+      "sl_px": 49650.72743112,
+      "tp_px": 47083.6755182,
+      "rr_ratio": 5.2,
+      "tp_reason": "Structural 5.2R Liquidity Draw",
+      "opened_ts": 1798335018,
+      "opened_at": "27 Dec 2026, 07:00 AM IST",
+      "opened_date": "27 Dec 2026",
+      "status": "OPEN",
+      "floating_pnl_pct": 0.0,
+      "pnl_pct": 0.0
     }
   ]
 }
