@@ -208,6 +208,24 @@
       "floating_pnl_pct": -1.44,
       "pnl_pct": -0.96,
       "closed_at": "27 Dec 2026, 08:18 PM IST"
+    },
+    {
+      "id": "DAILY_ETHUSD_1798490700",
+      "symbol": "ETHUSD",
+      "mode": "DAILY",
+      "tf": "15m",
+      "side": "LONG",
+      "entry_px": 1554.02814,
+      "sl_px": 1540.34316654,
+      "tp_px": 1595.802,
+      "rr_ratio": 3.05,
+      "tp_reason": "External BSL Swing High",
+      "opened_ts": 1798492189,
+      "opened_at": "29 Dec 2026, 02:39 AM IST",
+      "opened_date": "29 Dec 2026",
+      "status": "OPEN",
+      "floating_pnl_pct": 0.0,
+      "pnl_pct": 0.0
     }
   ]
 }
